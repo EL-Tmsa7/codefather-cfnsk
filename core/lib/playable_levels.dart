@@ -2,6 +2,7 @@ import 'easy.dart';
 import 'judge.dart';
 import 'match.dart';
 import 'policy_match.dart';
+import 'task2.dart';
 
 enum PlayableLevel { dumb, easy, medium, hard }
 
@@ -12,6 +13,11 @@ Match playLevel(
   Policy? comparisonBaseline,
   void Function(bool)? onAdvice,
   void Function(bool, bool)? onPairedAdvice,
+  Task2Options task2 = const Task2Options(),
+  void Function(bool first, bool correct)? onAdviceDetail,
+  void Function(bool)? onAnnouncement,
+  void Function(int round, List<int> accused, List<bool> mafia)? onGotcha,
+  void Function(int accused, int jailed, int jailedMafia)? onPrison,
 }) {
   final medium = level == PlayableLevel.medium;
   final hard = level == PlayableLevel.hard;
@@ -40,5 +46,10 @@ Match playLevel(
     assumedFakeOpeningClearShare: hard ? .5 : null,
     onAdvice: onAdvice,
     onPairedAdvice: onPairedAdvice,
+    task2: task2,
+    onAdviceDetail: onAdviceDetail,
+    onAnnouncement: onAnnouncement,
+    onGotcha: onGotcha,
+    onPrison: onPrison,
   );
 }

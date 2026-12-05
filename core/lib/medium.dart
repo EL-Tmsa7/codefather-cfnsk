@@ -11,8 +11,14 @@ class MediumJudge {
     final living = {for (int p = 1; p <= n; p++) p};
     final victims = <int>{};
     final checkpoints = <Set<int>>[];
+    final knownMafia = <int>{}, knownInnocent = <int>{};
     for (final e in history) {
       if (e.visibility != 'ALL') continue;
+      // Task 2 room rules: roles of the dead, expelled and jailed are public.
+      if (e.type == 'ROLE_REVEAL' && e.target != null) {
+        (e.result == 'MAFIA' ? knownMafia : knownInnocent).add(e.target!);
+      }
+      if (e.type == 'JAIL') living.remove(e.target);
       if (e.type == 'DEATH_ANNOUNCE') {
         victims.add(e.target!);
         living.remove(e.target);
@@ -26,6 +32,8 @@ class MediumJudge {
     checkpoints.add(living);
     return allTeams.where((team) {
       if (team.any(victims.contains)) return false;
+      if (team.any(knownInnocent.contains)) return false;
+      if (!knownMafia.every(team.contains)) return false;
       return checkpoints.every((alive) {
         final count = team.where(alive.contains).length;
         return count > 0 && 2 * count < alive.length;

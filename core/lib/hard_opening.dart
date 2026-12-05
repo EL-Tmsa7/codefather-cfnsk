@@ -12,13 +12,14 @@ List<double> hardOpeningScores(
   double noise = .002,
   int? publishClearsThroughDay,
   double fakeClearShare = 0,
+  bool useSpeech = true,
 }) {
   final speech = <int, Map<int, int?>>{};
   final nightsWithDeath = <int>{};
   for (final event in history) {
     if (event.visibility != 'ALL') continue;
     if (event.type == 'DEATH_ANNOUNCE') nightsWithDeath.add(event.round);
-    if (event.actor == null) continue;
+    if (event.actor == null || !useSpeech) continue;
     if (event.type == 'ACCUSE') {
       (speech[event.round] ??= {})[event.actor!] = null;
     } else if (event.type == 'CLAIM_CHECK' && event.target != null) {

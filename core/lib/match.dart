@@ -27,6 +27,15 @@ class Match {
   int? previousProtection;
   bool night = true, nightDeath = false;
   Outcome? outcome;
+
+  /// Task 2 room rules: reveal the role of every dead or expelled player.
+  bool revealRoles = false;
+
+  /// Set by the day callback to replace that day's vote with a prison ballot.
+  /// Maps each accused seat to its approvals; [prisonEligible] is the
+  /// denominator (living seats minus the accused, abstainers included).
+  Map<int, int>? prisonApprovals;
+  int prisonEligible = 0;
   Match.withRoles(Map<int, Role> roster, this.random)
     : roles = Map.unmodifiable(roster),
       alive = {...roster.keys} {
@@ -158,6 +167,7 @@ class Match {
       nightDeath ? 'DEATH_ANNOUNCE' : 'NO_DEATH_ANNOUNCE',
       target: nightDeath ? target : null,
     );
+    if (nightDeath && revealRoles) _reveal(target!);
     if (targetless >= 3) {
       _finish(Outcome.village, 'THREE_TARGETLESS_NIGHTS');
     } else {
@@ -186,7 +196,36 @@ class Match {
           : 'VOTE_TIE',
       target: target,
     );
+    if (target != null && revealRoles) _reveal(target);
     inactive = nightDeath || target != null ? 0 : inactive + 1;
+    _checkVictory();
+    if (outcome == null && inactive >= 15)
+      _finish(Outcome.draw, 'FIFTEEN_INACTIVE_ROUNDS');
+    if (outcome == null) {
+      round++;
+      night = true;
+    }
+  }
+
+  void _reveal(int seat) =>
+      log('ROLE_REVEAL', target: seat, result: roles[seat]!.name.toUpperCase());
+
+  /// Jail every accused seat with approvals >= 55% of eligible seats (V06).
+  /// Victory is checked after all jailed players have left (د-10).
+  void resolvePrisonBallot(Map<int, int> approvals, int eligible) {
+    if (night || outcome != null) throw StateError('Day is closed');
+    final jailed = [
+      for (final entry in approvals.entries)
+        if (100 * entry.value >= 55 * eligible) entry.key,
+    ]..sort();
+    log('PRISON_BALLOT', note: 'eligible=$eligible approvals=$approvals');
+    for (final seat in jailed) {
+      if (!alive.remove(seat)) throw ArgumentError('Jailed seat not alive');
+      log('JAIL', target: seat);
+      _reveal(seat);
+    }
+    if (jailed.isEmpty) log('NO_JAIL');
+    inactive = nightDeath || jailed.isNotEmpty ? 0 : inactive + 1;
     _checkVictory();
     if (outcome == null && inactive >= 15)
       _finish(Outcome.draw, 'FIFTEEN_INACTIVE_ROUNDS');
@@ -242,7 +281,13 @@ class Match {
         ballots[p] = random.nextInt(7) == 0 ? 0 : accused;
       }
       experimentDay?.call(this, ballots, detective, check);
-      resolveDay(ballots);
+      final prison = prisonApprovals;
+      if (prison != null) {
+        prisonApprovals = null;
+        resolvePrisonBallot(prison, prisonEligible);
+      } else {
+        resolveDay(ballots);
+      }
     }
   }
 }

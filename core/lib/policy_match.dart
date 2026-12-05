@@ -7,6 +7,7 @@ import 'medium.dart';
 import 'hard.dart';
 import 'hard_opening.dart';
 import 'bot_memory.dart';
+import 'task2.dart';
 
 /// One independent stream for speech and one for advice, separate from the engine.
 Match runPolicyMatch(
@@ -47,6 +48,10 @@ Match runPolicyMatch(
   void Function(bool first, bool mediumCorrect, bool hardCorrect)?
   onJudgeComparison,
   void Function(List<List<int>>, Set<int>)? auditTeams,
+  Task2Options task2 = const Task2Options(),
+  void Function(bool first, bool correct)? onAdviceDetail,
+  void Function(int round, List<int> accused, List<bool> mafia)? onGotcha,
+  void Function(int accused, int jailed, int jailedMafia)? onPrison,
 }) {
   if (comparisonBaseline != null &&
       comparisonBaseline != Policy.random &&
@@ -75,6 +80,15 @@ Match runPolicyMatch(
     );
   }
   final game = Match.deal(15, 3, seed);
+  final rules = task2.newRules;
+  game.revealRoles = rules != null;
+  final t2 = Random(seed ^ 0x2d2026);
+  final params = task2.judge;
+  final useClaims = task2.hardEvidence != HardEvidence.votesOnly;
+  final useVotes = task2.hardEvidence != HardEvidence.speechOnly;
+  final smartMafia =
+      task2.mafiaFollowInnocent > 0 ||
+      task2.teammateAdvice != TeammateAdvice.random;
   final speech = Random(seed ^ 8191);
   final fakeClears = Random(seed ^ 164921);
   final advice = Random(seed ^ 65521);
@@ -99,308 +113,437 @@ Match runPolicyMatch(
   final accusations = <int, int>{};
   var observed = 0;
   var firstHint = true;
+  void dayLogic(
+    Match game,
+    Map<int, int> ballots,
+    int? detective,
+    int? checked,
+  ) {
+    final prior = previousScores;
+    if (prior != null) {
+      previousScores = null;
+      for (final event in game.publicEvents) {
+        if (event.round == game.round - 1 && event.type == 'VOTE') {
+          ordinaryWeights[event.actor!] += ordinaryVoteWeight(
+            event.actor!,
+            event.target,
+            prior,
+            informedVoteShare,
+            params.ordinaryInformed,
+          );
+        }
+      }
+    }
+    final living = game.alive.toList()..sort();
+    final innocents = living.where((p) => game.roles[p] != Role.mafia).toList();
+    final publishClears = publishOpeningClears && game.round <= firstHintDay;
+    final livingMafia = living
+        .where((p) => game.roles[p] == Role.mafia)
+        .toList();
+    final fakeSeat = task2.mafiaSpeech == MafiaSpeech.fakeDetective
+        ? livingMafia.firstOrNull
+        : null;
+    for (final p in living) {
+      final others = living.where((q) => q != p).toList();
+      int? claim;
+      var claimsMafia = true;
+      if (p == detective &&
+          checked != null &&
+          game.roles[checked] == Role.mafia) {
+        claim = checked;
+      } else if (p == detective && checked != null && publishClears) {
+        speech.nextInt(others.length);
+        claim = checked;
+        claimsMafia = false;
+      } else if (game.roles[p] == Role.mafia &&
+          task2.mafiaSpeech != MafiaSpeech.silent &&
+          (p == fakeSeat || speech.nextDouble() < 0.20)) {
+        claim = innocents[speech.nextInt(innocents.length)];
+        if (publishClears && fakeClears.nextDouble() < fakeOpeningClearShare) {
+          claim = others[fakeClears.nextInt(others.length)];
+          claimsMafia = false;
+        }
+      }
+      if (claim != null) {
+        game.log(
+          'CLAIM_CHECK',
+          actor: p,
+          target: claim,
+          claimedRole: 'DETECTIVE',
+          result: claimsMafia ? 'MAFIA' : 'NOT_MAFIA',
+        );
+        if (claimsMafia) accusations[p] = claim;
+      } else {
+        game.log(
+          'ACCUSE',
+          actor: p,
+          target: others[speech.nextInt(others.length)],
+        );
+      }
+    }
+    final hintDay =
+        game.round >= firstHintDay && (game.round - firstHintDay) % 3 == 0;
+    void castIndependentVotes() {
+      final memory = botEvidence(game.publicEvents, game.round, policy);
+      final possible = medium!.feasible(memory);
+      final Map<int, num> scores;
+      if (policy == Policy.hard) {
+        final probabilities = hardPosterior(15, possible, memory);
+        scores = {for (final seat in living) seat: probabilities[seat]};
+      } else {
+        scores = firstHint
+            ? medium.openingScores(memory, living, possible)
+            : medium.rankScores(memory, living, possible);
+      }
+      if (trackOrdinaryVotes) previousScores = scores;
+      for (final voter in innocents) {
+        final legal = living.where((id) => id != voter).toList()
+          ..shuffle(voteTies);
+        if (informedVoteShare < 1 &&
+            voteChoices.nextDouble() >= informedVoteShare) {
+          continue;
+        }
+        final best = legal.map((seat) => scores[seat]!).reduce(max);
+        final minimum = nearVoteBand == 0
+            ? best
+            : best -
+                  (best - legal.map((seat) => scores[seat]!).reduce(min)) *
+                      nearVoteBand;
+        ballots[voter] = legal.firstWhere((seat) => scores[seat]! >= minimum);
+      }
+    }
+
+    if (!hintDay && !enableAnnouncement) {
+      if (independentBotVotes) castIndependentVotes();
+      return;
+    }
+    if (hintDay) onHint?.call(game.round);
+    final log = game.narrator;
+    for (final event in log.skip(observed)) judge.observe(event);
+    observed = log.length;
+    final shuffled = [...living];
+    if (hintDay) shuffled.shuffle(advice);
+    int? shared;
+    if (judgePolicy == Policy.coordinated) shared = shuffled.first;
+    if (judgePolicy == Policy.followsClaim) {
+      // First surviving claimant with a live named suspect.
+      for (final entry in accusations.entries) {
+        if (living.contains(entry.key) && living.contains(entry.value)) {
+          shared = entry.value;
+          break;
+        }
+      }
+    }
+    if (perfectHint) {
+      shared = shuffled.firstWhere((id) => game.roles[id] == Role.mafia);
+    } else if (medium != null && comparisonBaseline == null) {
+      final events = game.publicEvents.toList();
+      final feasible = medium.feasible(events);
+      int mediumTarget() => compareClaimPatterns && firstHint
+          ? medium.openingAdvice(events, shuffled, feasible)
+          : easyFirstHint && firstHint
+          ? const EasyRules(4, 4, 8).recommend(events, shuffled)
+          : medium.recommend(
+              events,
+              shuffled,
+              feasible,
+              useHintVotes: useHintVotes,
+              hintVoteBonus: mediumHintVoteBonus,
+            );
+      int hardTarget(List<double> probabilities) => shuffled.reduce(
+        (a, b) => probabilities[b] > probabilities[a] ? b : a,
+      );
+      int? ordinaryTarget;
+      if (policy == Policy.hard) {
+        final probabilities = hardPosterior(
+          15,
+          feasible,
+          events,
+          params: params,
+          useClaims: useClaims,
+          useVotes: useVotes,
+        );
+        if (hintDay && (useOrdinaryVotes || onSilentHardComparison != null)) {
+          final adjusted = hardPosterior(
+            15,
+            feasible,
+            events,
+            ordinaryVoteWeights: ordinaryWeights,
+          );
+          ordinaryTarget = shuffled.reduce(
+            (a, b) => adjusted[b] > adjusted[a] ? b : a,
+          );
+        }
+        if (hintDay) {
+          final hintProbabilities =
+              useActualVoteTarget || usePublicOrdinaryVotes
+              ? hardPosterior(
+                  15,
+                  feasible,
+                  events,
+                  ordinaryVoteWeights: usePublicOrdinaryVotes
+                      ? ordinaryWeights
+                      : null,
+                  announcedVoteTargets: useActualVoteTarget
+                      ? announcedVoteTargets
+                      : null,
+                  params: params,
+                  useClaims: useClaims,
+                  useVotes: useVotes,
+                )
+              : probabilities;
+          shared = hardTarget(hintProbabilities);
+        }
+        if (rules != null &&
+            enableAnnouncement &&
+            !silentJudge &&
+            named == null) {
+          // Gotcha (V05, ج-8): every remaining Mafia member must reach the
+          // threshold. Revealed roles make the remaining count public.
+          final remaining =
+              3 -
+              game.publicEvents
+                  .where((e) => e.type == 'ROLE_REVEAL' && e.result == 'MAFIA')
+                  .length;
+          final suspects = [
+            for (final id in living)
+              if (probabilities[id] >= rules.gotchaThreshold - 1e-12) id,
+          ];
+          if (remaining > 0 && suspects.length == remaining) {
+            named = suspects;
+            game.log(
+              'CODEFATHER_ANNOUNCE',
+              note: 'Gotcha: ${suspects.join(", ")}.',
+            );
+            final mafiaFlags = [
+              for (final id in suspects) game.roles[id] == Role.mafia,
+            ];
+            onAnnouncement?.call(mafiaFlags.every((m) => m));
+            onGotcha?.call(game.round, suspects, mafiaFlags);
+            // The prison ballot replaces the day's vote (V06, J3).
+            final memory = botEvidence(game.publicEvents, game.round, policy);
+            final botView = hardPosterior(15, medium.feasible(memory), memory);
+            final approvals = {for (final id in suspects) id: 0};
+            for (final voter in living.where((p) => !suspects.contains(p))) {
+              for (final accused in suspects) {
+                final bool approve;
+                if (game.roles[voter] != Role.mafia) {
+                  approve =
+                      botView[accused] + rules.accusationBoost >=
+                      rules.approveAt;
+                } else if (game.roles[accused] == Role.mafia) {
+                  approve = switch (task2.teammateAdvice) {
+                    TeammateAdvice.sacrifice => true,
+                    TeammateAdvice.protect => false,
+                    TeammateAdvice.random => t2.nextBool(),
+                  };
+                } else {
+                  approve = smartMafia
+                      ? t2.nextDouble() < task2.mafiaFollowInnocent
+                      : t2.nextBool();
+                }
+                if (approve) approvals[accused] = approvals[accused]! + 1;
+              }
+            }
+            final eligible = living.length - suspects.length;
+            final jailed = [
+              for (final id in suspects)
+                if (100 * approvals[id]! >= 55 * eligible) id,
+            ];
+            onPrison?.call(
+              suspects.length,
+              jailed.length,
+              jailed.where((id) => game.roles[id] == Role.mafia).length,
+            );
+            game.prisonApprovals = approvals;
+            game.prisonEligible = eligible;
+            return;
+          }
+        }
+        if (rules == null &&
+            enableAnnouncement &&
+            !silentJudge &&
+            named == null) {
+          final suspects = [
+            for (var id = 1; id <= 15; id++)
+              if (probabilities[id] >= params.threshold) id,
+          ];
+          if (suspects.length == 3) {
+            named = suspects;
+            game.log(
+              'CODEFATHER_ANNOUNCE',
+              note:
+                  'Suspects: ${suspects.join(", ")}. Based on public claims, voting and legal teams.',
+            );
+            onAnnouncement?.call(
+              suspects.every((p) => game.roles[p] == Role.mafia),
+            );
+          }
+        }
+        if (hintDay && preferAnnouncedTarget) {
+          shared = named?.where(living.contains).firstOrNull ?? shared;
+        }
+        if (hintDay &&
+            firstHint &&
+            (hardOpeningVoteScale != null || onHardOpeningComparison != null)) {
+          final candidate =
+              named?.where(living.contains).firstOrNull ??
+              hardTarget(
+                hardOpeningScores(
+                  15,
+                  feasible,
+                  events,
+                  ordinaryWeights,
+                  voteScale:
+                      (hardOpeningVoteScale ?? 1) *
+                      params.openingVoteScale *
+                      (useVotes ? 1 : 0),
+                  noise: hardOpeningNoise * (params.openingNoise / .002),
+                  publishClearsThroughDay: publishOpeningClears
+                      ? firstHintDay
+                      : null,
+                  fakeClearShare:
+                      assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
+                  useSpeech: useClaims,
+                ),
+              );
+          onHardOpeningComparison?.call(
+            game.roles[shared] == Role.mafia,
+            game.roles[candidate] == Role.mafia,
+          );
+          if (hardOpeningVoteScale != null) shared = candidate;
+        }
+      } else {
+        shared = mediumTarget();
+        if (hintDay &&
+            compareEasyRules != null &&
+            onEasyMediumComparison != null) {
+          final easyPick = compareEasyRules.recommend(events, shuffled);
+          onEasyMediumComparison(
+            game.roles[shared] == Role.mafia,
+            game.roles[easyPick] == Role.mafia,
+          );
+        }
+      }
+      if (onJudgeComparison != null && hintDay && shared != null) {
+        final mediumPick = policy == Policy.medium ? shared : mediumTarget();
+        final hardPick = policy == Policy.hard
+            ? shared
+            : hardTarget(hardPosterior(15, feasible, events));
+        onJudgeComparison(
+          firstHint,
+          game.roles[mediumPick] == Role.mafia,
+          game.roles[hardPick] == Role.mafia,
+        );
+      }
+      if ((onPairedAdvice != null || onSilentHardComparison != null) &&
+          hintDay &&
+          shared != null) {
+        final memory = botEvidence(events, game.round, policy);
+        final possible = medium.feasible(memory);
+        int target;
+        if (policy == Policy.hard) {
+          final scores = hardPosterior(15, possible, memory);
+          target = shuffled.reduce((a, b) => scores[b] > scores[a] ? b : a);
+        } else {
+          target = firstHint
+              ? medium.openingAdvice(memory, shuffled, possible)
+              : medium.recommend(memory, shuffled, possible);
+        }
+        final botCorrect = game.roles[target] == Role.mafia;
+        onPairedAdvice?.call(
+          game.roles[useOrdinaryVotes ? ordinaryTarget : shared] == Role.mafia,
+          botCorrect,
+        );
+        onSilentHardComparison?.call(
+          game.roles[shared] == Role.mafia,
+          game.roles[ordinaryTarget] == Role.mafia,
+          botCorrect,
+        );
+      }
+      if (useOrdinaryVotes && ordinaryTarget != null) shared = ordinaryTarget;
+      auditTeams?.call(
+        feasible,
+        game.roles.keys.where((p) => game.roles[p] == Role.mafia).toSet(),
+      );
+    } else if (easyRules != null && comparisonBaseline == null) {
+      shared = easyRules.recommend(game.publicEvents, shuffled);
+    } else if (judgePolicy == Policy.simpleBaseline) {
+      if (baselineChoice != null &&
+          baselineChoice.nextDouble() < baselineRandomShare) {
+        shared = shuffled.first;
+      } else {
+        final scores = judge.scores;
+        shared = shuffled.reduce((a, b) => scores[b] > scores[a] ? b : a);
+      }
+    }
+    if (shared != null) {
+      onAdvice?.call(game.roles[shared] == Role.mafia);
+      onAdviceDetail?.call(firstHint, game.roles[shared] == Role.mafia);
+    }
+    if (silentJudge) {
+      if (independentBotVotes) castIndependentVotes();
+      if (hintDay) firstHint = false;
+      return;
+    }
+    if (shared != null) {
+      firstHint = false;
+      game.log('ASK_CODEFATHER', target: shared);
+    }
+    if (hintDay && comparisonBaseline != null) firstHint = false;
+    // The benchmark assumes villagers follow the public list while any
+    // named target survives. The first eligible ID is the common tie-break.
+    final namedTarget = named?.where(living.contains).firstOrNull;
+    if (useActualVoteTarget && namedTarget != null) {
+      announcedVoteTargets[game.round] = namedTarget;
+    }
+    if (!hintDay && namedTarget == null) {
+      if (independentBotVotes) castIndependentVotes();
+      return;
+    }
+    shared = namedTarget ?? shared;
+    for (final voter in innocents) {
+      final others = living.where((p) => p != voter).toList();
+      final choice = shared != null && shared != voter
+          ? shared
+          : others[advice.nextInt(others.length)];
+      if (task2.innocentIgnore > 0 && t2.nextDouble() < task2.innocentIgnore) {
+        continue; // Keeps the ballot chosen without the advice.
+      }
+      ballots[voter] = choice;
+    }
+    final target = shared;
+    if (smartMafia && target != null) {
+      if (game.roles[target] != Role.mafia) {
+        for (final m in livingMafia) {
+          if (t2.nextDouble() < task2.mafiaFollowInnocent) ballots[m] = target;
+        }
+      } else if (task2.teammateAdvice == TeammateAdvice.sacrifice) {
+        // The named member keeps the random ballot (reviewer's version).
+        for (final m in livingMafia) {
+          if (m != target) ballots[m] = target;
+        }
+      } else if (task2.teammateAdvice == TeammateAdvice.protect) {
+        final decoy = innocents[t2.nextInt(innocents.length)];
+        for (final m in livingMafia) {
+          ballots[m] = decoy;
+        }
+      }
+    }
+  }
+
   game.play(
     experimentDay: (game, ballots, detective, checked) {
-      final prior = previousScores;
-      if (prior != null) {
-        previousScores = null;
-        for (final event in game.publicEvents) {
-          if (event.round == game.round - 1 && event.type == 'VOTE') {
-            ordinaryWeights[event.actor!] += ordinaryVoteWeight(
-              event.actor!,
-              event.target,
-              prior,
-              informedVoteShare,
-            );
+      dayLogic(game, ballots, detective, checked);
+      if (task2.innocentWrongVote > 0 && game.prisonApprovals == null) {
+        final living = game.alive.toList()..sort();
+        for (final voter in living) {
+          if (game.roles[voter] == Role.mafia) continue;
+          if (t2.nextDouble() < task2.innocentWrongVote) {
+            final others = living.where((p) => p != voter).toList();
+            ballots[voter] = others[t2.nextInt(others.length)];
           }
         }
-      }
-      final living = game.alive.toList()..sort();
-      final innocents = living
-          .where((p) => game.roles[p] != Role.mafia)
-          .toList();
-      final publishClears = publishOpeningClears && game.round <= firstHintDay;
-      for (final p in living) {
-        final others = living.where((q) => q != p).toList();
-        int? claim;
-        var claimsMafia = true;
-        if (p == detective &&
-            checked != null &&
-            game.roles[checked] == Role.mafia) {
-          claim = checked;
-        } else if (p == detective && checked != null && publishClears) {
-          speech.nextInt(others.length);
-          claim = checked;
-          claimsMafia = false;
-        } else if (game.roles[p] == Role.mafia && speech.nextDouble() < 0.20) {
-          claim = innocents[speech.nextInt(innocents.length)];
-          if (publishClears &&
-              fakeClears.nextDouble() < fakeOpeningClearShare) {
-            claim = others[fakeClears.nextInt(others.length)];
-            claimsMafia = false;
-          }
-        }
-        if (claim != null) {
-          game.log(
-            'CLAIM_CHECK',
-            actor: p,
-            target: claim,
-            claimedRole: 'DETECTIVE',
-            result: claimsMafia ? 'MAFIA' : 'NOT_MAFIA',
-          );
-          if (claimsMafia) accusations[p] = claim;
-        } else {
-          game.log(
-            'ACCUSE',
-            actor: p,
-            target: others[speech.nextInt(others.length)],
-          );
-        }
-      }
-      final hintDay =
-          game.round >= firstHintDay && (game.round - firstHintDay) % 3 == 0;
-      void castIndependentVotes() {
-        final memory = botEvidence(game.publicEvents, game.round, policy);
-        final possible = medium!.feasible(memory);
-        final Map<int, num> scores;
-        if (policy == Policy.hard) {
-          final probabilities = hardPosterior(15, possible, memory);
-          scores = {for (final seat in living) seat: probabilities[seat]};
-        } else {
-          scores = firstHint
-              ? medium.openingScores(memory, living, possible)
-              : medium.rankScores(memory, living, possible);
-        }
-        if (trackOrdinaryVotes) previousScores = scores;
-        for (final voter in innocents) {
-          final legal = living.where((id) => id != voter).toList()
-            ..shuffle(voteTies);
-          if (informedVoteShare < 1 &&
-              voteChoices.nextDouble() >= informedVoteShare) {
-            continue;
-          }
-          final best = legal.map((seat) => scores[seat]!).reduce(max);
-          final minimum = nearVoteBand == 0
-              ? best
-              : best -
-                    (best - legal.map((seat) => scores[seat]!).reduce(min)) *
-                        nearVoteBand;
-          ballots[voter] = legal.firstWhere((seat) => scores[seat]! >= minimum);
-        }
-      }
-
-      if (!hintDay && !enableAnnouncement) {
-        if (independentBotVotes) castIndependentVotes();
-        return;
-      }
-      if (hintDay) onHint?.call(game.round);
-      final log = game.narrator;
-      for (final event in log.skip(observed)) judge.observe(event);
-      observed = log.length;
-      final shuffled = [...living];
-      if (hintDay) shuffled.shuffle(advice);
-      int? shared;
-      if (judgePolicy == Policy.coordinated) shared = shuffled.first;
-      if (judgePolicy == Policy.followsClaim) {
-        // First surviving claimant with a live named suspect.
-        for (final entry in accusations.entries) {
-          if (living.contains(entry.key) && living.contains(entry.value)) {
-            shared = entry.value;
-            break;
-          }
-        }
-      }
-      if (perfectHint) {
-        shared = shuffled.firstWhere((id) => game.roles[id] == Role.mafia);
-      } else if (medium != null && comparisonBaseline == null) {
-        final events = game.publicEvents.toList();
-        final feasible = medium.feasible(events);
-        int mediumTarget() => compareClaimPatterns && firstHint
-            ? medium.openingAdvice(events, shuffled, feasible)
-            : easyFirstHint && firstHint
-            ? const EasyRules(4, 4, 8).recommend(events, shuffled)
-            : medium.recommend(
-                events,
-                shuffled,
-                feasible,
-                useHintVotes: useHintVotes,
-                hintVoteBonus: mediumHintVoteBonus,
-              );
-        int hardTarget(List<double> probabilities) => shuffled.reduce(
-          (a, b) => probabilities[b] > probabilities[a] ? b : a,
-        );
-        int? ordinaryTarget;
-        if (policy == Policy.hard) {
-          final probabilities = hardPosterior(15, feasible, events);
-          if (hintDay && (useOrdinaryVotes || onSilentHardComparison != null)) {
-            final adjusted = hardPosterior(
-              15,
-              feasible,
-              events,
-              ordinaryVoteWeights: ordinaryWeights,
-            );
-            ordinaryTarget = shuffled.reduce(
-              (a, b) => adjusted[b] > adjusted[a] ? b : a,
-            );
-          }
-          if (hintDay) {
-            final hintProbabilities =
-                useActualVoteTarget || usePublicOrdinaryVotes
-                ? hardPosterior(
-                    15,
-                    feasible,
-                    events,
-                    ordinaryVoteWeights: usePublicOrdinaryVotes
-                        ? ordinaryWeights
-                        : null,
-                    announcedVoteTargets: useActualVoteTarget
-                        ? announcedVoteTargets
-                        : null,
-                  )
-                : probabilities;
-            shared = hardTarget(hintProbabilities);
-          }
-          if (enableAnnouncement && !silentJudge && named == null) {
-            final suspects = [
-              for (var id = 1; id <= 15; id++)
-                if (probabilities[id] >= .95) id,
-            ];
-            if (suspects.length == 3) {
-              named = suspects;
-              game.log(
-                'CODEFATHER_ANNOUNCE',
-                note:
-                    'Suspects: ${suspects.join(", ")}. Based on public claims, voting and legal teams.',
-              );
-              onAnnouncement?.call(
-                suspects.every((p) => game.roles[p] == Role.mafia),
-              );
-            }
-          }
-          if (hintDay && preferAnnouncedTarget) {
-            shared = named?.where(living.contains).firstOrNull ?? shared;
-          }
-          if (hintDay &&
-              firstHint &&
-              (hardOpeningVoteScale != null ||
-                  onHardOpeningComparison != null)) {
-            final candidate =
-                named?.where(living.contains).firstOrNull ??
-                hardTarget(
-                  hardOpeningScores(
-                    15,
-                    feasible,
-                    events,
-                    ordinaryWeights,
-                    voteScale: hardOpeningVoteScale ?? 1,
-                    noise: hardOpeningNoise,
-                    publishClearsThroughDay: publishOpeningClears
-                        ? firstHintDay
-                        : null,
-                    fakeClearShare:
-                        assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
-                  ),
-                );
-            onHardOpeningComparison?.call(
-              game.roles[shared] == Role.mafia,
-              game.roles[candidate] == Role.mafia,
-            );
-            if (hardOpeningVoteScale != null) shared = candidate;
-          }
-        } else {
-          shared = mediumTarget();
-          if (hintDay &&
-              compareEasyRules != null &&
-              onEasyMediumComparison != null) {
-            final easyPick = compareEasyRules.recommend(events, shuffled);
-            onEasyMediumComparison(
-              game.roles[shared] == Role.mafia,
-              game.roles[easyPick] == Role.mafia,
-            );
-          }
-        }
-        if (onJudgeComparison != null && hintDay && shared != null) {
-          final mediumPick = policy == Policy.medium ? shared : mediumTarget();
-          final hardPick = policy == Policy.hard
-              ? shared
-              : hardTarget(hardPosterior(15, feasible, events));
-          onJudgeComparison(
-            firstHint,
-            game.roles[mediumPick] == Role.mafia,
-            game.roles[hardPick] == Role.mafia,
-          );
-        }
-        if ((onPairedAdvice != null || onSilentHardComparison != null) &&
-            hintDay &&
-            shared != null) {
-          final memory = botEvidence(events, game.round, policy);
-          final possible = medium.feasible(memory);
-          int target;
-          if (policy == Policy.hard) {
-            final scores = hardPosterior(15, possible, memory);
-            target = shuffled.reduce((a, b) => scores[b] > scores[a] ? b : a);
-          } else {
-            target = firstHint
-                ? medium.openingAdvice(memory, shuffled, possible)
-                : medium.recommend(memory, shuffled, possible);
-          }
-          final botCorrect = game.roles[target] == Role.mafia;
-          onPairedAdvice?.call(
-            game.roles[useOrdinaryVotes ? ordinaryTarget : shared] ==
-                Role.mafia,
-            botCorrect,
-          );
-          onSilentHardComparison?.call(
-            game.roles[shared] == Role.mafia,
-            game.roles[ordinaryTarget] == Role.mafia,
-            botCorrect,
-          );
-        }
-        if (useOrdinaryVotes && ordinaryTarget != null) shared = ordinaryTarget;
-        auditTeams?.call(
-          feasible,
-          game.roles.keys.where((p) => game.roles[p] == Role.mafia).toSet(),
-        );
-      } else if (easyRules != null && comparisonBaseline == null) {
-        shared = easyRules.recommend(game.publicEvents, shuffled);
-      } else if (judgePolicy == Policy.simpleBaseline) {
-        if (baselineChoice != null &&
-            baselineChoice.nextDouble() < baselineRandomShare) {
-          shared = shuffled.first;
-        } else {
-          final scores = judge.scores;
-          shared = shuffled.reduce((a, b) => scores[b] > scores[a] ? b : a);
-        }
-      }
-      if (shared != null) {
-        onAdvice?.call(game.roles[shared] == Role.mafia);
-      }
-      if (silentJudge) {
-        if (independentBotVotes) castIndependentVotes();
-        if (hintDay) firstHint = false;
-        return;
-      }
-      if (shared != null) {
-        firstHint = false;
-        game.log('ASK_CODEFATHER', target: shared);
-      }
-      if (hintDay && comparisonBaseline != null) firstHint = false;
-      // The benchmark assumes villagers follow the public list while any
-      // named target survives. The first eligible ID is the common tie-break.
-      final namedTarget = named?.where(living.contains).firstOrNull;
-      if (useActualVoteTarget && namedTarget != null) {
-        announcedVoteTargets[game.round] = namedTarget;
-      }
-      if (!hintDay && namedTarget == null) {
-        if (independentBotVotes) castIndependentVotes();
-        return;
-      }
-      shared = namedTarget ?? shared;
-      for (final voter in innocents) {
-        final others = living.where((p) => p != voter).toList();
-        ballots[voter] = shared != null && shared != voter
-            ? shared
-            : others[advice.nextInt(others.length)];
       }
     },
   );

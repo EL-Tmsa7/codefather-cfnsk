@@ -16,7 +16,10 @@ List<Event> botEvidence(Iterable<Event> history, int round, Policy level) {
       if (e.type != 'VOTE') result.add(e);
     } else if (e.type == 'DEATH_ANNOUNCE') {
       result.add(Event(e.seq, e.round, e.phase, 'ELIMINATE', target: e.target));
-    } else if (e.type == 'ELIMINATE' || e.type == 'NIGHT_START') {
+    } else if (e.type == 'ELIMINATE' ||
+        e.type == 'NIGHT_START' ||
+        e.type == 'JAIL' ||
+        e.type == 'ROLE_REVEAL') {
       result.add(e);
     }
   }
