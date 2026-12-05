@@ -1,0 +1,8 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.95,C,hard,S100,N,0.0,0.0,B,none,tuned,new@0.95,50000,41133,8867,0,82.266,318182,87462,68384,78.187,49893,43229,37569,25155,47688,6826,6826,41263,0,7508,7508,7508
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.96,C,hard,S100,N,0.0,0.0,B,none,tuned,new@0.96,50000,41008,8992,0,82.016,318480,87627,68549,78.228,49907,43243,37720,25306,47853,6296,6296,37946,0,6944,6944,6944
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.97,C,hard,S100,N,0.0,0.0,B,none,tuned,new@0.97,50000,40999,9001,0,81.998,318727,87889,68811,78.293,49910,43246,37979,25565,48115,5822,5822,35409,0,6415,6415,6415
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.98,C,hard,S100,N,0.0,0.0,B,none,tuned,new@0.98,50000,40989,9011,0,81.978,319097,88167,69089,78.362,49933,43269,38234,25820,48393,5220,5220,32419,0,5745,5745,5745
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.99,C,hard,S100,N,0.0,0.0,B,none,tuned,new@0.99,50000,40944,9056,0,81.888,320051,89302,70224,78.637,49943,43279,39359,26945,49528,3465,3465,22771,0,3762,3762,3762
+C_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new1.0,C,hard,S100,N,0.0,0.0,B,none,tuned,new@1.0,50000,40467,9533,0,80.934,321736,91155,72077,79.071,49970,43306,41185,28771,51381,0,0,0,0,0,0,0
+# elapsed_s=267.36

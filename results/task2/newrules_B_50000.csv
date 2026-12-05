@@ -1,0 +1,12 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+B_dumb_R_N_ign0.0_wrong0.0_B_none_default_new0.95,B,dumb,R,N,0.0,0.0,B,none,default,new@0.95,50000,9384,40616,0,18.768,375784,99571,30082,30.212,49984,12421,49587,17661,0,0,0,0,0,0,0,0
+B_easy_R_N_ign0.0_wrong0.0_B_none_default_new0.95,B,easy,R,N,0.0,0.0,B,none,default,new@0.95,50000,25548,24452,0,51.096,384360,106646,75861,71.133,49984,31184,56662,44677,0,0,0,0,0,0,0,0
+B_medium_R_N_ign0.0_wrong0.0_B_none_default_new0.95,B,medium,R,N,0.0,0.0,B,none,default,new@0.95,50000,37960,12040,0,75.920,341176,97687,75025,76.801,49959,37529,47728,37496,57373,0,0,0,0,0,0,0
+B_hard_R_N_ign0.0_wrong0.0_B_none_default_new0.95,B,hard,R,N,0.0,0.0,B,none,default,new@0.95,50000,49780,220,0,99.560,211015,53800,46056,85.606,49915,43244,3885,2812,28415,44836,44836,186609,0,70421,70213,70213
+B_hard_R_N_ign0.0_wrong0.0_B_none_tuned_new0.95,B,hard,R,N,0.0,0.0,B,none,tuned,new@0.95,50000,49776,224,0,99.552,210919,53802,46282,86.023,49889,43411,3913,2871,28365,44827,44827,186453,0,70254,70045,70045
+B_dumb_S100_N_ign0.0_wrong0.0_B_none_default_new0.95,B,dumb,S100,N,0.0,0.0,B,none,default,new@0.95,50000,8242,41758,0,16.484,372492,99294,27379,27.574,49984,12421,49310,14958,0,0,0,0,0,0,0,0
+B_easy_S100_N_ign0.0_wrong0.0_B_none_default_new0.95,B,easy,S100,N,0.0,0.0,B,none,default,new@0.95,50000,24271,25729,0,48.542,384545,106567,73746,69.202,49984,31184,56583,42562,0,0,0,0,0,0,0,0
+B_medium_S100_N_ign0.0_wrong0.0_B_none_default_new0.95,B,medium,S100,N,0.0,0.0,B,none,default,new@0.95,50000,34757,15243,0,69.514,354879,101409,76649,75.584,49959,37529,51450,39120,59420,0,0,0,0,0,0,0
+B_hard_S100_N_ign0.0_wrong0.0_B_none_default_new0.95,B,hard,S100,N,0.0,0.0,B,none,default,new@0.95,50000,40858,9142,0,81.716,319800,87875,68107,77.504,49915,43244,37960,24863,47898,6173,6173,38007,0,6847,6847,6847
+B_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_new0.95,B,hard,S100,N,0.0,0.0,B,none,tuned,new@0.95,50000,41197,8803,0,82.394,318385,87457,68367,78.172,49889,43411,37568,24956,47545,6786,6786,41059,0,7539,7539,7539
+# elapsed_s=177.185

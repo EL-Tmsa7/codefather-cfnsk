@@ -85,8 +85,11 @@ void main() {
         );
         final events = game.publicEvents.toList();
         for (var i = 0; i < events.length; i++) {
-          if (const ['DEATH_ANNOUNCE', 'ELIMINATE', 'JAIL']
-              .contains(events[i].type)) {
+          if (const [
+            'DEATH_ANNOUNCE',
+            'ELIMINATE',
+            'JAIL',
+          ].contains(events[i].type)) {
             expect(events[i + 1].type, 'ROLE_REVEAL');
             expect(events[i + 1].target, events[i].target);
           }

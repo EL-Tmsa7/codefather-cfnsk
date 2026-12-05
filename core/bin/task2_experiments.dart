@@ -108,7 +108,9 @@ class CaseSpec {
       innocentIgnore: ignore,
       innocentWrongVote: wrong,
       hardEvidence: evidences[evidence]!,
-      judge: params.isEmpty ? const HardParams() : HardParams.fromValues(params),
+      judge: params.isEmpty
+          ? const HardParams()
+          : HardParams.fromValues(params),
       newRules: gotcha == null ? null : NewRules(gotchaThreshold: gotcha!),
     );
   }
@@ -137,6 +139,7 @@ const header =
       seed,
       level,
       comparisonBaseline: baselinePolicies[spec.baseline],
+      perfectHint: spec.judge == 'perfect-hint',
       task2: options,
       onAdviceDetail: (first, ok) {
         hints++;
@@ -325,6 +328,30 @@ Future<void> main(List<String> args) async {
   }
 
   if (command == 'hill') await hillClimb(count, tunedPath);
+  if (command == 'hill2') await hillClimbWide(count, tunedPath);
+  if (command == 'hill3') {
+    // Continues the wide run with the threshold floor lowered to 50%.
+    await hillClimbWide(
+      count,
+      tunedPath,
+      thresholdFloor: .5,
+      tag: 'hill_climb3',
+    );
+  }
+  if (command == 'ceiling') {
+    // Upper bound: every hint names a real Mafia member (perfect advice).
+    final specs = [
+      for (final vote in ['R', 'S100'])
+        CaseSpec(
+          set: 'A',
+          count: count,
+          level: 'hard',
+          vote: vote,
+          judge: 'perfect-hint',
+        ),
+    ];
+    await runAll('ceiling_A_$count', specs);
+  }
 
   if (command == 'final') {
     // A02: old vs tuned Hard on unseen starts, every Mafia vote style.
@@ -346,6 +373,29 @@ Future<void> main(List<String> args) async {
     ];
     final rows = await runAll('final_B_$count', specs);
     pairedReport('final_B_$count', specs, rows, count);
+  }
+
+  if (command == 'final95') {
+    // Same as final, but the tuned judge keeps the Task 1 threshold of 95%,
+    // to separate better evidence weights from earlier, riskier announcements.
+    final tuned = [...readParams(tunedPath)]..[9] = .95;
+    final specs = [
+      for (final vote in mafiaVotes.keys)
+        for (final (judge, params) in [
+          ('default', const <double>[]),
+          ('tuned95', tuned),
+        ])
+          CaseSpec(
+            set: 'B',
+            count: count,
+            level: 'hard',
+            vote: vote,
+            judge: judge,
+            params: params,
+          ),
+    ];
+    final rows = await runAll('final95_B_$count', specs);
+    pairedReport('final95_B_$count', specs, rows, count);
   }
 
   if (command == 'newrules') {
@@ -524,6 +574,106 @@ Future<void> hillClimb(int count, String bestPath) async {
   }
   File(bestPath).writeAsStringSync(
     '# Hill Climbing result on set T ($count starts), smart Mafia S100\n'
+    '${HardParams.fromValues(current).toString().replaceAll(' ', '\n')}\n',
+  );
+}
+
+/// Second Hill Climbing run. The first one shrank its step after one failed
+/// round and stopped near the start. This one tries small and large moves
+/// for every parameter at every step (x1.5, x4, x16 up and down; bounded
+/// parameters by 1 and 3 steps) and moves to the best neighbour while it
+/// gains at least 0.1 percentage point. It starts from the first run's result
+/// and overwrites the best-parameter file.
+Future<void> hillClimbWide(
+  int count,
+  String bestPath, {
+  double thresholdFloor = .80,
+  String tag = 'hill_climb2',
+}) async {
+  var current = readParams(bestPath);
+  final additive = {6: (.05, 1.0, .1), 9: (thresholdFloor, 1.0, .02)};
+  final log = StringBuffer(
+    'step,move,village,village_pct,hints,hint_correct,accuracy_pct,'
+    '${HardParams.names.join(',')}\n',
+  );
+  Future<(int, int, int)> score(List<double> values) async {
+    final row = await Isolate.run(
+      () => runCase(
+        CaseSpec(
+          set: 'T',
+          count: count,
+          level: 'hard',
+          vote: 'S100',
+          judge: 'hill2',
+          params: values,
+        ),
+      ).$1,
+    );
+    final cols = row.split(',');
+    return (int.parse(cols[12]), int.parse(cols[17]), int.parse(cols[18]));
+  }
+
+  void record(int step, String move, List<double> v, (int, int, int) s) {
+    log.writeln(
+      [
+        step,
+        move,
+        s.$1,
+        (100 * s.$1 / count).toStringAsFixed(3),
+        s.$2,
+        s.$3,
+        (100 * s.$3 / s.$2).toStringAsFixed(3),
+        ...v,
+      ].join(','),
+    );
+    File('$outDir/${tag}_T_$count.csv').writeAsStringSync(log.toString());
+  }
+
+  var best = await score(current);
+  record(0, 'start (first run result)', current, best);
+  final minGain = max(1, (count * .001).round());
+  for (var step = 1; step <= 20; step++) {
+    final neighbours = <(String, List<double>)>[];
+    for (var i = 0; i < current.length; i++) {
+      final bound = additive[i];
+      final moves = bound == null
+          ? [
+              for (final f in [1.5, 4.0, 16.0]) ...[f, 1 / f],
+            ]
+          : [1.0, 3.0, -1.0, -3.0];
+      for (final m in moves) {
+        final v = [...current];
+        if (bound != null) {
+          final (lo, hi, delta) = bound;
+          v[i] = (v[i] + m * delta).clamp(lo, hi);
+        } else {
+          v[i] = v[i] * m;
+        }
+        if (v[i] == current[i]) continue;
+        neighbours.add(('${HardParams.names[i]} x$m', v));
+      }
+    }
+    final scores = await Future.wait([for (final n in neighbours) score(n.$2)]);
+    var pick = -1;
+    for (var j = 0; j < scores.length; j++) {
+      if (scores[j].$1 < best.$1 + minGain) continue;
+      if (pick == -1 ||
+          scores[j].$1 > scores[pick].$1 ||
+          (scores[j].$1 == scores[pick].$1 && scores[j].$3 > scores[pick].$3)) {
+        pick = j;
+      }
+    }
+    if (pick == -1) {
+      record(step, 'no neighbour gains 0.1 point: stop', current, best);
+      break;
+    }
+    current = neighbours[pick].$2;
+    best = scores[pick];
+    record(step, neighbours[pick].$1, current, best);
+    stderr.writeln('[hill2] step $step: ${neighbours[pick].$1} -> ${best.$1}');
+  }
+  File(bestPath).writeAsStringSync(
+    '# Hill Climbing (wide run) result on set T ($count starts), smart Mafia S100\n'
     '${HardParams.fromValues(current).toString().replaceAll(' ', '\n')}\n',
   );
 }

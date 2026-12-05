@@ -1,0 +1,8 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+R42_easy_R_N_ign0.0_wrong0.0_B_none_default_task1,R42,easy,R,N,0.0,0.0,B,none,default,task1,3000,1528,1472,0,50.933,23143,6414,4552,70.970,3000,1872,3414,2680,0,0,0,0,0,0,0,0
+R42_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1,R42,easy,S100,N,0.0,0.0,B,none,default,task1,3000,1450,1550,0,48.333,23194,6416,4413,68.781,3000,1872,3416,2541,0,0,0,0,0,0,0,0
+R42_medium_R_N_ign0.0_wrong0.0_B_none_default_task1,R42,medium,R,N,0.0,0.0,B,none,default,task1,3000,2171,829,0,72.367,20766,5923,4328,73.071,2998,2155,2925,2173,3208,0,0,0,0,0,0,0
+R42_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1,R42,medium,S100,N,0.0,0.0,B,none,default,task1,3000,1975,1025,0,65.833,21599,6130,4434,72.333,2998,2155,3132,2279,3343,0,0,0,0,0,0,0
+R42_hard_R_N_ign0.0_wrong0.0_B_none_default_task1,R42,hard,R,N,0.0,0.0,B,none,default,task1,3000,2894,106,0,96.467,16604,4777,4322,90.475,2997,2601,1780,1721,2447,381,381,0,0,0,0,0
+R42_hard_S100_N_ign0.0_wrong0.0_B_none_default_task1,R42,hard,S100,N,0.0,0.0,B,none,default,task1,3000,2371,629,0,79.033,19511,5561,4337,77.990,2997,2601,2564,1736,2865,54,54,0,0,0,0,0
+# elapsed_s=12.693

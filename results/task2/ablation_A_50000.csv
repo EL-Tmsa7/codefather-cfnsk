@@ -1,0 +1,12 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+A_hard_R_N_ign0.0_wrong0.0_SO_none_default_task1,A,hard,R,N,0.0,0.0,SO,none,default,task1,50000,41269,8731,0,82.538,307585,85369,61888,72.495,49973,41878,35396,20010,44248,361,361,0,0,0,0,0
+A_hard_R_N_ign0.0_wrong0.0_VO_none_default_task1,A,hard,R,N,0.0,0.0,VO,none,default,task1,50000,45142,4858,0,90.284,308152,89688,54462,60.724,49973,16375,39715,38087,49987,10210,10206,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_SO_none_default_task1,A,hard,S100,N,0.0,0.0,SO,none,default,task1,50000,36010,13990,0,72.020,335073,93402,66481,71.177,49973,41878,43429,24603,48843,392,392,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_VO_none_default_task1,A,hard,S100,N,0.0,0.0,VO,none,default,task1,50000,29260,20740,0,58.520,349960,95775,39011,40.732,49973,16375,45802,22636,55113,0,0,0,0,0,0,0
+A_hard_P100_N_ign0.0_wrong0.0_SO_none_default_task1,A,hard,P100,N,0.0,0.0,SO,none,default,task1,50000,39281,10719,0,78.562,311179,86083,62374,72.458,49973,41878,36110,20496,44735,368,368,0,0,0,0,0
+A_hard_P100_N_ign0.0_wrong0.0_VO_none_default_task1,A,hard,P100,N,0.0,0.0,VO,none,default,task1,50000,34321,15679,0,68.642,330094,91896,43797,47.659,49973,16375,41923,27422,52600,69,69,0,0,0,0,0
+A_hard_S50_N_ign0.0_wrong0.0_SO_none_default_task1,A,hard,S50,N,0.0,0.0,SO,none,default,task1,50000,37454,12546,0,74.908,332165,92825,66143,71.256,49973,41878,42852,24265,48504,386,386,0,0,0,0,0
+A_hard_S50_N_ign0.0_wrong0.0_VO_none_default_task1,A,hard,S50,N,0.0,0.0,VO,none,default,task1,50000,34711,15289,0,69.422,343013,94898,45145,47.572,49973,16375,44925,28770,54476,1382,1265,0,0,0,0,0
+A_hard_P50_N_ign0.0_wrong0.0_SO_none_default_task1,A,hard,P50,N,0.0,0.0,SO,none,default,task1,50000,40498,9502,0,80.996,308466,85524,62031,72.531,49973,41878,35551,20153,44391,361,361,0,0,0,0,0
+A_hard_P50_N_ign0.0_wrong0.0_VO_none_default_task1,A,hard,P50,N,0.0,0.0,VO,none,default,task1,50000,40070,9930,0,80.140,321697,90689,49449,54.526,49973,16375,40716,33074,51663,3568,3568,0,0,0,0,0
+# elapsed_s=308.861

@@ -1,0 +1,4 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+A_hard_R_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,A,hard,R,N,0.0,0.0,B,none,perfect-hint,task1,50000,47624,2376,0,95.248,285492,283335,283335,100.000,50000,50000,233335,233335,0,0,0,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,A,hard,S100,N,0.0,0.0,B,none,perfect-hint,task1,50000,45510,4490,0,91.020,309103,305297,305297,100.000,50000,50000,255297,255297,0,0,0,0,0,0,0,0
+# elapsed_s=85.456

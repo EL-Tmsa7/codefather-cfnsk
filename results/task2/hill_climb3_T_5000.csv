@@ -1,0 +1,6 @@
+step,move,village,village_pct,hints,hint_correct,accuracy_pct,claimMafiaOnMafia,claimMafiaOnInnocent,detectorTrue,detectorFalse,followRatio,dissentRatio,ordinaryInformed,openingVoteScale,openingNoise,threshold
+0,start (first run result),4020,80.400,9143,7218,78.946,0.02,12.0,40.0,0.02,0.102041,45.0,0.5,0.0371628,0.002,0.8
+1,openingNoise x1.5,4037,80.740,9156,7217,78.823,0.02,12.0,40.0,0.02,0.102041,45.0,0.5,0.0371628,0.003,0.8
+2,threshold x-3.0,4042,80.840,9147,7208,78.802,0.02,12.0,40.0,0.02,0.102041,45.0,0.5,0.0371628,0.003,0.74
+3,claimMafiaOnInnocent x1.5,4071,81.420,9106,7165,78.684,0.02,18.0,40.0,0.02,0.102041,45.0,0.5,0.0371628,0.003,0.74
+4,no neighbour gains 0.1 point: stop,4071,81.420,9106,7165,78.684,0.02,18.0,40.0,0.02,0.102041,45.0,0.5,0.0371628,0.003,0.74

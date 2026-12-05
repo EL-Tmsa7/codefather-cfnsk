@@ -1,0 +1,20 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+A_easy_R_N_ign0.0_wrong0.0_B_random_default_task1,A,easy,R,N,0.0,0.0,B,random,default,task1,50000,6895,43105,0,13.790,397733,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_easy_R_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,easy,R,N,0.0,0.0,B,followsClaim,default,task1,50000,7408,42592,0,14.816,368066,79882,17431,21.821,43235,10100,36647,7331,0,0,0,0,0,0,0,0
+A_easy_R_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,easy,R,N,0.0,0.0,B,coordinated,default,task1,50000,8414,41586,0,16.828,374336,99269,27448,27.650,49984,12319,49285,15129,0,0,0,0,0,0,0,0
+A_easy_S100_N_ign0.0_wrong0.0_B_random_default_task1,A,easy,S100,N,0.0,0.0,B,random,default,task1,50000,6895,43105,0,13.790,397733,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_easy_S100_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,easy,S100,N,0.0,0.0,B,followsClaim,default,task1,50000,7338,42662,0,14.676,366492,79869,17429,21.822,43235,10100,36634,7329,0,0,0,0,0,0,0,0
+A_easy_S100_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,easy,S100,N,0.0,0.0,B,coordinated,default,task1,50000,8306,41694,0,16.612,372343,99243,27440,27.649,49984,12319,49259,15121,0,0,0,0,0,0,0,0
+A_medium_R_N_ign0.0_wrong0.0_B_random_default_task1,A,medium,R,N,0.0,0.0,B,random,default,task1,50000,12382,37618,0,24.764,405163,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_medium_R_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,medium,R,N,0.0,0.0,B,followsClaim,default,task1,50000,14367,35633,0,28.734,372561,72150,15186,21.048,37978,8800,34172,6386,0,0,0,0,0,0,0,0
+A_medium_R_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,medium,R,N,0.0,0.0,B,coordinated,default,task1,50000,16671,33329,0,33.342,372226,100220,25125,25.070,49971,11213,50249,13912,0,0,0,0,0,0,0,0
+A_medium_S100_N_ign0.0_wrong0.0_B_random_default_task1,A,medium,S100,N,0.0,0.0,B,random,default,task1,50000,12382,37618,0,24.764,405163,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_medium_S100_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,medium,S100,N,0.0,0.0,B,followsClaim,default,task1,50000,12727,37273,0,25.454,373634,72531,15048,20.747,37978,8800,34553,6248,0,0,0,0,0,0,0,0
+A_medium_S100_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,medium,S100,N,0.0,0.0,B,coordinated,default,task1,50000,13758,36242,0,27.516,375035,101217,25475,25.169,49971,11213,51246,14262,0,0,0,0,0,0,0,0
+A_hard_R_N_ign0.0_wrong0.0_B_random_default_task1,A,hard,R,N,0.0,0.0,B,random,default,task1,50000,22732,27268,0,45.464,387685,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_hard_R_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,hard,R,N,0.0,0.0,B,followsClaim,default,task1,50000,22544,27456,0,45.088,367476,47824,11775,24.622,22121,7691,25703,4084,0,0,0,0,0,0,0,0
+A_hard_R_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,hard,R,N,0.0,0.0,B,coordinated,default,task1,50000,26586,23414,0,53.172,351333,94461,22031,23.323,49973,10919,44488,11112,0,0,0,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_B_random_default_task1,A,hard,S100,N,0.0,0.0,B,random,default,task1,50000,22732,27268,0,45.464,387685,0,0,,0,0,0,0,0,0,0,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_B_followsClaim_default_task1,A,hard,S100,N,0.0,0.0,B,followsClaim,default,task1,50000,21029,28971,0,42.058,370748,48293,11672,24.169,22121,7691,26172,3981,0,0,0,0,0,0,0,0
+A_hard_S100_N_ign0.0_wrong0.0_B_coordinated_default_task1,A,hard,S100,N,0.0,0.0,B,coordinated,default,task1,50000,21985,28015,0,43.970,359925,96939,23036,23.763,49973,10919,46966,12117,0,0,0,0,0,0,0,0
+# elapsed_s=194.837

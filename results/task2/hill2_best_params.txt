@@ -1,0 +1,11 @@
+# Hill Climbing (wide run) result on set T (5000 starts), smart Mafia S100
+claimMafiaOnMafia=0.0200000
+claimMafiaOnInnocent=12.0000
+detectorTrue=40.0000
+detectorFalse=0.0200000
+followRatio=0.102041
+dissentRatio=45.0000
+ordinaryInformed=0.500000
+openingVoteScale=0.0371628
+openingNoise=0.00200000
+threshold=0.800000

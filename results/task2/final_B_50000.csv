@@ -1,0 +1,12 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+B_hard_R_N_ign0.0_wrong0.0_B_none_default_task1,B,hard,R,N,0.0,0.0,B,none,default,task1,50000,47906,2094,0,95.812,278180,79835,71948,90.121,49955,43212,29880,28736,40717,6517,6515,0,0,0,0,0
+B_hard_R_N_ign0.0_wrong0.0_B_none_tuned_task1,B,hard,R,N,0.0,0.0,B,none,tuned,task1,50000,49081,919,0,98.162,258612,68634,60851,88.660,49955,43262,18679,17589,34418,23841,17989,0,0,0,0,0
+B_hard_S100_N_ign0.0_wrong0.0_B_none_default_task1,B,hard,S100,N,0.0,0.0,B,none,default,task1,50000,39226,10774,0,78.452,326334,92410,72015,77.930,49955,43212,42455,28803,48119,896,888,0,0,0,0,0
+B_hard_S100_N_ign0.0_wrong0.0_B_none_tuned_task1,B,hard,S100,N,0.0,0.0,B,none,tuned,task1,50000,40411,9589,0,80.822,322047,91018,71298,78.334,49955,43262,41063,28036,46829,7624,5497,0,0,0,0,0
+B_hard_P100_N_ign0.0_wrong0.0_B_none_default_task1,B,hard,P100,N,0.0,0.0,B,none,default,task1,50000,46759,3241,0,93.518,280241,79895,71416,89.387,49955,43212,29940,28204,40918,5408,5407,0,0,0,0,0
+B_hard_P100_N_ign0.0_wrong0.0_B_none_tuned_task1,B,hard,P100,N,0.0,0.0,B,none,tuned,task1,50000,47636,2364,0,95.272,263078,69594,61263,88.029,49955,43262,19639,18001,35182,20988,14763,0,0,0,0,0
+B_hard_S50_N_ign0.0_wrong0.0_B_none_default_task1,B,hard,S50,N,0.0,0.0,B,none,default,task1,50000,40946,9054,0,81.892,322277,91615,72341,78.962,49955,43212,41660,29129,47578,1547,1528,0,0,0,0,0
+B_hard_S50_N_ign0.0_wrong0.0_B_none_tuned_task1,B,hard,S50,N,0.0,0.0,B,none,tuned,task1,50000,42661,7339,0,85.322,315445,89285,70606,79.079,49955,43262,39330,27344,45745,10937,8165,0,0,0,0,0
+B_hard_P50_N_ign0.0_wrong0.0_B_none_default_task1,B,hard,P50,N,0.0,0.0,B,none,default,task1,50000,47664,2336,0,95.328,277576,79342,71647,90.301,49955,43212,29387,28435,40501,6015,6015,0,0,0,0,0
+B_hard_P50_N_ign0.0_wrong0.0_B_none_tuned_task1,B,hard,P50,N,0.0,0.0,B,none,tuned,task1,50000,48604,1396,0,97.208,259210,68413,60827,88.911,49955,43262,18458,17565,34397,22670,16510,0,0,0,0,0
+# elapsed_s=473.118
