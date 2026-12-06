@@ -1,3 +1,5 @@
+import 'easy.dart';
+
 /// Task 2 experiment settings. Every default reproduces Task 1 exactly.
 
 /// What the other Mafia do on a day when the public advice names a teammate.
@@ -118,6 +120,10 @@ class NewRules {
   });
 }
 
+/// Which algorithm gives the hint, independent of the level's bots
+/// (P02-01b probes). Null keeps the level's own Task 1 judge.
+enum JudgeAlgo { easyRules, csp, bayes, easy2, medium2 }
+
 class Task2Options {
   /// Share of Mafia ballots that follow advice naming an innocent.
   /// 0 keeps the Task 1 random Mafia vote.
@@ -138,6 +144,16 @@ class Task2Options {
   /// Null keeps the Task 1 rules.
   final NewRules? newRules;
 
+  /// Null keeps the level's own judge. Used inside the Easy and Medium
+  /// levels only; the Hard level changes its judge through [judge].
+  final JudgeAlgo? judgeAlgo;
+
+  /// Rule points used when [judgeAlgo] is [JudgeAlgo.easyRules].
+  final EasyRules easy;
+
+  /// Weights of the new Easy or new Medium judge; empty = their defaults.
+  final List<double> judgeWeights;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -147,6 +163,9 @@ class Task2Options {
     this.hardEvidence = HardEvidence.both,
     this.judge = const HardParams(),
     this.newRules,
+    this.judgeAlgo,
+    this.easy = const EasyRules(0, 2, 8),
+    this.judgeWeights = const [],
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -165,6 +184,7 @@ class Task2Options {
     HardParams? judge,
     NewRules? newRules,
     bool clearNewRules = false,
+    JudgeAlgo? judgeAlgo,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -174,5 +194,6 @@ class Task2Options {
     hardEvidence: hardEvidence ?? this.hardEvidence,
     judge: judge ?? this.judge,
     newRules: clearNewRules ? null : newRules ?? this.newRules,
+    judgeAlgo: judgeAlgo ?? this.judgeAlgo,
   );
 }

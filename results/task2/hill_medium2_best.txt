@@ -1,0 +1,8 @@
+# Hill Climbing on set U (8000 starts), smart Mafia S100
+consistentDetective=5.0
+inconsistentDetective=-2.0
+mafiaNamesMafia=-6.0
+mafiaNamesInnocent=2.5
+perDetective=-7.5
+ordinaryVotes=2.0
+easyPoints=0.0

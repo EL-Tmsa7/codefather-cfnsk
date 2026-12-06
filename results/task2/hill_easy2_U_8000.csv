@@ -1,0 +1,5 @@
+step,move,village,village_pct,accuracy_pct,claim,competingClaims,provenLiar,namedByTrueDetective,named,trueDetective,namedByLiar,votedForVictim
+0,start,4397,54.962,76.18,4.0,4.0,8.0,8.0,0.0,0.0,0.0,1.0
+1,competingClaims 4.000->0.000,4423,55.288,76.56,4.0,0.0,8.0,8.0,0.0,0.0,0.0,1.0
+2,namedByLiar 0.000->-4.000,4446,55.575,76.731,4.0,0.0,8.0,8.0,0.0,0.0,-4.0,1.0
+3,no neighbour gains 0.2 point: stop,4446,55.575,76.731,4.0,0.0,8.0,8.0,0.0,0.0,-4.0,1.0

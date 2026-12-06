@@ -1,0 +1,9 @@
+# Hill Climbing on set U (8000 starts), smart Mafia S100
+claim=4.0
+competingClaims=0.0
+provenLiar=8.0
+namedByTrueDetective=8.0
+named=0.0
+trueDetective=0.0
+namedByLiar=-4.0
+votedForVictim=1.0

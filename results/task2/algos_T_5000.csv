@@ -1,0 +1,13 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+T_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1_csp,T,easy,S100,N,0.0,0.0,B,none,default,task1,5000,2900,2100,0,58.000,38279,10861,8665,79.781,4999,4066,5862,4599,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1_bayes,T,easy,S100,N,0.0,0.0,B,none,default,task1,5000,3039,1961,0,60.780,37996,10836,8933,82.438,4999,4070,5837,4863,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_neutral_task1_bayes,T,easy,S100,N,0.0,0.0,B,none,neutral,task1,5000,3069,1931,0,61.380,38070,10852,9050,83.395,4999,4070,5853,4980,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1_easy2,T,easy,S100,N,0.0,0.0,B,none,default,task1,5000,2766,2234,0,55.320,38407,10807,8297,76.774,4999,3723,5808,4574,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1_medium2,T,easy,S100,N,0.0,0.0,B,none,default,task1,5000,2819,2181,0,56.380,38310,10791,8394,77.787,4999,3752,5792,4642,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1_easyRules,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,2933,2067,0,58.660,36510,10221,6530,63.888,4996,2950,5225,3580,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1_csp,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,3302,1698,0,66.040,35865,10213,7393,72.388,4996,3627,5217,3766,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1_bayes,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,3519,1481,0,70.380,35395,10200,7857,77.029,4996,3750,5204,4107,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_neutral_task1_bayes,T,medium,S100,N,0.0,0.0,B,none,neutral,task1,5000,3560,1440,0,71.200,35425,10218,7977,78.068,4996,3750,5222,4227,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1_easy2,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,3184,1816,0,63.680,36283,10266,7133,69.482,4996,3320,5270,3813,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1_medium2,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,3300,1700,0,66.000,35987,10232,7325,71.589,4996,3438,5236,3887,0,0,0,0,0,0,0,0
+# elapsed_s=15.173

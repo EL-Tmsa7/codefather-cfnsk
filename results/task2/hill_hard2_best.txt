@@ -1,0 +1,11 @@
+# Hill Climbing on set U (8000 starts), smart Mafia S100
+claimMafiaOnMafia=0.02
+claimMafiaOnInnocent=18.0
+detectorTrue=40.0
+detectorFalse=0.02
+followRatio=1.0
+dissentRatio=1.0
+ordinaryInformed=0.5
+openingVoteScale=0.0371628
+openingNoise=0.003
+threshold=0.74

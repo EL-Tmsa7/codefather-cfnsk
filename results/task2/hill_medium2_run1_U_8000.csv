@@ -1,0 +1,8 @@
+step,move,village,village_pct,accuracy_pct,consistentDetective,inconsistentDetective,mafiaNamesMafia,mafiaNamesInnocent,perDetective,ordinaryVotes,easyPoints
+0,start,5137,64.213,70.856,1.0,-2.0,-2.0,1.0,-8.0,0.0,1.0
+1,ordinaryVotes 0.000->2.000,5255,65.688,72.071,1.0,-2.0,-2.0,1.0,-8.0,2.0,1.0
+2,easyPoints 1.000->0.000,5402,67.525,73.959,1.0,-2.0,-2.0,1.0,-8.0,2.0,0.0
+3,consistentDetective 1.000->5.000,5495,68.688,75.189,5.0,-2.0,-2.0,1.0,-8.0,2.0,0.0
+4,mafiaNamesInnocent 1.000->2.000,5529,69.112,75.999,5.0,-2.0,-2.0,2.0,-8.0,2.0,0.0
+5,mafiaNamesMafia -2.000->-6.000,5558,69.475,76.371,5.0,-2.0,-6.0,2.0,-8.0,2.0,0.0
+6,no neighbour gains 0.2 point: stop,5558,69.475,76.371,5.0,-2.0,-6.0,2.0,-8.0,2.0,0.0

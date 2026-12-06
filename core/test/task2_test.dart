@@ -8,6 +8,7 @@ import '../lib/match.dart';
 import '../lib/medium.dart';
 import '../lib/playable_levels.dart';
 import '../lib/task2.dart';
+import '../lib/task2_judges.dart';
 
 /// Ten seats: Mafia 1-3, Doctor 4, Detective 5, Citizens 6-10. Day 1.
 Match tenAtDay() {
@@ -212,6 +213,85 @@ void main() {
       final both = hardPosterior(15, teams, events);
       expect(both[4], isNot(closeTo(speechOnly[4], 1e-6)));
       expect(both[2], isNot(closeTo(votesOnly[2], 1e-6)));
+    });
+  });
+
+  group('new judges (P02-01b)', () {
+    const claimAndKill = [
+      Event(1, 1, 'DAY', 'CLAIM_CHECK', actor: 2, target: 7, result: 'MAFIA'),
+      Event(2, 1, 'DAY', 'CLAIM_CHECK', actor: 9, target: 3, result: 'MAFIA'),
+      Event(3, 2, 'DAY', 'DEATH_ANNOUNCE', target: 7),
+      Event(4, 3, 'DAY', 'DEATH_ANNOUNCE', target: 9),
+    ];
+    final order = [for (var i = 1; i <= 15; i++) i]
+      ..removeWhere((p) => p == 7 || p == 9);
+
+    test('new Easy: a proven liar and the target of a dead accuser score', () {
+      const judge = Easy2Judge([0, 0, 5, 0, 0, 0, 0, 0]);
+      expect(judge.recommend(claimAndKill, order), 2);
+      const judge2 = Easy2Judge([0, 0, 0, 5, 0, 0, 0, 0]);
+      expect(judge2.recommend(claimAndKill, order), 3);
+    });
+
+    test('new Medium: names a member of the best feasible team', () {
+      final feasible = MediumJudge(15, 3).feasible(claimAndKill);
+      const judge = Medium2Judge(
+        Medium2Judge.defaults,
+        Easy2Judge(Easy2Judge.defaults),
+      );
+      final pick = judge.recommend(
+        claimAndKill,
+        order,
+        feasible,
+        List.filled(16, 0.0),
+      );
+      expect(feasible.any((t) => t.contains(pick)), isTrue);
+      expect([2, 3], contains(pick));
+    });
+
+    test('new Hard: a vote with or against the advice is no evidence', () {
+      const neutral = HardParams(followRatio: 1, dissentRatio: 1);
+      final teams = MediumJudge(15, 3).allTeams;
+      const base = [
+        Event(1, 1, 'DAY', 'CLAIM_CHECK', actor: 1, target: 2, result: 'MAFIA'),
+        Event(2, 1, 'DAY', 'ASK_CODEFATHER', target: 3),
+      ];
+      final withVotes = [
+        ...base,
+        const Event(3, 1, 'DAY', 'VOTE', actor: 4, target: 5),
+        const Event(4, 1, 'DAY', 'VOTE', actor: 6, target: 3),
+      ];
+      final a = hardPosterior(15, teams, base, params: neutral);
+      final b = hardPosterior(15, teams, withVotes, params: neutral);
+      for (var p = 1; p <= 15; p++) {
+        expect(b[p], closeTo(a[p], 1e-12));
+      }
+    });
+
+    test('new judges plug into the levels and leave Task 1 unchanged', () {
+      for (final seed in [3, 11, 121]) {
+        final old = playLevel(seed, PlayableLevel.easy);
+        final same = playLevel(
+          seed,
+          PlayableLevel.easy,
+          task2: const Task2Options(),
+        );
+        expect(same.outcome, old.outcome);
+        final game = playLevel(
+          seed,
+          PlayableLevel.medium,
+          task2: const Task2Options(
+            judgeAlgo: JudgeAlgo.medium2,
+            mafiaFollowInnocent: 1,
+            teammateAdvice: TeammateAdvice.sacrifice,
+          ),
+        );
+        expect(game.outcome, isNotNull);
+        expect(
+          game.publicEvents.any((e) => e.type == 'ASK_CODEFATHER'),
+          isTrue,
+        );
+      }
     });
   });
 }

@@ -1,0 +1,14 @@
+case,set,level,mafia_vote,mafia_speech,innocent_ignore,innocent_wrong,evidence,baseline,judge,rules,matches,village,mafia,draw,village_pct,rounds,hints,hint_correct,accuracy_pct,first_hints,first_correct,later_hints,later_correct,bot_correct,announcements,announce_correct,gotcha_rounds,false_accusation_matches,accused,jailed,jailed_mafia
+T_easy_R_N_ign0.0_wrong0.0_B_none_default_task1,T,easy,R,N,0.0,0.0,B,none,default,task1,5000,2531,2469,0,50.620,38479,10660,7580,71.107,4999,3126,5661,4454,0,0,0,0,0,0,0,0
+T_easy_R_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,easy,R,N,0.0,0.0,B,none,perfect-hint,task1,5000,3916,1084,0,78.320,36743,10890,10890,100.000,4999,4999,5891,5891,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_default_task1,T,easy,S100,N,0.0,0.0,B,none,default,task1,5000,2401,2599,0,48.020,38509,10654,7357,69.054,4999,3126,5655,4231,0,0,0,0,0,0,0,0
+T_easy_S100_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,easy,S100,N,0.0,0.0,B,none,perfect-hint,task1,5000,3916,1084,0,78.320,36743,10890,10890,100.000,4999,4999,5891,5891,0,0,0,0,0,0,0,0
+T_medium_R_N_ign0.0_wrong0.0_B_none_default_task1,T,medium,R,N,0.0,0.0,B,none,default,task1,5000,3624,1376,0,72.480,34598,9873,7215,73.078,4996,3627,4877,3588,5471,0,0,0,0,0,0,0
+T_medium_R_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,medium,R,N,0.0,0.0,B,none,perfect-hint,task1,5000,4552,448,0,91.040,31171,9354,9354,100.000,4996,4996,4358,4358,0,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_default_task1,T,medium,S100,N,0.0,0.0,B,none,default,task1,5000,3302,1698,0,66.040,35865,10213,7393,72.388,4996,3627,5217,3766,5679,0,0,0,0,0,0,0
+T_medium_S100_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,medium,S100,N,0.0,0.0,B,none,perfect-hint,task1,5000,4440,560,0,88.800,32428,9779,9779,100.000,4996,4996,4783,4783,0,0,0,0,0,0,0,0
+T_hard_R_N_ign0.0_wrong0.0_B_none_default_task1,T,hard,R,N,0.0,0.0,B,none,default,task1,5000,4813,187,0,96.260,27872,8049,7260,90.198,4997,4317,3052,2943,4084,628,628,0,0,0,0,0
+T_hard_R_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,hard,R,N,0.0,0.0,B,none,perfect-hint,task1,5000,4795,205,0,95.900,28445,28242,28242,100.000,5000,5000,23242,23242,0,0,0,0,0,0,0,0
+T_hard_S100_N_ign0.0_wrong0.0_B_none_default_task1,T,hard,S100,N,0.0,0.0,B,none,default,task1,5000,3982,1018,0,79.640,32382,9196,7207,78.371,4997,4317,4199,2890,4805,99,98,0,0,0,0,0
+T_hard_S100_N_ign0.0_wrong0.0_B_none_perfect-hint_task1,T,hard,S100,N,0.0,0.0,B,none,perfect-hint,task1,5000,4563,437,0,91.260,30933,30570,30570,100.000,5000,5000,25570,25570,0,0,0,0,0,0,0,0
+# elapsed_s=16.008

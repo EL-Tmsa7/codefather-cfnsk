@@ -12,6 +12,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
+import '../lib/easy.dart';
 import '../lib/judge.dart';
 import '../lib/match.dart';
 import '../lib/playable_levels.dart';
@@ -25,6 +26,8 @@ List<int> startSet(String name, int count) {
     'A' => (20261205, 1 << 50),
     'T' => (20261206, 1 << 51),
     'B' => (20261207, 1 << 52),
+    'U' => (20261209, 1 << 54),
+    'D' => (20261210, 1 << 55),
     'C' => (20261208, 1 << 53),
     'R42' => (-1, 0),
     _ => throw ArgumentError.value(name),
@@ -71,6 +74,9 @@ class CaseSpec {
   final double ignore, wrong;
   final double? gotcha; // null = Task 1 rules
   final List<double> params;
+  final JudgeAlgo? algo; // P02-01b: judge algorithm inside another level
+  final List<int> easy; // P02-01b: rule points for JudgeAlgo.easyRules
+  final List<double> weights; // P02-01b: new Easy / new Medium weights
   const CaseSpec({
     required this.set,
     required this.count,
@@ -84,6 +90,9 @@ class CaseSpec {
     this.judge = 'default',
     this.params = const [],
     this.gotcha,
+    this.algo,
+    this.easy = const [],
+    this.weights = const [],
   });
 
   String get id => [
@@ -97,6 +106,8 @@ class CaseSpec {
     baseline,
     judge,
     gotcha == null ? 'task1' : 'new${gotcha}',
+    if (algo != null) algo!.name,
+    if (easy.isNotEmpty) 'pts${easy.join('-')}',
   ].join('_');
 
   Task2Options get options {
@@ -112,6 +123,11 @@ class CaseSpec {
           ? const HardParams()
           : HardParams.fromValues(params),
       newRules: gotcha == null ? null : NewRules(gotchaThreshold: gotcha!),
+      judgeAlgo: algo,
+      easy: easy.isEmpty
+          ? const EasyRules(0, 2, 8)
+          : EasyRules(easy[0], easy[1], easy[2]),
+      judgeWeights: weights,
     );
   }
 }

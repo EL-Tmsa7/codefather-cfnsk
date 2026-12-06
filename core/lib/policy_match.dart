@@ -8,6 +8,7 @@ import 'hard.dart';
 import 'hard_opening.dart';
 import 'bot_memory.dart';
 import 'task2.dart';
+import 'task2_judges.dart';
 
 /// One independent stream for speech and one for advice, separate from the engine.
 Match runPolicyMatch(
@@ -98,6 +99,7 @@ Match runPolicyMatch(
   final voteChoices = Random(seed ^ 130363);
   final ordinaryWeights = List.filled(16, 0.0);
   final trackOrdinaryVotes =
+      task2.judgeAlgo != null ||
       useOrdinaryVotes ||
       onSilentHardComparison != null ||
       usePublicOrdinaryVotes ||
@@ -108,6 +110,9 @@ Match runPolicyMatch(
   final judge = Judge(15, 3, policy == Policy.hard ? Policy.random : policy);
   final medium = policy == Policy.medium || policy == Policy.hard
       ? MediumJudge(15, 3)
+      : null;
+  final altJudge = task2.judgeAlgo != null && policy != Policy.hard
+      ? medium ?? MediumJudge(15, 3)
       : null;
   List<int>? named;
   final accusations = <int, int>{};
@@ -236,6 +241,43 @@ Match runPolicyMatch(
     }
     if (perfectHint) {
       shared = shuffled.firstWhere((id) => game.roles[id] == Role.mafia);
+    } else if (altJudge != null && comparisonBaseline == null) {
+      if (hintDay) {
+        final events = game.publicEvents.toList();
+        final feasible = altJudge.feasible(events);
+        shared = switch (task2.judgeAlgo!) {
+          JudgeAlgo.bayes => () {
+            final p = hardPosterior(
+              15,
+              feasible,
+              events,
+              params: params,
+              ordinaryVoteWeights: ordinaryWeights,
+            );
+            return shuffled.reduce((a, b) => p[b] > p[a] ? b : a);
+          }(),
+          JudgeAlgo.csp => firstHint
+              ? altJudge.openingAdvice(events, shuffled, feasible)
+              : altJudge.recommend(
+                  events,
+                  shuffled,
+                  feasible,
+                  hintVoteBonus: 0,
+                ),
+          JudgeAlgo.easyRules => task2.easy.recommend(events, shuffled),
+          JudgeAlgo.easy2 => Easy2Judge(
+            task2.judgeWeights.isEmpty
+                ? Easy2Judge.defaults
+                : task2.judgeWeights,
+          ).recommend(events, shuffled),
+          JudgeAlgo.medium2 => Medium2Judge(
+            task2.judgeWeights.isEmpty
+                ? Medium2Judge.defaults
+                : task2.judgeWeights,
+            const Easy2Judge(Easy2Judge.defaults),
+          ).recommend(events, shuffled, feasible, ordinaryWeights),
+        };
+      }
     } else if (medium != null && comparisonBaseline == null) {
       final events = game.publicEvents.toList();
       final feasible = medium.feasible(events);
