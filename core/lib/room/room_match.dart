@@ -174,6 +174,10 @@ class RoomMatch {
   final Map<int, List<String>> _phraseBags = {};
   final feed = <FeedEntry>[];
 
+  /// Index in [feed] where the current phase's announcements start (the
+  /// morning news, a verdict, the discussion of the day).
+  int phaseFeed = 0;
+
   RoomPhase phase = RoomPhase.roleReveal;
   final _turns = <PrivateTurn>[];
   bool turnStarted = false;
@@ -489,6 +493,7 @@ class RoomMatch {
       (s) => _brain.detectiveChoice(game, s),
     );
     _lastCheck = check;
+    phaseFeed = feed.length;
     game.resolveNight(ballots, protect, check);
     final death = game.narrator.lastWhere(
       (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
@@ -519,6 +524,7 @@ class RoomMatch {
 
   void _startDiscussion() {
     phase = RoomPhase.discussion;
+    phaseFeed = feed.length;
     discussionLeft = settings.discussionSeconds;
     discussionAlive[game.round] = {...game.alive};
     askedToday = false;
@@ -768,6 +774,7 @@ class RoomMatch {
   }
 
   void _gotcha(List<int> suspects) {
+    phaseFeed = feed.length;
     accused = [...suspects]..sort();
     gotchaAccused.addAll(accused);
     game.log('CODEFATHER_ANNOUNCE', note: 'Gotcha: ${accused.join(", ")}.');
@@ -815,6 +822,7 @@ class RoomMatch {
     };
     final notes = _brain.botVotes(game, view, bots, hintTarget, ballots);
     final round = game.round;
+    phaseFeed = feed.length;
     game.resolveDay(ballots);
     if (notes != null) {
       _votesModel.addDay(
@@ -872,6 +880,7 @@ class RoomMatch {
         if (yes) approvals[a] = approvals[a]! + 1;
       }
     }
+    phaseFeed = feed.length;
     game.resolvePrisonBallot(approvals, voters.length);
     final jailed = [
       for (final e in game.narrator)

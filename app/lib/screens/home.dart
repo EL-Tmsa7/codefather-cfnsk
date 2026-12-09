@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../one_phone/setup_screen.dart';
 import '../theme.dart';
 import 'experiments.dart';
 
@@ -37,7 +38,12 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 40),
                   _MenuButton('اعمل روم', soon),
                   _MenuButton('ادخل روم', soon),
-                  _MenuButton('العب على موبايل واحد', soon),
+                  _MenuButton(
+                    'العب على موبايل واحد',
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SetupScreen()),
+                    ),
+                  ),
                   _MenuButton(
                     'التجارب',
                     () => Navigator.of(context).push(
