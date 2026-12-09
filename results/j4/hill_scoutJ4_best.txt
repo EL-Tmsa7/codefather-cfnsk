@@ -1,0 +1,10 @@
+claim=4.0
+competingClaims=0.0
+provenLiar=8.0
+namedByTrueDetective=8.0
+named=16.0
+trueDetective=0.0
+namedByLiar=-4.0
+votedForVictim=4.0
+mutualSilence=0.0
+namers=-4.0

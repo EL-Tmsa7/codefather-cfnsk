@@ -631,7 +631,20 @@ class ReversePlanner {
 
   /// Informant's coarse use of the same model (J4): call [load] once per
   /// hint, then [fitCounts] per team.
-  void load(List<Event> pub) => _timeline(pub);
+  void load(List<Event> pub) {
+    _timeline(pub);
+    _loadedInnocent = null;
+  }
+
+  Map<int, double>? _loadedInnocent;
+
+  /// For [team] after [load]: the log-likelihood ratio of its members'
+  /// day moves (accusations, claims, votes) under the playbook against the
+  /// same moves made by innocents (the day part of [teamLogWeights]).
+  double dayScore(List<int> team) {
+    final innocent = _loadedInnocent ??= _innocentLogs();
+    return team.fold(0.0, (a, m) => a + _memberLog(team, m) - innocent[m]!);
+  }
 
   /// For [team]: nights whose victim was the team's best kill by the
   /// playbook (ties count), and the members' accusations that a Mafia

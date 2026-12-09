@@ -611,11 +611,23 @@ const scoutNames = [...Easy2Judge.names, 'mutualSilence', 'namers'];
 /// Scout or Informant with weights [w] in its own level (J3 bots, smart
 /// Mafia unless [smartMafia] is false).
 Task2Options weak(JudgeAlgo a, List<double> w, {bool smartMafia = true}) =>
-    j3.alt(smartMafia, a, w, mafiaNow());
+    j3
+        .alt(smartMafia, a, w, mafiaNow())
+        .copyWith(
+          // Informant's planner uses the style learned on T3 (scale 1).
+          reverse: a == JudgeAlgo.medium2 && w.length > 9
+              ? ReverseParams.fromValues([...styleNow(), .05, 1, .0015, 1, 1])
+              : null,
+        );
 
 List<double> bestOr(String name, List<String> names, List<double> fallback) {
   final b = j3.readBest('../j4/$name');
-  return b.isEmpty ? fallback : [for (final n in names) b[n]!];
+  if (b.isEmpty) return fallback;
+  // A weight added later than the file defaults to the fallback's value.
+  return [
+    for (var i = 0; i < names.length; i++)
+      b[names[i]] ?? (i < fallback.length ? fallback[i] : 0),
+  ];
 }
 
 List<double> scoutJ4() =>
@@ -624,7 +636,7 @@ List<double> scoutJ4() =>
 List<double> informantJ4() => bestOr(
   'hill_informantJ4_best.txt',
   Medium2Judge.names,
-  [...informantJ2Weights, 0, 0, 0, 0],
+  [...informantJ2Weights, 0, 0, 0, 0, 0],
 );
 
 /// Tunes Scout or Informant toward [target] (% village wins), J3-style.
@@ -994,6 +1006,31 @@ Future<List<double>> coordClimb(
   return v;
 }
 
+/// Informant with its tuned weights plus the playbook day score at each
+/// weight in [list].
+Future<void> playbookProbe(String set, int count, List<double> list) async {
+  final seeds = startSet(set, count);
+  final rows = [statsHeader];
+  for (final x in list) {
+    final w = [...informantJ4()];
+    while (w.length < 13) {
+      w.add(0);
+    }
+    w[12] = x;
+    rows.add(
+      await statsRow(
+        'informant_playbookDay$x',
+        set,
+        seeds,
+        PlayableLevel.medium,
+        () => weak(JudgeAlgo.medium2, w),
+      ),
+    );
+    print(rows.last);
+  }
+  save('playbook_informant_${set}_$count.csv', rows);
+}
+
 Future<void> main(List<String> args) async {
   if (args.length < 3) {
     stderr.writeln('usage: ceiling|diag <set> <count>');
@@ -1025,6 +1062,10 @@ Future<void> main(List<String> args) async {
       ]);
     case 'thresholds':
       return thresholds(set, count, [
+        for (final x in args[3].split(',')) double.parse(x),
+      ]);
+    case 'playbook':
+      return playbookProbe(set, count, [
         for (final x in args[3].split(',')) double.parse(x),
       ]);
     case 'fit':

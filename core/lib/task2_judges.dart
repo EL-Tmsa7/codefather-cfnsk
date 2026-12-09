@@ -136,6 +136,9 @@ class Easy2Judge {
 /// 10 (J4, optional) per member accusation a Mafia member of this team
 ///    could make (one of its three top innocents)
 /// 11 (J4, optional) per member accusation it could not make
+/// 12 (J4, optional) how well the team explains its members' accusations,
+///    claims and votes under the playbook (log-likelihood ratio, the day
+///    part of Codefather J4's model; needs a [ReversePlanner])
 class Medium2Judge {
   final List<double> w;
   final Easy2Judge easy;
@@ -154,6 +157,7 @@ class Medium2Judge {
     'nightBest',
     'accusationFits',
     'accusationMisfits',
+    'playbookDay',
   ];
   static const defaults = [1.0, -2.0, -2.0, 1.0, -8.0, 0.0, 1.0];
 
@@ -207,6 +211,7 @@ class Medium2Judge {
         if (planner != null) {
           final (best, fit, misfit) = planner.fitCounts(team);
           s += w[9] * best + w[10] * fit + w[11] * misfit;
+          if (w.length > 12 && w[12] != 0) s += w[12] * planner.dayScore(team);
         }
       }
       if (s > best) {
