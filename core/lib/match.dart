@@ -358,7 +358,13 @@ class Match {
   }
 
   int pick(List<int> options) => options[random.nextInt(options.length)];
-  void play({void Function(Match, Map<int, int>, int?, int?)? experimentDay}) {
+
+  /// [nightPlan] (Goal J3) may replace the random night choices: it returns
+  /// the Mafia ballots, the protection and the check. Null keeps them.
+  void play({
+    void Function(Match, Map<int, int>, int?, int?)? experimentDay,
+    (Map<int, int>, int?, int?)? Function(Match)? nightPlan,
+  }) {
     while (outcome == null) {
       final mafia = members(Role.mafia);
       final others = alive.where((p) => !mafia.contains(p)).toList();
@@ -375,11 +381,13 @@ class Match {
       final check = detective == null
           ? null
           : pick(alive.where((p) => p != detective).toList());
-      resolveNight(
-        {for (final p in mafia) p: random.nextInt(8) == 0 ? 0 : target},
-        protection,
-        check,
-      );
+      var ballotsAtNight = {
+        for (final p in mafia) p: random.nextInt(8) == 0 ? 0 : target,
+      };
+      var protect = protection, checked = check;
+      final plan = nightPlan?.call(this);
+      if (plan != null) (ballotsAtNight, protect, checked) = plan;
+      resolveNight(ballotsAtNight, protect, checked);
       if (outcome != null) break;
       final ballots = <int, int>{};
       for (final p in alive.toList()..sort()) {
@@ -388,7 +396,7 @@ class Match {
         if (experimentDay == null) log('ACCUSE', actor: p, target: accused);
         ballots[p] = random.nextInt(7) == 0 ? 0 : accused;
       }
-      experimentDay?.call(this, ballots, detective, check);
+      experimentDay?.call(this, ballots, detective, checked);
       final prison = prisonApprovals;
       if (prison != null) {
         prisonApprovals = null;

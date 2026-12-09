@@ -235,6 +235,7 @@ class JudgeAdvisor {
           fakeClearShare: fakeClearShare,
           pairs: smartBots ? pairs : const [],
           pairFactor: _codefather.teammatePair,
+          mafiaClaimRate: _codefather.mafiaClaimRate,
         );
         final total = raw.fold(0.0, (a, b) => a + b) / mafiaCount;
         if (total > 0 && total.isFinite) {

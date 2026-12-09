@@ -1,3 +1,4 @@
+import 'cunning.dart' show CunningParams;
 import 'easy.dart';
 
 /// Task 2 experiment settings. Every default reproduces Task 1 exactly.
@@ -49,6 +50,11 @@ class HardParams {
   /// earlier Hill Climbing runs stay reproducible.
   final double teammatePair;
 
+  /// J3: share of days on which a Mafia member makes a claim, in the speech
+  /// model (the simulator's Task 1 value is 0.2). Out of [values], like
+  /// [teammatePair].
+  final double mafiaClaimRate;
+
   const HardParams({
     this.claimMafiaOnMafia = .02,
     this.claimMafiaOnInnocent = 12.0,
@@ -61,10 +67,20 @@ class HardParams {
     this.openingNoise = .002,
     this.threshold = .95,
     this.teammatePair = 1,
+    this.mafiaClaimRate = .2,
   });
 
-  HardParams withTeammatePair(double factor) =>
-      HardParams.fromValues(values, teammatePair: factor);
+  HardParams withTeammatePair(double factor) => HardParams.fromValues(
+    values,
+    teammatePair: factor,
+    mafiaClaimRate: mafiaClaimRate,
+  );
+
+  HardParams withClaimRate(double rate) => HardParams.fromValues(
+    values,
+    teammatePair: teammatePair,
+    mafiaClaimRate: rate,
+  );
 
   static const names = [
     'claimMafiaOnMafia',
@@ -92,20 +108,24 @@ class HardParams {
     threshold,
   ];
 
-  factory HardParams.fromValues(List<double> v, {double teammatePair = 1}) =>
-      HardParams(
-        claimMafiaOnMafia: v[0],
-        claimMafiaOnInnocent: v[1],
-        detectorTrue: v[2],
-        detectorFalse: v[3],
-        followRatio: v[4],
-        dissentRatio: v[5],
-        ordinaryInformed: v[6],
-        openingVoteScale: v[7],
-        openingNoise: v[8],
-        threshold: v[9],
-        teammatePair: teammatePair,
-      );
+  factory HardParams.fromValues(
+    List<double> v, {
+    double teammatePair = 1,
+    double mafiaClaimRate = .2,
+  }) => HardParams(
+    claimMafiaOnMafia: v[0],
+    claimMafiaOnInnocent: v[1],
+    detectorTrue: v[2],
+    detectorFalse: v[3],
+    followRatio: v[4],
+    dissentRatio: v[5],
+    ordinaryInformed: v[6],
+    openingVoteScale: v[7],
+    openingNoise: v[8],
+    threshold: v[9],
+    teammatePair: teammatePair,
+    mafiaClaimRate: mafiaClaimRate,
+  );
 
   @override
   String toString() => [
@@ -181,6 +201,10 @@ class Task2Options {
   /// result.
   final bool smartVotes;
 
+  /// J3: the cunning Mafia and the doubting village (with [smartVotes]).
+  /// Null keeps J2.
+  final CunningParams? cunning;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -196,6 +220,7 @@ class Task2Options {
     this.openingEveryHint = false,
     this.openingAnnouncement = false,
     this.smartVotes = false,
+    this.cunning,
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -218,6 +243,7 @@ class Task2Options {
     bool? openingEveryHint,
     bool? openingAnnouncement,
     bool? smartVotes,
+    CunningParams? cunning,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -233,5 +259,6 @@ class Task2Options {
     openingEveryHint: openingEveryHint ?? this.openingEveryHint,
     openingAnnouncement: openingAnnouncement ?? this.openingAnnouncement,
     smartVotes: smartVotes ?? this.smartVotes,
+    cunning: cunning ?? this.cunning,
   );
 }

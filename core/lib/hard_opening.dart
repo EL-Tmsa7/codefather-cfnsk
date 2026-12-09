@@ -15,7 +15,11 @@ List<double> hardOpeningScores(
   bool useSpeech = true,
   Iterable<(int, int)> pairs = const [],
   double pairFactor = 1,
+  double mafiaClaimRate = .2,
 }) {
+  // Literals at the Task 1 value so earlier results reproduce bit for bit.
+  final claimRate = mafiaClaimRate == .2 ? .2 : mafiaClaimRate;
+  final noClaim = mafiaClaimRate == .2 ? .8 : 1 - mafiaClaimRate;
   final teamPairsList = pairFactor == 1 ? const <(int, int)>[] : [...pairs];
   final speech = <int, Map<int, int?>>{};
   final nightsWithDeath = <int>{};
@@ -57,14 +61,15 @@ List<double> hardOpeningScores(
         final claim = entry.value;
         if (team.contains(actor)) {
           if (claim == null) {
-            mafiaLikelihood *= .8;
+            mafiaLikelihood *= noClaim;
           } else if (claim < 0) {
-            mafiaLikelihood *= .2 * fakeClearShare / (round.length - 1) + noise;
+            mafiaLikelihood *=
+                claimRate * fakeClearShare / (round.length - 1) + noise;
           } else {
             final accusationShare = publishesClears ? 1 - fakeClearShare : 1;
             mafiaLikelihood *= team.contains(claim)
                 ? noise
-                : .2 * accusationShare / innocents;
+                : claimRate * accusationShare / innocents;
           }
         } else if (claim == null) {
           // The night check precedes the public announcement of any death.

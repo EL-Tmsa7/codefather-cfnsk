@@ -21,6 +21,7 @@ Match playLevel(
   void Function(int round, List<int> accused, List<bool> mafia)? onGotcha,
   void Function(int accused, int jailed, int jailedMafia)? onPrison,
   void Function(Match, List<int>, List<double>, bool)? onHintState,
+  void Function(Map<String, int> tactics)? onTactics,
 }) {
   final medium = level == PlayableLevel.medium;
   final hard = level == PlayableLevel.hard;
@@ -56,6 +57,7 @@ Match playLevel(
     onGotcha: onGotcha,
     onPrison: onPrison,
     onHintState: onHintState,
+    onTactics: onTactics,
   );
 }
 
@@ -112,4 +114,5 @@ Task2Options _with(Task2Options b, JudgeAlgo algo, List<double> w) =>
       judgeAlgo: algo,
       judgeWeights: w,
       smartVotes: b.smartVotes,
+      cunning: b.cunning,
     );

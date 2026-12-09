@@ -7,6 +7,7 @@ import 'medium.dart';
 import 'hard.dart';
 import 'hard_opening.dart';
 import 'bot_memory.dart';
+import 'cunning.dart';
 import 'task2.dart';
 import 'task2_judges.dart';
 
@@ -60,6 +61,7 @@ Match runPolicyMatch(
     bool firstHint,
   )?
   onHintState,
+  void Function(Map<String, int> tactics)? onTactics,
 }) {
   if (comparisonBaseline != null &&
       comparisonBaseline != Policy.random &&
@@ -124,9 +126,16 @@ Match runPolicyMatch(
       : null;
   // J2 smarter bots (Task2Options.smartVotes).
   final smartTeams = task2.smartVotes ? (medium ?? MediumJudge(15, 3)) : null;
+  // J3 cunning Mafia and doubting village (needs smartVotes).
+  final cunning = task2.cunning == null || !task2.smartVotes
+      ? null
+      : (Cunning(task2.cunning!, seed)..deal(game));
   final smart = Random(seed ^ 0x5a4a32);
   final intention = <int, int>{};
   Map<int, double> villageNotes(List<int> living) {
+    if (cunning != null) {
+      return cunning.village(game.publicEvents.toList(), game.round, living);
+    }
     final memory = botEvidence(game.publicEvents, game.round, Policy.hard);
     final p = hardPosterior(15, smartTeams!.feasible(memory), memory);
     return {for (final s in living) s: p[s]};
@@ -197,7 +206,12 @@ Match runPolicyMatch(
       final notes = villageNotes(living);
       for (final p in living) {
         final pool = votePool(p, living);
-        if (pool.isNotEmpty) intention[p] = pickTop3(pool, notes);
+        if (pool.isEmpty) continue;
+        intention[p] = cunning == null
+            ? pickTop3(pool, notes)
+            : game.roles[p] == Role.mafia
+            ? cunning.mafiaVote(game, p, notes, pickTop3)
+            : cunning.innocentPick(p, pool, notes, pickTop3);
       }
     }
     final livingMafia = living
@@ -208,6 +222,25 @@ Match runPolicyMatch(
         : null;
     for (final p in living) {
       final others = living.where((q) => q != p).toList();
+      if (cunning != null &&
+          game.roles[p] == Role.mafia &&
+          task2.mafiaSpeech != MafiaSpeech.silent) {
+        final move = cunning.mafiaDay(game, p, intention[p] ?? others.first);
+        if (move.type == 'CLAIM_CHECK') {
+          game.log(
+            'CLAIM_CHECK',
+            actor: p,
+            target: move.target,
+            claimedRole: 'DETECTIVE',
+            result: move.claimsMafia ? 'MAFIA' : 'NOT_MAFIA',
+          );
+          if (move.claimsMafia) accusations[p] = move.target;
+        } else {
+          if (move.tactic == 'bus') intention[p] = move.target;
+          game.log('ACCUSE', actor: p, target: move.target);
+        }
+        continue;
+      }
       int? claim;
       var claimsMafia = true;
       if (p == detective &&
@@ -285,9 +318,19 @@ Match runPolicyMatch(
         final pool = votePool(voter, living);
         if (pool.isEmpty) continue;
         final want = intention[voter];
+        if (cunning != null && game.roles[voter] == Role.mafia) {
+          // The Mafia keep their plan (a focus target or a sacrifice).
+          ballots[voter] =
+              want != null && want != voter && living.contains(want)
+              ? want
+              : cunning.mafiaVote(game, voter, notes, pickTop3);
+          continue;
+        }
         ballots[voter] = want != null && amongTop3(want, pool, notes)
             ? want
-            : pickTop3(pool, notes);
+            : cunning == null
+            ? pickTop3(pool, notes)
+            : cunning.innocentPick(voter, pool, notes, pickTop3);
       }
       if (trackOrdinaryVotes) previousScores = notes;
     }
@@ -417,6 +460,7 @@ Match runPolicyMatch(
             useSpeech: useClaims,
             pairs: task2.smartVotes ? teamPairs(events) : const [],
             pairFactor: params.teammatePair,
+            mafiaClaimRate: params.mafiaClaimRate,
           );
           final total = raw.fold(0.0, (a, b) => a + b) / 3;
           announceProbabilities = [for (final x in raw) x / total];
@@ -566,6 +610,7 @@ Match runPolicyMatch(
                   useSpeech: useClaims,
                   pairs: task2.smartVotes ? teamPairs(events) : const [],
                   pairFactor: params.teammatePair,
+                  mafiaClaimRate: params.mafiaClaimRate,
                 ),
               );
           onHardOpeningComparison?.call(
@@ -694,6 +739,18 @@ Match runPolicyMatch(
   }
 
   game.play(
+    nightPlan: cunning == null
+        ? null
+        : (g) {
+            final target = cunning.nightTarget(g);
+            final doctor = g.members(Role.doctor).firstOrNull;
+            final detective = g.members(Role.detective).firstOrNull;
+            return (
+              {for (final m in g.members(Role.mafia)) m: target},
+              doctor == null ? null : cunning.doctorProtect(g, doctor),
+              detective == null ? null : cunning.detectiveCheck(g, detective),
+            );
+          },
     experimentDay: (game, ballots, detective, checked) {
       dayLogic(game, ballots, detective, checked);
       if (task2.innocentWrongVote > 0 && game.prisonApprovals == null) {
@@ -708,5 +765,6 @@ Match runPolicyMatch(
       }
     },
   );
+  if (cunning != null) onTactics?.call(cunning.tactics);
   return game;
 }
