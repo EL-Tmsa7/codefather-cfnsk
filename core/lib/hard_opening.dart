@@ -13,7 +13,10 @@ List<double> hardOpeningScores(
   int? publishClearsThroughDay,
   double fakeClearShare = 0,
   bool useSpeech = true,
+  Iterable<(int, int)> pairs = const [],
+  double pairFactor = 1,
 }) {
+  final teamPairsList = pairFactor == 1 ? const <(int, int)>[] : [...pairs];
   final speech = <int, Map<int, int?>>{};
   final nightsWithDeath = <int>{};
   for (final event in history) {
@@ -37,6 +40,9 @@ List<double> hardOpeningScores(
     var mafiaLikelihood = exp(
       voteScale * team.fold(0.0, (sum, id) => sum + voteWeights[id]),
     );
+    for (final (a, t) in teamPairsList) {
+      if (team.contains(a) && team.contains(t)) mafiaLikelihood *= pairFactor;
+    }
     final detectiveLikelihood = List.filled(seats + 1, 1.0);
     for (final day in speech.entries) {
       final round = day.value;
@@ -88,4 +94,47 @@ List<double> hardOpeningScores(
     }
   }
   return scores;
+}
+
+/// J2: public accusations and ordinary votes as (actor, target) pairs, for
+/// [hardOpeningScores]' `pairs`. One accusation per player per day (the
+/// last); votes only from free days: not on a hint day and not from the
+/// day of an announcement on (under the Task 1 rules the village then
+/// follows the announced list), because on guided days the smart Mafia may
+/// vote against a named teammate.
+List<(int, int)> teamPairs(Iterable<Event> history) {
+  final public = history.where((e) => e.visibility == 'ALL').toList();
+  final guided = guidedDays(public);
+  final accuse = <(int, int), int>{};
+  final out = <(int, int)>[];
+  for (final e in public) {
+    if (e.actor == null || e.target == null) continue;
+    if (e.type == 'ACCUSE') accuse[(e.round, e.actor!)] = e.target!;
+    if (e.type == 'VOTE' && !guided.contains(e.round)) {
+      out.add((e.actor!, e.target!));
+    }
+  }
+  accuse.forEach((key, target) => out.add((key.$2, target)));
+  return out;
+}
+
+/// Days on which the village was guided by the judge: hint days, and every
+/// day from the first announcement on.
+Set<int> guidedDays(Iterable<Event> public) {
+  final hints = <int>{};
+  int? announced;
+  for (final e in public) {
+    if (e.type == 'ASK_CODEFATHER') hints.add(e.round);
+    if (e.type == 'CODEFATHER_ANNOUNCE') {
+      announced = announced == null || e.round < announced
+          ? e.round
+          : announced;
+    }
+  }
+  final last = public.isEmpty ? 0 : public.map((e) => e.round).reduce(max);
+  return {
+    ...hints,
+    if (announced != null)
+      for (var r = announced; r <= last; r++) r,
+  };
 }

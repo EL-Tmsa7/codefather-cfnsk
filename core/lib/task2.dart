@@ -43,6 +43,12 @@ class HardParams {
   final double openingNoise;
   final double threshold; // announcement threshold per suspect
 
+  /// J2: likelihood factor of a public accusation or ordinary vote by one
+  /// member of a candidate Mafia team against another member (the smart
+  /// bots' Mafia never do it). 1 = not used. Kept out of [values] so the
+  /// earlier Hill Climbing runs stay reproducible.
+  final double teammatePair;
+
   const HardParams({
     this.claimMafiaOnMafia = .02,
     this.claimMafiaOnInnocent = 12.0,
@@ -54,7 +60,11 @@ class HardParams {
     this.openingVoteScale = 1,
     this.openingNoise = .002,
     this.threshold = .95,
+    this.teammatePair = 1,
   });
+
+  HardParams withTeammatePair(double factor) =>
+      HardParams.fromValues(values, teammatePair: factor);
 
   static const names = [
     'claimMafiaOnMafia',
@@ -82,18 +92,20 @@ class HardParams {
     threshold,
   ];
 
-  factory HardParams.fromValues(List<double> v) => HardParams(
-    claimMafiaOnMafia: v[0],
-    claimMafiaOnInnocent: v[1],
-    detectorTrue: v[2],
-    detectorFalse: v[3],
-    followRatio: v[4],
-    dissentRatio: v[5],
-    ordinaryInformed: v[6],
-    openingVoteScale: v[7],
-    openingNoise: v[8],
-    threshold: v[9],
-  );
+  factory HardParams.fromValues(List<double> v, {double teammatePair = 1}) =>
+      HardParams(
+        claimMafiaOnMafia: v[0],
+        claimMafiaOnInnocent: v[1],
+        detectorTrue: v[2],
+        detectorFalse: v[3],
+        followRatio: v[4],
+        dissentRatio: v[5],
+        ordinaryInformed: v[6],
+        openingVoteScale: v[7],
+        openingNoise: v[8],
+        threshold: v[9],
+        teammatePair: teammatePair,
+      );
 
   @override
   String toString() => [
@@ -161,6 +173,14 @@ class Task2Options {
   /// J1: the Hard judge announces from the speech model's probabilities.
   final bool openingAnnouncement;
 
+  /// J2 (Ahmed, 9 December): smarter bots in every level. On a day without
+  /// a hint each bot says it suspects, and then votes against, one of its
+  /// three top suspects (a bigger suspicion = a bigger chance); a Mafia bot
+  /// does the same among innocents only, so it never accuses or votes
+  /// against a teammate. Hint days are unchanged. False keeps every earlier
+  /// result.
+  final bool smartVotes;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -175,6 +195,7 @@ class Task2Options {
     this.judgeWeights = const [],
     this.openingEveryHint = false,
     this.openingAnnouncement = false,
+    this.smartVotes = false,
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -196,6 +217,7 @@ class Task2Options {
     JudgeAlgo? judgeAlgo,
     bool? openingEveryHint,
     bool? openingAnnouncement,
+    bool? smartVotes,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -210,5 +232,6 @@ class Task2Options {
     judgeWeights: judgeWeights,
     openingEveryHint: openingEveryHint ?? this.openingEveryHint,
     openingAnnouncement: openingAnnouncement ?? this.openingAnnouncement,
+    smartVotes: smartVotes ?? this.smartVotes,
   );
 }

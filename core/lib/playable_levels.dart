@@ -68,8 +68,12 @@ Match playJudge(
   bool smartMafia = false,
   void Function(Match, List<int>, List<double>, bool)? onHintState,
   void Function(bool first, bool correct)? onAdviceDetail,
+
+  /// J2: the smarter bots in every level, and Codefather tuned for them.
+  bool smartBots = false,
 }) {
-  final base = smartMafia ? Task2Options.reviewerSmart : const Task2Options();
+  final base = (smartMafia ? Task2Options.reviewerSmart : const Task2Options())
+      .copyWith(smartVotes: smartBots);
   Match play(PlayableLevel level, Task2Options o) => playLevel(
     seed,
     level,
@@ -93,7 +97,7 @@ Match playJudge(
     JudgeId.codefather => play(
       PlayableLevel.hard,
       base.copyWith(
-        judge: codefatherParams,
+        judge: smartBots ? codefatherJ2Params : codefatherParams,
         openingEveryHint: true,
         openingAnnouncement: true,
       ),
@@ -107,4 +111,5 @@ Task2Options _with(Task2Options b, JudgeAlgo algo, List<double> w) =>
       teammateAdvice: b.teammateAdvice,
       judgeAlgo: algo,
       judgeWeights: w,
+      smartVotes: b.smartVotes,
     );

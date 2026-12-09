@@ -13,6 +13,7 @@ import '../data/characters.dart';
 import '../data/judge_lines.dart';
 import '../data/narrator_lines.dart';
 import '../event_labels.dart' show roleLabel;
+import '../hard_opening.dart' show teamPairs;
 import '../judge.dart' show Event;
 import '../judges.dart';
 import '../match.dart';
@@ -255,12 +256,14 @@ class RoomMatch {
       seed: seed,
       clearsThroughDay: BotBrain.clearsThroughDay,
       fakeClearShare: BotBrain.fakeClearShare,
+      smartBots: true,
     );
     _gotchaJudge = JudgeAdvisor(
       settings.judge,
       seed: seed ^ 1,
       clearsThroughDay: BotBrain.clearsThroughDay,
       fakeClearShare: BotBrain.fakeClearShare,
+      smartBots: true,
     );
     _narrate('welcome');
     for (final s in humanSeats) {
@@ -533,6 +536,7 @@ class RoomMatch {
     _replied.clear();
     _botQueue.clear();
     final bots = living.where((s) => seats[s]!.isBot).toList();
+    _brain.planDay(game, bots, _brain.scores(view, game.round, living));
     for (var i = 0; i < bots.length; i++) {
       _botQueue.add(
         _BotLine(
@@ -720,6 +724,7 @@ class RoomMatch {
       view,
       living,
       ordinaryWeights: _votesModel.weights,
+      pairs: teamPairs(game.publicEvents),
     );
     final target = advice.target!;
     game.logAdvice(requester, target, advice.targetSuspicion);
@@ -758,6 +763,7 @@ class RoomMatch {
         view,
         living,
         ordinaryWeights: _votesModel.weights,
+        pairs: teamPairs(game.publicEvents),
       );
       if (advice.announced.isNotEmpty) {
         _gotcha(advice.announced);

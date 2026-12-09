@@ -30,6 +30,8 @@ List<int> startSet(String name, int count) {
     'D' => (20261210, 1 << 55),
     'V' => (20261211, 1 << 56), // J1 tuning situations
     'W' => (20261212, 1 << 57), // J1 final test
+    'X' => (20261213, 1 << 58), // J2 tuning (smarter bots)
+    'Y' => (20261214, 1 << 59), // J2 final test
     'C' => (20261208, 1 << 53),
     'R42' => (-1, 0),
     _ => throw ArgumentError.value(name),

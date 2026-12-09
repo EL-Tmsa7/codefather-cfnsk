@@ -122,6 +122,48 @@ Match runPolicyMatch(
   final altJudge = task2.judgeAlgo != null && policy != Policy.hard
       ? medium ?? MediumJudge(15, 3)
       : null;
+  // J2 smarter bots (Task2Options.smartVotes).
+  final smartTeams = task2.smartVotes ? (medium ?? MediumJudge(15, 3)) : null;
+  final smart = Random(seed ^ 0x5a4a32);
+  final intention = <int, int>{};
+  Map<int, double> villageNotes(List<int> living) {
+    final memory = botEvidence(game.publicEvents, game.round, Policy.hard);
+    final p = hardPosterior(15, smartTeams!.feasible(memory), memory);
+    return {for (final s in living) s: p[s]};
+  }
+
+  List<int> top3(List<int> pool, Map<int, double> notes) {
+    final order = [...pool]..shuffle(smart);
+    order.sort((a, b) => notes[b]!.compareTo(notes[a]!));
+    return order.take(3).toList();
+  }
+
+  // Still among the three top suspects (ties count), so the bot keeps it.
+  bool amongTop3(int want, List<int> pool, Map<int, double> notes) {
+    if (!pool.contains(want)) return false;
+    final values = [for (final s in pool) notes[s]!]
+      ..sort((a, b) => b.compareTo(a));
+    return notes[want]! >= values[min(2, values.length - 1)] - 1e-12;
+  }
+
+  int pickTop3(List<int> pool, Map<int, double> notes) {
+    final top = top3(pool, notes);
+    final total = top.fold(0.0, (a, s) => a + notes[s]!);
+    if (!(total > 0)) return top[smart.nextInt(top.length)];
+    var r = smart.nextDouble() * total;
+    for (final s in top) {
+      r -= notes[s]!;
+      if (r <= 0) return s;
+    }
+    return top.last;
+  }
+
+  // A Mafia bot only ever names innocents (Ahmed: «ذكي ومخادع»).
+  List<int> votePool(int voter, List<int> living) =>
+      game.roles[voter] == Role.mafia
+      ? living.where((p) => p != voter && game.roles[p] != Role.mafia).toList()
+      : living.where((p) => p != voter).toList();
+
   List<int>? named;
   final accusations = <int, int>{};
   var observed = 0;
@@ -150,6 +192,14 @@ Match runPolicyMatch(
     final living = game.alive.toList()..sort();
     final innocents = living.where((p) => game.roles[p] != Role.mafia).toList();
     final publishClears = publishOpeningClears && game.round <= firstHintDay;
+    if (task2.smartVotes) {
+      intention.clear();
+      final notes = villageNotes(living);
+      for (final p in living) {
+        final pool = votePool(p, living);
+        if (pool.isNotEmpty) intention[p] = pickTop3(pool, notes);
+      }
+    }
     final livingMafia = living
         .where((p) => game.roles[p] == Role.mafia)
         .toList();
@@ -187,10 +237,11 @@ Match runPolicyMatch(
         );
         if (claimsMafia) accusations[p] = claim;
       } else {
+        final random = others[speech.nextInt(others.length)];
         game.log(
           'ACCUSE',
           actor: p,
-          target: others[speech.nextInt(others.length)],
+          target: task2.smartVotes ? intention[p] ?? random : random,
         );
       }
     }
@@ -226,8 +277,31 @@ Match runPolicyMatch(
       }
     }
 
+    // J2: on a day without a hint each bot keeps its intention while it is
+    // still among its three top suspects, otherwise picks again.
+    void castSmartVotes() {
+      final notes = villageNotes(living);
+      for (final voter in living) {
+        final pool = votePool(voter, living);
+        if (pool.isEmpty) continue;
+        final want = intention[voter];
+        ballots[voter] = want != null && amongTop3(want, pool, notes)
+            ? want
+            : pickTop3(pool, notes);
+      }
+      if (trackOrdinaryVotes) previousScores = notes;
+    }
+
+    void ownVotes() {
+      if (task2.smartVotes) {
+        castSmartVotes();
+      } else if (independentBotVotes) {
+        castIndependentVotes();
+      }
+    }
+
     if (!hintDay && !enableAnnouncement) {
-      if (independentBotVotes) castIndependentVotes();
+      ownVotes();
       return;
     }
     if (hintDay) onHint?.call(game.round);
@@ -334,6 +408,8 @@ Match runPolicyMatch(
             fakeClearShare:
                 assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
             useSpeech: useClaims,
+            pairs: task2.smartVotes ? teamPairs(events) : const [],
+            pairFactor: params.teammatePair,
           );
           final total = raw.fold(0.0, (a, b) => a + b) / 3;
           announceProbabilities = [for (final x in raw) x / total];
@@ -481,6 +557,8 @@ Match runPolicyMatch(
                   fakeClearShare:
                       assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
                   useSpeech: useClaims,
+                  pairs: task2.smartVotes ? teamPairs(events) : const [],
+                  pairFactor: params.teammatePair,
                 ),
               );
           onHardOpeningComparison?.call(
@@ -558,7 +636,7 @@ Match runPolicyMatch(
       onAdviceDetail?.call(firstHint, game.roles[shared] == Role.mafia);
     }
     if (silentJudge) {
-      if (independentBotVotes) castIndependentVotes();
+      ownVotes();
       if (hintDay) firstHint = false;
       return;
     }
@@ -574,7 +652,7 @@ Match runPolicyMatch(
       announcedVoteTargets[game.round] = namedTarget;
     }
     if (!hintDay && namedTarget == null) {
-      if (independentBotVotes) castIndependentVotes();
+      ownVotes();
       return;
     }
     shared = namedTarget ?? shared;

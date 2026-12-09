@@ -5,7 +5,8 @@ library;
 class JudgeLine {
   final String code, group, text;
   const JudgeLine(this.code, this.group, this.text);
-  String get audio => 'assets/sounds/judge/${group == 'guilty_all' ? 'guilty' : group}/$code.mp3';
+  String get audio =>
+      'assets/sounds/judge/${group == 'guilty_all' ? 'guilty' : group}/$code.mp3';
 }
 
 /// hint: 01-06 are the suspicion ladder (lowest to highest), 07-16 are
@@ -44,7 +45,11 @@ const judgeLines = <String, List<JudgeLine>>{
     JudgeLine('judge_after_05', 'after', 'بصوا للصور. القرار بقى بين إيديكم.'),
     JudgeLine('judge_after_06', 'after', 'دول اللي القرية هتحكم عليهم.'),
     JudgeLine('judge_after_07', 'after', 'ابصوا. ومتستعجلوش.'),
-    JudgeLine('judge_after_08', 'after', 'كل صورة ليها حكاية، والحكاية مش مني.'),
+    JudgeLine(
+      'judge_after_08',
+      'after',
+      'كل صورة ليها حكاية، والحكاية مش مني.',
+    ),
     JudgeLine('judge_after_09', 'after', 'اقرأوا الأسامي، وافتكروا.'),
     JudgeLine('judge_after_10', 'after', 'أنا وريتكم. الباقي عليكم.'),
     JudgeLine('judge_after_11', 'after', 'خدوا وقتكم. القرار مش سريع.'),
@@ -99,7 +104,11 @@ const judgeLines = <String, List<JudgeLine>>{
     JudgeLine('judge_right_05', 'right', 'القرية كسبت بعقلها.'),
     JudgeLine('judge_right_06', 'right', 'ده الحق.'),
     JudgeLine('judge_right_07', 'right', 'أنا حكمت، والحكم طلع صحيح.'),
-    JudgeLine('judge_right_08', 'right', 'كل واحد كان بيشوف. أنا بس قلت بلعالي.'),
+    JudgeLine(
+      'judge_right_08',
+      'right',
+      'كل واحد كان بيشوف. أنا بس قلت بلعالي.',
+    ),
     JudgeLine('judge_right_09', 'right', 'القرية عرفت تختار.'),
     JudgeLine('judge_right_10', 'right', 'خلاص. الملف اتقفل.'),
   ],
@@ -113,7 +122,16 @@ const judgeLines = <String, List<JudgeLine>>{
 /// and {evidence}. Order: wrongly accused innocent, Mafia who escaped,
 /// Mafia caught.
 const judgeExplain = <List<String>>[
-  ['شكّيت في {name}، وطلع بريء. اللي خلّاني أشك: {evidence}.', 'شكّيت في {name}، وطلعت بريئة. اللي خلّاني أشك: {evidence}.'],
-  ['{name} عدّى من تحت عيني. اللي ساعده: {evidence}.', '{name} عدّت من تحت عيني. اللي ساعدها: {evidence}.'],
-  ['{name} شفته من بدري. اللي كشفه: {evidence}.', '{name} شفتها من بدري. اللي كشفها: {evidence}.'],
+  [
+    'شكّيت في {name}، وطلع بريء. اللي خلّاني أشك: {evidence}.',
+    'شكّيت في {name}، وطلعت بريئة. اللي خلّاني أشك: {evidence}.',
+  ],
+  [
+    '{name} عدّى من تحت عيني. اللي ساعده: {evidence}.',
+    '{name} عدّت من تحت عيني. اللي ساعدها: {evidence}.',
+  ],
+  [
+    '{name} شفته من بدري. اللي كشفه: {evidence}.',
+    '{name} شفتها من بدري. اللي كشفها: {evidence}.',
+  ],
 ];

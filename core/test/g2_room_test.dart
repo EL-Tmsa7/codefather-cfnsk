@@ -377,6 +377,8 @@ void main() {
         }
         if (m.ended || !m.game.alive.contains(salma)) continue;
         m.continueGame(); // night 2
+        // Both bot teammates must still be alive to outvote the human.
+        if (mates.any((s) => !m.game.alive.contains(s))) continue;
         while (m.currentTurn!.seat != me) {
           m.startTurn();
           m.endTurn();
@@ -393,6 +395,10 @@ void main() {
           if (m.game.alive.contains(mate)) expect(picks[mate], salma);
         }
         m.endTurn();
+        while (m.currentTurn != null) {
+          m.startTurn();
+          m.endTurn();
+        }
         final kills = m.game.narrator.where(
           (e) => e.type == 'MAFIA_KILL_CHOICE' && e.round == 2,
         );

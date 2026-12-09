@@ -77,6 +77,24 @@ const codefatherParams = HardParams(
   threshold: .74,
 );
 
+/// Codefather after Goal J2, for the smarter bots (Task2Options.smartVotes):
+/// the J1 model plus the teammate-pair evidence (a Mafia bot never accuses
+/// or votes against a teammate), tuned on set X
+/// (results/j2/hill_codefatherJ2_best.txt).
+const codefatherJ2Params = HardParams(
+  claimMafiaOnMafia: .02,
+  claimMafiaOnInnocent: 18,
+  detectorTrue: 40,
+  detectorFalse: .02,
+  followRatio: 1,
+  dissentRatio: 1,
+  ordinaryInformed: .5,
+  openingVoteScale: .0743256,
+  openingNoise: .00075,
+  threshold: .74,
+  teammatePair: .05,
+);
+
 /// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
 const bossParams = HardParams();
 
@@ -110,6 +128,10 @@ class JudgeAdvisor {
   final int? clearsThroughDay;
   final double fakeClearShare;
 
+  /// J2: the match has the smarter bots, so Codefather uses
+  /// [codefatherJ2Params] and the accusation/vote pairs given to [advise].
+  final bool smartBots;
+
   JudgeAdvisor(
     this.id, {
     this.seats = 15,
@@ -117,6 +139,7 @@ class JudgeAdvisor {
     int seed = 0,
     this.clearsThroughDay = 3,
     this.fakeClearShare = .5,
+    this.smartBots = false,
   }) : random = Random(seed),
        _teams = MediumJudge(seats, mafiaCount);
 
@@ -124,14 +147,18 @@ class JudgeAdvisor {
   /// judge never announces (only the Bayesian Hard judges do).
   double? get threshold => switch (id) {
     JudgeId.boss => bossParams.threshold,
-    JudgeId.codefather => codefatherParams.threshold,
+    JudgeId.codefather => _codefather.threshold,
     _ => null,
   };
+
+  HardParams get _codefather =>
+      smartBots ? codefatherJ2Params : codefatherParams;
 
   JudgeAdvice advise(
     List<Event> events,
     List<int> living, {
     List<double>? ordinaryWeights,
+    Iterable<(int, int)> pairs = const [],
   }) {
     final public = events.where((e) => e.visibility == 'ALL').toList();
     final order = [...living]..sort();
@@ -183,10 +210,12 @@ class JudgeAdvisor {
           feasible,
           public,
           weights,
-          voteScale: codefatherParams.openingVoteScale,
-          noise: codefatherParams.openingNoise,
+          voteScale: _codefather.openingVoteScale,
+          noise: _codefather.openingNoise,
           publishClearsThroughDay: clearsThroughDay,
           fakeClearShare: fakeClearShare,
+          pairs: smartBots ? pairs : const [],
+          pairFactor: _codefather.teammatePair,
         );
         final total = raw.fold(0.0, (a, b) => a + b) / mafiaCount;
         if (total > 0 && total.isFinite) {
@@ -198,7 +227,7 @@ class JudgeAdvisor {
             seats,
             feasible,
             public,
-            params: codefatherParams,
+            params: _codefather,
             ordinaryVoteWeights: weights,
           );
           suspicion = {for (final s in order) s: p[s]};

@@ -1,11 +1,14 @@
-/// How the bots of a room match think (Goal G2).
+/// How the bots of a room match think (Goals G2 and J2).
 ///
 /// Ahmed chose fixed bots like the Hard level of the experiments
 /// (DECISIONS, 9 December): speech, night choices and votes copy
-/// `runPolicyMatch` with the Hard-level settings and the reviewer's smart
-/// Mafia, so Codefather sees the log shape it was measured on (T2-F13).
-/// One addition is his: bot Mafia beside a living human Mafia reason about
-/// danger and may agree or disagree with the human's pick.
+/// `runPolicyMatch` with the Hard-level settings, the reviewer's smart
+/// Mafia and the smarter votes of Goal J2 (Task2Options.smartVotes), so
+/// Codefather sees the log shape it was measured on (T2-F13). Each bot
+/// says it suspects one of its three top suspects and votes against the
+/// same one while it stays among them; a Mafia bot only ever names
+/// innocents («ذكي ومخادع»). Bot Mafia beside a living human Mafia reason
+/// about danger and may agree or disagree with the human's pick.
 library;
 
 import 'dart:math';
@@ -18,8 +21,8 @@ import '../medium.dart';
 import 'statements.dart';
 
 class BotBrain {
-  /// Share of innocent bot ballots chosen from their own notes on a day
-  /// without a hint (Hard level).
+  /// Share used by Codefather's ordinary-vote model (the simulator's Hard
+  /// level value; the J2 tuning kept it).
   static const informedVoteShare = .29;
 
   /// Last day on which the Detective bot publishes clears and the Mafia
@@ -35,6 +38,9 @@ class BotBrain {
 
   final Random speech, fakeClears, night, votes, voteTies, prison, talk;
   final MediumJudge _teams = MediumJudge(15, 3);
+
+  /// Today's intended target of every living bot (J2).
+  final intention = <int, int>{};
 
   BotBrain(int seed)
     : speech = Random(seed ^ 8191),
@@ -53,9 +59,47 @@ class BotBrain {
     return {for (final s in living) s: p[s]};
   }
 
-  int _top(List<int> options, Map<int, double> s) {
-    final shuffled = [...options]..shuffle(talk);
-    return shuffled.reduce((a, b) => s[b]! > s[a]! ? b : a);
+  /// Who a bot may name: anyone else, or for a Mafia bot innocents only.
+  static List<int> pool(Match game, int bot, List<int> living) =>
+      game.roles[bot] == Role.mafia
+      ? living.where((p) => p != bot && game.roles[p] != Role.mafia).toList()
+      : living.where((p) => p != bot).toList();
+
+  List<int> top3(List<int> options, Map<int, double> notes) {
+    final order = [...options]..shuffle(talk);
+    order.sort((a, b) => notes[b]!.compareTo(notes[a]!));
+    return order.take(3).toList();
+  }
+
+  /// Still among the three top suspects (ties count), so the bot keeps it.
+  static bool amongTop3(int want, List<int> options, Map<int, double> notes) {
+    if (!options.contains(want)) return false;
+    final values = [for (final s in options) notes[s]!]
+      ..sort((a, b) => b.compareTo(a));
+    return notes[want]! >= values[min(2, values.length - 1)] - 1e-12;
+  }
+
+  /// One of the three top suspects; a bigger suspicion = a bigger chance.
+  int pickTop3(List<int> options, Map<int, double> notes) {
+    final top = top3(options, notes);
+    final total = top.fold(0.0, (a, s) => a + notes[s]!);
+    if (!(total > 0)) return top[talk.nextInt(top.length)];
+    var r = talk.nextDouble() * total;
+    for (final s in top) {
+      r -= notes[s]!;
+      if (r <= 0) return s;
+    }
+    return top.last;
+  }
+
+  /// At the start of a discussion every living bot picks today's target.
+  void planDay(Match game, Iterable<int> bots, Map<int, double> notes) {
+    intention.clear();
+    final living = game.alive.toList()..sort();
+    for (final b in bots) {
+      final options = pool(game, b, living);
+      if (options.isNotEmpty) intention[b] = pickTop3(options, notes);
+    }
   }
 
   /// One main sentence for a living bot at the start of a discussion,
@@ -98,10 +142,8 @@ class BotBrain {
         target: innocents[speech.nextInt(innocents.length)],
       );
     }
-    final pool = role == Role.mafia
-        ? innocents.where((p) => p != seat).toList()
-        : others;
-    return Statement(seat, StatementKind.suspect, target: _top(pool, notes));
+    final target = intention[seat] ?? pickTop3(pool(game, seat, living), notes);
+    return Statement(seat, StatementKind.suspect, target: target);
   }
 
   // ---------------------------------------------------------------- night
@@ -235,12 +277,16 @@ class BotBrain {
       ballots[b] = randomBallot(living, b);
     }
     if (hint == null) {
+      // J2: keep today's intention while it is among the three top
+      // suspects; otherwise pick again (a Mafia bot among innocents only).
       final notes = scores(view, game.round, living);
-      for (final b in bots.where((b) => game.roles[b] != Role.mafia)) {
-        final legal = living.where((id) => id != b).toList()..shuffle(voteTies);
-        if (votes.nextDouble() >= informedVoteShare) continue;
-        final best = legal.map((s) => notes[s]!).reduce(max);
-        ballots[b] = legal.firstWhere((s) => notes[s]! >= best);
+      for (final b in bots) {
+        final options = pool(game, b, living);
+        if (options.isEmpty) continue;
+        final want = intention[b];
+        ballots[b] = want != null && amongTop3(want, options, notes)
+            ? want
+            : pickTop3(options, notes);
       }
       return notes;
     }
