@@ -356,12 +356,19 @@ Match runPolicyMatch(
                 ? Easy2Judge.defaults
                 : task2.judgeWeights,
           ).recommend(events, shuffled),
-          JudgeAlgo.medium2 => Medium2Judge(
-            task2.judgeWeights.isEmpty
-                ? Medium2Judge.defaults
-                : task2.judgeWeights,
-            const Easy2Judge(Easy2Judge.defaults),
-          ).recommend(events, shuffled, feasible, ordinaryWeights),
+          JudgeAlgo.medium2 =>
+            Medium2Judge(
+              task2.judgeWeights.isEmpty
+                  ? Medium2Judge.defaults
+                  : task2.judgeWeights,
+              const Easy2Judge(Easy2Judge.defaults),
+            ).recommend(
+              events,
+              shuffled,
+              feasible,
+              ordinaryWeights,
+              pairs: task2.smartVotes ? teamPairs(events) : const [],
+            ),
         };
       }
     } else if (medium != null && comparisonBaseline == null) {

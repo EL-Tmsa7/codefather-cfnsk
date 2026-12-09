@@ -104,6 +104,8 @@ class Easy2Judge {
 ///  4 per non-member claimant (several Detectives are unlikely)
 ///  5 weight of public ordinary votes (the Hard model's vote log-ratios)
 ///  6 weight of the new Easy points of the members
+///  7 (J2, optional) per accusation or free-day vote between two members of
+///    the team; the smarter bots' Mafia never do it (pairs from teamPairs)
 class Medium2Judge {
   final List<double> w;
   final Easy2Judge easy;
@@ -117,6 +119,7 @@ class Medium2Judge {
     'perDetective',
     'ordinaryVotes',
     'easyPoints',
+    'teammatePair',
   ];
   static const defaults = [1.0, -2.0, -2.0, 1.0, -8.0, 0.0, 1.0];
 
@@ -124,9 +127,12 @@ class Medium2Judge {
     List<Event> events,
     List<int> order,
     List<List<int>> feasibleTeams,
-    List<double> ordinaryWeights,
-  ) {
+    List<double> ordinaryWeights, {
+    Iterable<(int, int)> pairs = const [],
+  }) {
     final f = PublicFacts(events);
+    final pairWeight = w.length > 7 ? w[7] : 0.0;
+    final pairList = pairWeight == 0 ? const <(int, int)>[] : [...pairs];
     final all = [for (var i = 1; i <= 15; i++) i];
     final pts = easy.points(events, all);
     var best = double.negativeInfinity;
@@ -144,6 +150,9 @@ class Medium2Judge {
         }
       }
       s += w[4] * detectives.length;
+      for (final (a, t) in pairList) {
+        if (team.contains(a) && team.contains(t)) s += pairWeight;
+      }
       for (final id in team) {
         s += w[5] * ordinaryWeights[id] + w[6] * pts[id]!;
       }
@@ -164,9 +173,16 @@ class Medium2Judge {
     List<Event> events,
     List<int> order,
     List<List<int>> feasibleTeams,
-    List<double> ordinaryWeights,
-  ) {
-    final s = scores(events, order, feasibleTeams, ordinaryWeights);
+    List<double> ordinaryWeights, {
+    Iterable<(int, int)> pairs = const [],
+  }) {
+    final s = scores(
+      events,
+      order,
+      feasibleTeams,
+      ordinaryWeights,
+      pairs: pairs,
+    );
     return order.reduce((a, b) => s[b]! > s[a]! ? b : a);
   }
 }

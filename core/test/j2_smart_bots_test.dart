@@ -29,8 +29,8 @@ List<int> audit(Match game) {
   for (final e in events) {
     if (e.actor == null || e.target == null) continue;
     if (e.type == 'ACCUSE') said[(e.round, e.actor!)] = e.target!;
-    final named = e.type == 'ACCUSE' ||
-        (e.type == 'VOTE' && free.contains(e.round));
+    final named =
+        e.type == 'ACCUSE' || (e.type == 'VOTE' && free.contains(e.round));
     if (named && mafia.contains(e.actor)) {
       r[1]++;
       if (mafia.contains(e.target)) r[0]++;
@@ -47,28 +47,33 @@ List<int> audit(Match game) {
 }
 
 void main() {
-  test('simulator: the Mafia never name a teammate; bots vote as they said',
-      () {
-    final total = [0, 0, 0, 0];
-    for (final judge in [JudgeId.rookie, JudgeId.informant, JudgeId.codefather]) {
-      for (var seed = 1; seed <= 60; seed++) {
-        final r = audit(
-          playJudge(seed, judge, smartMafia: true, smartBots: true),
-        );
-        for (var i = 0; i < 4; i++) {
-          total[i] += r[i];
+  test(
+    'simulator: the Mafia never name a teammate; bots vote as they said',
+    () {
+      final total = [0, 0, 0, 0];
+      for (final judge in [
+        JudgeId.rookie,
+        JudgeId.informant,
+        JudgeId.codefather,
+      ]) {
+        for (var seed = 1; seed <= 60; seed++) {
+          final r = audit(
+            playJudge(seed, judge, smartMafia: true, smartBots: true),
+          );
+          for (var i = 0; i < 4; i++) {
+            total[i] += r[i];
+          }
         }
       }
-    }
-    expect(total[1], greaterThan(100));
-    expect(total[0], 0);
-    // ignore: avoid_print
-    print('said and voted the same: ${total[2]} of ${total[3]}');
-    expect(total[2] / total[3], greaterThan(.6));
-  });
+      expect(total[1], greaterThan(100));
+      expect(total[0], 0);
+      // ignore: avoid_print
+      print('said and voted the same: ${total[2]} of ${total[3]}');
+      expect(total[2] / total[3], greaterThan(.6));
+    },
+  );
 
-  test('without the switch the bots are the old ones (they do name mates)',
-      () {
+  test('without the switch the bots are the old ones (they do name mates)', () {
     var mates = 0;
     for (var seed = 1; seed <= 60; seed++) {
       mates += audit(playJudge(seed, JudgeId.codefather, smartMafia: true))[0];
@@ -115,6 +120,7 @@ void main() {
 
   test('the app judge uses the J2 settings only with smart bots', () {
     expect(JudgeAdvisor(JudgeId.codefather).threshold, .74);
+    expect(JudgeAdvisor(JudgeId.codefather, smartBots: true).threshold, .9999);
     expect(codefatherJ2Params.teammatePair, .1);
     expect(codefatherParams.teammatePair, 1);
   });
@@ -151,9 +157,7 @@ void main() {
       final human = m.humanSeats.single;
       final bots = Match.withRoles(m.game.roles, Random(0));
       final a = audit(m.game);
-      final mine = audit(
-        _only(m.game, human, bots),
-      );
+      final mine = audit(_only(m.game, human, bots));
       for (var i = 0; i < 4; i++) {
         total[i] += a[i] - mine[i];
       }

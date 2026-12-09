@@ -1,0 +1,3 @@
+case,mafia,set,matches,village,village_pct,margin95,hints,hint_correct,accuracy_pct,announcements,announce_correct
+informant_J2,S100,Y,50000,42510,85.02,0.31,83033,68918,83.00,0,0
+informant_J2,R,Y,50000,48618,97.24,0.14,70016,57641,82.33,0,0

@@ -47,6 +47,12 @@ enum JudgeId {
 const scoutWeights = [4.0, 0.0, 8.0, 8.0, 0.0, 0.0, -4.0, 1.0];
 const informantWeights = [5.0, -2.0, -6.0, 2.5, -7.5, 2.0, 0.0];
 
+/// Informant after Goal J2 (8 weights; the last one is the teammate-pair
+/// penalty), tuned on set X against the smart Mafia on the smarter bots,
+/// aiming at about 85% (Ahmed, 9 December): 84.93% on set X
+/// (results/j2/hill_informantJ2_best.txt).
+const informantJ2Weights = [5.0, -2.0, -6.0, 2.5, -7.5, 4.0, 0.0, -4.0];
+
 /// Codefather as measured in T2-RUN-02 (kept for the record).
 const codefatherT2Params = HardParams(
   claimMafiaOnMafia: .02,
@@ -94,6 +100,11 @@ const codefatherJ2Params = HardParams(
   threshold: .74,
   teammatePair: .1,
 );
+
+/// Codefather's «مسكتكم» threshold in the room with the smarter bots:
+/// Ahmed picked 99.99% from the J2 table (about 19% of matches, no innocent
+/// accused on 20,000 tuning starts), replacing 74% in the app.
+const codefatherRoomGotcha = .9999;
 
 /// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
 const bossParams = HardParams();
@@ -147,7 +158,8 @@ class JudgeAdvisor {
   /// judge never announces (only the Bayesian Hard judges do).
   double? get threshold => switch (id) {
     JudgeId.boss => bossParams.threshold,
-    JudgeId.codefather => _codefather.threshold,
+    JudgeId.codefather =>
+      smartBots ? codefatherRoomGotcha : _codefather.threshold,
     _ => null,
   };
 
@@ -193,10 +205,17 @@ class JudgeAdvisor {
       case JudgeId.informant:
         final feasible = _teams.feasible(public);
         suspicion = _teamShare(order, feasible);
-        target = const Medium2Judge(
-          informantWeights,
-          Easy2Judge(Easy2Judge.defaults),
-        ).recommend(public, order, feasible, weights);
+        target =
+            Medium2Judge(
+              smartBots ? informantJ2Weights : informantWeights,
+              const Easy2Judge(Easy2Judge.defaults),
+            ).recommend(
+              public,
+              order,
+              feasible,
+              weights,
+              pairs: smartBots ? pairs : const [],
+            );
       case JudgeId.boss:
         final feasible = _teams.feasible(public);
         final p = hardPosterior(seats, feasible, public, params: bossParams);
