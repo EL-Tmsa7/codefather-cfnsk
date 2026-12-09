@@ -4,7 +4,9 @@
 /// [HardParams] (see task2.dart).
 library;
 
+import 'hard_opening.dart' show teamPairs;
 import 'judge.dart' show Event;
+import 'reverse_plan.dart' show ReversePlanner;
 
 /// What the public log proves, shared by both new judges.
 class PublicFacts {
@@ -41,6 +43,11 @@ class PublicFacts {
 ///  5 claimant whose named player is proven Mafia (a true Detective)
 ///  6 named by a proven liar
 ///  7 voted for a player later killed at night
+///  8 (J4, optional) per living player with whom no accusation or free-day
+///    vote was exchanged in either direction (the cunning Mafia never name
+///    a teammate, so teammates stay silent about each other)
+///  9 (J4, optional) per distinct player who accused or voted for him on a
+///    free day (a Mafia member is never named by its two teammates)
 class Easy2Judge {
   final List<double> w;
   const Easy2Judge(this.w);
@@ -85,6 +92,23 @@ class Easy2Judge {
     for (final v in f.votes) {
       if (f.nightVictims.contains(v.target)) add(v.actor, w[7]);
     }
+    if (w.length > 8) {
+      final named = <(int, int)>{};
+      final namers = <int, Set<int>>{};
+      for (final (a, t) in teamPairs(events)) {
+        named.add((a, t));
+        (namers[t] ??= {}).add(a);
+      }
+      final living = seats
+          .where((s) => !f.nightVictims.contains(s))
+          .toList();
+      for (final s in seats) {
+        final silent = living.where(
+          (q) => q != s && !named.contains((s, q)) && !named.contains((q, s)),
+        );
+        add(s, w[8] * silent.length + w[9] * (namers[s]?.length ?? 0));
+      }
+    }
     return p;
   }
 
@@ -106,6 +130,12 @@ class Easy2Judge {
 ///  6 weight of the new Easy points of the members
 ///  7 (J2, optional) per accusation or free-day vote between two members of
 ///    the team; the smarter bots' Mafia never do it (pairs from teamPairs)
+///  8 (J4, optional) per pair of members who never named each other
+///  9 (J4, optional) per night whose victim was the team's best kill by
+///    the cunning Mafia's playbook (needs a [ReversePlanner])
+/// 10 (J4, optional) per member accusation a Mafia member of this team
+///    could make (one of its three top innocents)
+/// 11 (J4, optional) per member accusation it could not make
 class Medium2Judge {
   final List<double> w;
   final Easy2Judge easy;
@@ -120,6 +150,10 @@ class Medium2Judge {
     'ordinaryVotes',
     'easyPoints',
     'teammatePair',
+    'silentPair',
+    'nightBest',
+    'accusationFits',
+    'accusationMisfits',
   ];
   static const defaults = [1.0, -2.0, -2.0, 1.0, -8.0, 0.0, 1.0];
 
@@ -129,8 +163,15 @@ class Medium2Judge {
     List<List<int>> feasibleTeams,
     List<double> ordinaryWeights, {
     Iterable<(int, int)> pairs = const [],
+    ReversePlanner? planner,
   }) {
     final f = PublicFacts(events);
+    final j4 = w.length > 8;
+    final named = <(int, int)>{
+      if (j4)
+        for (final (a, t) in teamPairs(events)) (a, t),
+    };
+    if (j4 && planner != null) planner.load(events);
     final pairWeight = w.length > 7 ? w[7] : 0.0;
     final pairList = pairWeight == 0 ? const <(int, int)>[] : [...pairs];
     final all = [for (var i = 1; i <= 15; i++) i];
@@ -156,6 +197,18 @@ class Medium2Judge {
       for (final id in team) {
         s += w[5] * ordinaryWeights[id] + w[6] * pts[id]!;
       }
+      if (j4) {
+        for (var i = 0; i < team.length; i++) {
+          for (var k = i + 1; k < team.length; k++) {
+            final a = team[i], b = team[k];
+            if (!named.contains((a, b)) && !named.contains((b, a))) s += w[8];
+          }
+        }
+        if (planner != null) {
+          final (best, fit, misfit) = planner.fitCounts(team);
+          s += w[9] * best + w[10] * fit + w[11] * misfit;
+        }
+      }
       if (s > best) {
         best = s;
         bestTeam = team;
@@ -175,6 +228,7 @@ class Medium2Judge {
     List<List<int>> feasibleTeams,
     List<double> ordinaryWeights, {
     Iterable<(int, int)> pairs = const [],
+    ReversePlanner? planner,
   }) {
     final s = scores(
       events,
@@ -182,6 +236,7 @@ class Medium2Judge {
       feasibleTeams,
       ordinaryWeights,
       pairs: pairs,
+      planner: planner,
     );
     return order.reduce((a, b) => s[b]! > s[a]! ? b : a);
   }

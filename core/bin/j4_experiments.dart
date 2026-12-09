@@ -1,0 +1,737 @@
+/// Goal J4 (Ahmed, 9 December): improve the three new judges (Scout,
+/// Informant, Codefather) against the cunning Mafia of J3. Blind stays the
+/// baseline; the Task 1 judges stay frozen.
+///
+///   dart run bin/j4_experiments.dart ceiling <set> <count>
+///   dart run bin/j4_experiments.dart diag <set> <count>
+library;
+
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math';
+
+import '../lib/cunning.dart';
+import '../lib/hard.dart';
+import '../lib/hard_opening.dart';
+import '../lib/judge.dart';
+import '../lib/match.dart';
+import '../lib/medium.dart';
+import '../lib/playable_levels.dart';
+import '../lib/policy_match.dart';
+import '../lib/reverse_plan.dart';
+import '../lib/task2.dart';
+import '../lib/task2_judges.dart';
+import '../lib/judges.dart' show scoutWeights, informantJ2Weights;
+import 'j3_experiments.dart' as j3;
+import 'task2_experiments.dart' show startSet;
+
+const outDir = '../results/j4';
+
+void writeLines(String name, List<String> lines) => save(name, lines);
+
+void save(String name, List<String> rows) {
+  Directory(outDir).createSync(recursive: true);
+  File('$outDir/$name').writeAsStringSync('${rows.join('\n')}\n');
+}
+
+/// Runs [work] on every core over [seeds] and sums the integer vectors.
+Future<List<int>> parallel(
+  List<int> seeds,
+  int width,
+  List<int> Function(List<int> part) work,
+) async {
+  final cores = Platform.numberOfProcessors;
+  final chunk = (seeds.length / cores).ceil();
+  final parts = await Future.wait([
+    for (var i = 0; i < seeds.length; i += chunk)
+      Isolate.run(
+        () => work(seeds.sublist(i, (i + chunk).clamp(0, seeds.length))),
+      ),
+  ]);
+  final r = List.filled(width, 0);
+  for (final p in parts) {
+    for (var i = 0; i < width; i++) {
+      r[i] += p[i];
+    }
+  }
+  return r;
+}
+
+String pct(int x, int n) => n == 0 ? '' : (100 * x / n).toStringAsFixed(2);
+String margin(int x, int n) {
+  if (n == 0) return '';
+  final p = x / n;
+  return (196 * sqrt(p * (1 - p) / n)).toStringAsFixed(2);
+}
+
+/// J4-1: what the village wins with no judge, the Blind judge, and a judge
+/// whose hint always names a real Mafia member (no announcement).
+Future<void> ceiling(String set, int count) async {
+  final seeds = startSet(set, count);
+  final rows = ['case,set,matches,village,village_pct,margin95,avg_rounds,hints'];
+  for (final kind in ['none', 'blind', 'perfect']) {
+    final r = await parallel(seeds, 4, (part) {
+      final o = j3.base(true, j3.mafiaParams());
+      final r = List.filled(4, 0);
+      for (final s in part) {
+        var hints = 0;
+        final m = switch (kind) {
+          'none' => runPolicyMatch(
+            s,
+            Policy.simpleBaseline,
+            task2: o,
+            silentJudge: true,
+          ),
+          'perfect' => playLevel(
+            s,
+            PlayableLevel.easy,
+            task2: o,
+            perfectHint: true,
+            onAdvice: (_) => hints++,
+          ),
+          _ => playLevel(
+            s,
+            PlayableLevel.dumb,
+            task2: o,
+            onAdvice: (_) => hints++,
+          ),
+        };
+        r[1]++;
+        r[2] += m.round;
+        r[3] += hints;
+        if (m.outcome == Outcome.village) r[0]++;
+      }
+      return r;
+    });
+    rows.add(
+      [
+        kind,
+        set,
+        r[1],
+        r[0],
+        pct(r[0], r[1]),
+        margin(r[0], r[1]),
+        (r[2] / r[1]).toStringAsFixed(2),
+        (r[3] / r[1]).toStringAsFixed(2),
+      ].join(','),
+    );
+    print(rows.last);
+  }
+  save('ceiling_${set}_$count.csv', rows);
+}
+
+/// One public signal: a suspicion score for every living seat at a hint.
+typedef Signal =
+    Map<int, double> Function(
+      List<Event> public,
+      int round,
+      List<int> living,
+      bool hardLevel,
+      List<double> voteWeights,
+    );
+
+/// Accusations (one per player per day, the last) and free-day votes.
+List<(int, int)> namings(List<Event> public) => teamPairs(public);
+
+final signals = <String, Signal>{
+  'random': (pub, r, living, hard, vw) => {for (final s in living) s: 0},
+  'village_notes': (pub, r, living, hard, vw) =>
+      Cunning(j3.mafiaParams(), 0).village(pub, r, living),
+  'codefather_J3': (pub, r, living, hard, vw) {
+    final j = j3.judgeParams();
+    final feasible = MediumJudge(15, 3).feasible(pub);
+    final raw = hardOpeningScores(
+      15,
+      feasible,
+      pub,
+      vw,
+      voteScale: j[0],
+      noise: j[1],
+      publishClearsThroughDay: hard ? 3 : null,
+      fakeClearShare: .5,
+      pairs: teamPairs(pub),
+      pairFactor: j[2],
+      mafiaClaimRate: j[3],
+      coVotes: teamCoVotes(pub),
+      coVoteFactor: j[5],
+    );
+    return {for (final s in living) s: raw[s]};
+  },
+  'bots_posterior': (pub, r, living, hard, vw) {
+    final p = hardPosterior(15, MediumJudge(15, 3).feasible(pub), pub);
+    return {for (final s in living) s: p[s]};
+  },
+  'made_mafia_claim': (pub, r, living, hard, vw) {
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type == 'CLAIM_CHECK' && e.result == 'MAFIA') {
+        out.update(e.actor!, (v) => v + 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+  'named_by_claim': (pub, r, living, hard, vw) {
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type == 'CLAIM_CHECK' && e.result == 'MAFIA') {
+        out.update(e.target!, (v) => v + 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+  'named_by_dead_claimant': (pub, r, living, hard, vw) {
+    final dead = Cunning.proven(pub);
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type == 'CLAIM_CHECK' &&
+          e.result == 'MAFIA' &&
+          dead.contains(e.actor)) {
+        out.update(e.target!, (v) => v + 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+  'counter_claimant': (pub, r, living, hard, vw) {
+    final claimants = <int>{};
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type != 'CLAIM_CHECK' || e.result != 'MAFIA') continue;
+      if (claimants.contains(e.target)) {
+        out.update(e.actor!, (v) => v + 1, ifAbsent: () => 0);
+      }
+      claimants.add(e.actor!);
+    }
+    return out;
+  },
+  'cleared_by_claim': (pub, r, living, hard, vw) {
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type == 'CLAIM_CHECK' && e.result == 'NOT_MAFIA') {
+        out.update(e.target!, (v) => v - 1, ifAbsent: () => 0);
+        out.update(e.actor!, (v) => v - 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+  'few_distinct_namers': (pub, r, living, hard, vw) {
+    final namers = {for (final s in living) s: <int>{}};
+    for (final (a, t) in namings(pub)) {
+      namers[t]?.add(a);
+    }
+    return {for (final s in living) s: -namers[s]!.length.toDouble()};
+  },
+  'mutual_silence': (pub, r, living, hard, vw) {
+    final named = <(int, int)>{};
+    for (final (a, t) in namings(pub)) {
+      named.add((a, t));
+    }
+    return {
+      for (final s in living)
+        s: living
+            .where(
+              (q) => q != s && !named.contains((s, q)) && !named.contains((q, s)),
+            )
+            .length
+            .toDouble(),
+    };
+  },
+  'voted_for_victim': (pub, r, living, hard, vw) {
+    final victims = {
+      for (final e in pub)
+        if (e.type == 'DEATH_ANNOUNCE' && e.target != null) e.target!,
+    };
+    final out = {for (final s in living) s: 0.0};
+    for (final e in pub) {
+      if (e.type == 'VOTE' && victims.contains(e.target)) {
+        out.update(e.actor!, (v) => v + 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+  'named_by_victim': (pub, r, living, hard, vw) {
+    final victims = {
+      for (final e in pub)
+        if (e.type == 'DEATH_ANNOUNCE' && e.target != null) e.target!,
+    };
+    final out = {for (final s in living) s: 0.0};
+    for (final (a, t) in namings(pub)) {
+      if (victims.contains(a)) {
+        out.update(t, (v) => v + 1, ifAbsent: () => 0);
+      }
+    }
+    return out;
+  },
+};
+
+/// J4-1 diagnosis: on every hint day of [level], the share of hints that
+/// would name a real Mafia member if this signal alone chose (highest
+/// score; ties split evenly, so a flat signal scores like chance).
+Future<void> diag(String set, int count) async {
+  final seeds = startSet(set, count);
+  final names = signals.keys.toList();
+  final rows = [
+    'level,signal,hints,expected_correct_x1000,accuracy_pct,first_hint_pct',
+  ];
+  for (final level in [PlayableLevel.dumb, PlayableLevel.hard]) {
+    final width = 2 + 2 * names.length;
+    final r = await parallel(seeds, width, (part) {
+      final o = level == PlayableLevel.hard
+          ? j3.codefather(j3.judgeParams(), j3.mafiaParams())
+          : j3.base(true, j3.mafiaParams());
+      final r = List.filled(width, 0);
+      for (final s in part) {
+        playLevel(
+          s,
+          level,
+          task2: o,
+          onHintState: (game, living, weights, first) {
+            final pub = game.publicEvents.toList();
+            final mafia = {
+              for (final p in living)
+                if (game.roles[p] == Role.mafia) p,
+            };
+            r[0]++;
+            if (first) r[1]++;
+            for (var i = 0; i < names.length; i++) {
+              final sc = signals[names[i]]!(
+                pub,
+                game.round,
+                living,
+                level == PlayableLevel.hard,
+                weights,
+              );
+              final best = living.map((p) => sc[p]!).reduce(max);
+              final top = living.where((p) => sc[p]! >= best - 1e-12);
+              final hit =
+                  (1000 * top.where(mafia.contains).length / top.length)
+                      .round();
+              r[2 + 2 * i] += hit;
+              if (first) r[3 + 2 * i] += hit;
+            }
+          },
+        );
+      }
+      return r;
+    });
+    for (var i = 0; i < names.length; i++) {
+      rows.add(
+        [
+          level.name,
+          names[i],
+          r[0],
+          r[2 + 2 * i],
+          (r[2 + 2 * i] / r[0] / 10).toStringAsFixed(2),
+          (r[3 + 2 * i] / r[1] / 10).toStringAsFixed(2),
+        ].join(','),
+      );
+      print(rows.last);
+    }
+  }
+  save('diag_${set}_$count.csv', rows);
+}
+
+/// [village wins, matches, hints, correct, first hints, correct,
+/// announcements, fully right] of [level] with options [o].
+List<int> playStats(List<int> seeds, PlayableLevel level, Task2Options o) {
+  final r = List.filled(8, 0);
+  for (final s in seeds) {
+    final m = playLevel(
+      s,
+      level,
+      task2: o,
+      onAdviceDetail: (first, ok) {
+        r[2]++;
+        if (ok) r[3]++;
+        if (first) {
+          r[4]++;
+          if (ok) r[5]++;
+        }
+      },
+      onAnnouncement: (ok) {
+        r[6]++;
+        if (ok) r[7]++;
+      },
+    );
+    r[1]++;
+    if (m.outcome == Outcome.village) r[0]++;
+  }
+  return r;
+}
+
+const statsHeader =
+    'case,set,matches,village,village_pct,margin95,hint_pct,first_hint_pct,'
+    'announcements,announce_right_pct,seconds';
+
+Future<String> statsRow(
+  String name,
+  String set,
+  List<int> seeds,
+  PlayableLevel level,
+  Task2Options Function() make,
+) async {
+  final w = Stopwatch()..start();
+  final r = await parallel(seeds, 8, (part) => playStats(part, level, make()));
+  return [
+    name,
+    set,
+    r[1],
+    r[0],
+    pct(r[0], r[1]),
+    margin(r[0], r[1]),
+    pct(r[3], r[2]),
+    pct(r[5], r[4]),
+    r[6],
+    pct(r[7], r[6]),
+    w.elapsed.inSeconds,
+  ].join(',');
+}
+
+/// The current Mafia and village (J4 arms race, else J3).
+CunningParams mafiaNow() {
+  final m = j3.readBest('../j4/hill_mafia_best.txt');
+  var p = j3.mafiaParams();
+  if (m.isNotEmpty) {
+    p = p.withMafia([for (final n in CunningParams.names) m[n]!]);
+  }
+  return p;
+}
+
+/// Codefather J4: the J3 Codefather with reverse planning [r].
+Task2Options codefatherJ4(ReverseParams r, {double speech = 0}) => j3
+    .codefather(j3.judgeParams(), mafiaNow())
+    .copyWith(reverse: r, reverseSpeech: speech, assumedFakeClears: 0);
+
+/// J4-2 pieces on [set]: Codefather J3, the quick fix, reverse planning.
+Future<void> pieces(String set, int count, List<String> only) async {
+  final seeds = startSet(set, count);
+  final cp = mafiaNow();
+  final knowing = ReverseParams.knowing(cp);
+  final cases = <String, Task2Options Function()>{
+    'codefather_J3': () => j3.codefather(j3.judgeParams(), cp),
+    'J3_fix_clears': () => j3
+        .codefather(j3.judgeParams(), cp)
+        .copyWith(assumedFakeClears: 0),
+    'J4_guess_all': () => codefatherJ4(const ReverseParams()),
+    'J4_know_all': () => codefatherJ4(knowing),
+    'J4_know_night': () => codefatherJ4(knowing.copyWith(day: 0)),
+    'J4_know_day': () => codefatherJ4(knowing.copyWith(night: 0)),
+    'J4_know_detective_only': () =>
+        codefatherJ4(knowing.copyWith(night: 0, day: 0)),
+    'J4_know_all_plus_speech': () => codefatherJ4(knowing, speech: 1),
+  };
+  final rows = [statsHeader];
+  for (final c in cases.entries) {
+    if (only.isNotEmpty && !only.contains(c.key)) continue;
+    rows.add(await statsRow(c.key, set, seeds, PlayableLevel.hard, c.value));
+    print(rows.last);
+  }
+  save('pieces_${set}_$count.csv', rows);
+}
+
+/// Log-likelihood (x1000, rounded) of the Mafia's public moves (night
+/// kills, day moves) of [seeds] under the guesses [v] (threat, nightTemp,
+/// dayTemp, claimCost, busRate, focusRate), with the real team known after
+/// each match. Half of the matches in the Blind level, half in the Hard
+/// level (the Detective publishes clears there).
+List<int> styleLogLik(List<int> seeds, List<double> v) {
+  final cp = mafiaNow();
+  final guess = ReverseParams(
+    threat: v[0],
+    nightTemp: v[1],
+    dayTemp: v[2],
+    claimCost: v[3],
+    busRate: v[4],
+    focusRate: v[5],
+    stray: 0,
+  );
+  var night = 0.0, day = 0.0;
+  for (var i = 0; i < seeds.length; i++) {
+    final hard = i.isOdd;
+    final level = hard ? PlayableLevel.hard : PlayableLevel.dumb;
+    final o = hard
+        ? j3.codefather(j3.judgeParams(), cp)
+        : j3.base(true, cp);
+    final m = playLevel(seeds[i], level, task2: o);
+    final team = [
+      for (final s in m.roles.keys)
+        if (m.roles[s] == Role.mafia) s,
+    ];
+    final planner = ReversePlanner(
+      guess,
+      cp,
+      clearsThroughDay: hard ? 3 : null,
+    );
+    for (final (kind, _, _, pr) in planner.explain(
+      m.publicEvents.toList(),
+      team,
+    )) {
+      if (kind == 'night') night += log(pr + 1e-4);
+      if (kind == 'mafia') day += log(pr + 1e-4);
+    }
+  }
+  return [(night * 1000).round(), (day * 1000).round()];
+}
+
+/// J4-2: the judge learns the Mafia's style (its guesses of their
+/// settings) by maximum likelihood on training matches, where the roles
+/// are seen after each match. Coordinate search, coarse then fine steps.
+Future<void> fit(String set, int count) async {
+  final seeds = startSet(set, count);
+  const names = [
+    'threat',
+    'nightTemp',
+    'dayTemp',
+    'claimCost',
+    'busRate',
+    'focusRate',
+  ];
+  var v = <double>[...const ReverseParams().values.take(6)];
+  Future<List<int>> ll(List<double> x) =>
+      parallel(seeds, 2, (part) => styleLogLik(part, x));
+  var cur = await ll(v);
+  // Night guesses (0, 1) only move the night part, day guesses the day part.
+  double score(List<int> r, int i) => (i < 2 ? r[0] : r[1]) / 1000;
+  final rows = ['step,param,value,night_ll,day_ll'];
+  rows.add('0,start,,${cur[0] / 1000},${cur[1] / 1000}');
+  print(rows.last);
+  var step = 0;
+  for (final fine in [false, true]) {
+    var improved = true;
+    while (improved) {
+      improved = false;
+      for (var i = 0; i < 6; i++) {
+        final moves = i >= 4
+            ? [for (final d in fine ? [.02, -.02] : [.1, -.1]) v[i] + d]
+            : [for (final f in fine ? [1.25, .8] : [2.0, .5]) v[i] * f];
+        for (final x in moves) {
+          if (x < 0 || (i >= 4 && x > 1)) continue;
+          final cand = [...v]..[i] = double.parse(x.toStringAsFixed(4));
+          final r = await ll(cand);
+          if (score(r, i) > score(cur, i) + .5) {
+            v = cand;
+            cur = r;
+            improved = true;
+            rows.add(
+              '${++step},${names[i]},${v[i]},${cur[0] / 1000},${cur[1] / 1000}',
+            );
+            print(rows.last);
+          }
+        }
+      }
+    }
+  }
+  save('fit_style_${set}_$count.csv', rows);
+  writeLines('fit_style_best.txt', [
+    for (var i = 0; i < 6; i++) '${names[i]}=${v[i]}',
+  ]);
+  print('real Mafia: ${mafiaNow().values}');
+}
+
+/// Steepest Hill Climbing (as in J3): [score] is maximised, a move must
+/// gain [minGain]. Writes the path and the best vector to results/j4.
+Future<List<double>> climb(
+  String name,
+  List<String> names,
+  List<double> start,
+  List<double> Function(int i, double v) moves,
+  Future<double> Function(List<double>) score,
+  double minGain,
+  String set,
+  int count, {
+  int maxSteps = 12,
+}) async {
+  var v = [...start];
+  var best = await score(v);
+  final rows = [
+    'step,move,score,${names.join(',')}',
+    '0,start,$best,${v.join(',')}',
+  ];
+  print(rows.last);
+  for (var step = 1; step <= maxSteps; step++) {
+    String? bestMove;
+    List<double>? bestV;
+    var bestScore = best;
+    for (var i = 0; i < v.length; i++) {
+      for (final x in moves(i, v[i])) {
+        final cand = [...v]..[i] = x;
+        final s = await score(cand);
+        print('  try ${names[i]}=$x: $s');
+        if (s > bestScore) {
+          bestScore = s;
+          bestMove = '${names[i]}=$x';
+          bestV = cand;
+        }
+      }
+    }
+    if (bestV == null || bestScore - best < minGain) {
+      rows.add('$step,no neighbour gains $minGain: stop,$best,${v.join(',')}');
+      print(rows.last);
+      break;
+    }
+    v = bestV;
+    best = bestScore;
+    rows.add('$step,$bestMove,$best,${v.join(',')}');
+    print(rows.last);
+  }
+  save('hill_${name}_${set}_$count.csv', rows);
+  save('hill_${name}_best.txt', [
+    for (var i = 0; i < v.length; i++) '${names[i]}=${v[i]}',
+  ]);
+  return v;
+}
+
+List<double> mult(double v, {double lo = 0, double hi = double.infinity}) => [
+  for (final f in [2.0, .5])
+    if (v * f >= lo && v * f <= hi) double.parse((v * f).toStringAsPrecision(4)),
+];
+
+List<double> step(double v, double d, {double lo = 0, double hi = 1}) => [
+  for (final x in [v + d, v - d])
+    if (x >= lo - 1e-9 && x <= hi + 1e-9)
+      double.parse(x.clamp(lo, hi).toStringAsFixed(3)),
+];
+
+/// Village win share (%) of [level] with options [make] on [seeds].
+Future<double> winPct(
+  List<int> seeds,
+  PlayableLevel level,
+  Task2Options Function() make,
+) async {
+  final r = await parallel(seeds, 8, (part) => playStats(part, level, make()));
+  return 100 * r[0] / r[1];
+}
+
+const scoutNames = [...Easy2Judge.names, 'mutualSilence', 'namers'];
+
+/// Scout or Informant with weights [w] in its own level (J3 bots, smart
+/// Mafia unless [smartMafia] is false).
+Task2Options weak(JudgeAlgo a, List<double> w, {bool smartMafia = true}) =>
+    j3.alt(smartMafia, a, w, mafiaNow());
+
+List<double> bestOr(String name, List<String> names, List<double> fallback) {
+  final b = j3.readBest('../j4/$name');
+  return b.isEmpty ? fallback : [for (final n in names) b[n]!];
+}
+
+List<double> scoutJ4() =>
+    bestOr('hill_scoutJ4_best.txt', scoutNames, [...scoutWeights, 0, 0]);
+
+List<double> informantJ4() => bestOr(
+  'hill_informantJ4_best.txt',
+  Medium2Judge.names,
+  [...informantJ2Weights, 0, 0, 0, 0],
+);
+
+/// Tunes Scout or Informant toward [target] (% village wins), J3-style.
+Future<void> hillWeak(String who, String set, int count, double target) async {
+  final seeds = startSet(set, count);
+  final scout = who == 'scout';
+  final level = scout ? PlayableLevel.easy : PlayableLevel.medium;
+  final algo = scout ? JudgeAlgo.easy2 : JudgeAlgo.medium2;
+  await climb(
+    '${who}J4',
+    scout ? scoutNames : Medium2Judge.names,
+    scout ? scoutJ4() : informantJ4(),
+    (i, v) => [
+      for (final d in const [.5, 1.0, 4.0]) ...[v + d, v - d],
+    ],
+    (x) async =>
+        -(await winPct(seeds, level, () => weak(algo, x)) - target).abs(),
+    .3,
+    set,
+    count,
+  );
+}
+
+const styleNames = [
+  'threat',
+  'nightTemp',
+  'dayTemp',
+  'claimCost',
+  'busRate',
+  'focusRate',
+];
+const cfNames = ['stray', 'scale', 'noise', 'speech'];
+
+/// The judge's guesses of the Mafia's style (J4-2 fit), else the
+/// playbook's defaults.
+List<double> styleNow() => bestOr(
+  'fit_style_best.txt',
+  styleNames,
+  const ReverseParams().values.take(6).toList(),
+);
+
+/// Codefather J4's own settings [stray, scale, noise, speech weight].
+List<double> cfNow() =>
+    bestOr('hill_codefatherJ4_best.txt', cfNames, const [.05, 1, .0015, 0]);
+
+ReverseParams cfParams(List<double> style, List<double> t) =>
+    ReverseParams.fromValues([...style, t[0], t[1], t[2], 1, 1]);
+
+/// Codefather J4 as tuned so far.
+Task2Options codefatherJ4Now({bool smartMafia = true}) {
+  final t = cfNow();
+  return j3
+      .codefather(j3.judgeParams(), mafiaNow(), smartMafia: smartMafia)
+      .copyWith(
+        reverse: cfParams(styleNow(), t),
+        reverseSpeech: t[3],
+        assumedFakeClears: 0,
+      );
+}
+
+Future<void> hillCodefather(String set, int count) async {
+  final seeds = startSet(set, count);
+  final style = styleNow();
+  await climb(
+    'codefatherJ4',
+    cfNames,
+    cfNow(),
+    (i, v) => switch (i) {
+      0 => mult(v, lo: .0005, hi: .5),
+      3 => step(v, .5, lo: 0, hi: 2),
+      _ => mult(v),
+    },
+    (x) => winPct(
+      seeds,
+      PlayableLevel.hard,
+      () => j3
+          .codefather(j3.judgeParams(), mafiaNow())
+          .copyWith(
+            reverse: cfParams(style, x),
+            reverseSpeech: x[3],
+            assumedFakeClears: 0,
+          ),
+    ),
+    .3,
+    set,
+    count,
+  );
+}
+
+Future<void> main(List<String> args) async {
+  if (args.length < 3) {
+    stderr.writeln('usage: ceiling|diag <set> <count>');
+    exit(64);
+  }
+  final set = args[1], count = int.parse(args[2]);
+  switch (args[0]) {
+    case 'ceiling':
+      return ceiling(set, count);
+    case 'diag':
+      return diag(set, count);
+    case 'hill-scout' || 'hill-informant':
+      return hillWeak(
+        args[0].substring(5),
+        set,
+        count,
+        double.parse(args[3]),
+      );
+    case 'hill-codefather':
+      return hillCodefather(set, count);
+    case 'fit':
+      return fit(set, count);
+    case 'pieces':
+      return pieces(set, count, args.skip(3).toList());
+  }
+}

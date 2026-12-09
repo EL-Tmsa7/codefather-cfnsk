@@ -1,5 +1,6 @@
 import 'cunning.dart' show CunningParams;
 import 'easy.dart';
+import 'reverse_plan.dart' show ReverseParams;
 
 /// Task 2 experiment settings. Every default reproduces Task 1 exactly.
 
@@ -226,6 +227,18 @@ class Task2Options {
   /// Null keeps J2.
   final CunningParams? cunning;
 
+  /// J4: Codefather reads the Mafia's planning in reverse (Hard level).
+  /// Null keeps the J1 speech model.
+  final ReverseParams? reverse;
+
+  /// J4: weight of the J1 speech model's log-likelihood added to reverse
+  /// planning (0 = reverse planning alone).
+  final double reverseSpeech;
+
+  /// J4 quick fix: the share of Mafia fake clears the Hard judge assumes.
+  /// Null keeps the level's value (0.5); the cunning Mafia never fake one.
+  final double? assumedFakeClears;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -242,6 +255,9 @@ class Task2Options {
     this.openingAnnouncement = false,
     this.smartVotes = false,
     this.cunning,
+    this.reverse,
+    this.reverseSpeech = 0,
+    this.assumedFakeClears,
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -265,6 +281,9 @@ class Task2Options {
     bool? openingAnnouncement,
     bool? smartVotes,
     CunningParams? cunning,
+    ReverseParams? reverse,
+    double? reverseSpeech,
+    double? assumedFakeClears,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -281,5 +300,8 @@ class Task2Options {
     openingAnnouncement: openingAnnouncement ?? this.openingAnnouncement,
     smartVotes: smartVotes ?? this.smartVotes,
     cunning: cunning ?? this.cunning,
+    reverse: reverse ?? this.reverse,
+    reverseSpeech: reverseSpeech ?? this.reverseSpeech,
+    assumedFakeClears: assumedFakeClears ?? this.assumedFakeClears,
   );
 }

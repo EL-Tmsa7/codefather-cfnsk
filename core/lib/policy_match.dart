@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'judge.dart';
 import 'match.dart';
+import 'reverse_plan.dart';
 import 'easy.dart';
 import 'medium.dart';
 import 'hard.dart';
@@ -130,6 +131,58 @@ Match runPolicyMatch(
   final cunning = task2.cunning == null || !task2.smartVotes
       ? null
       : (Cunning(task2.cunning!, seed)..deal(game));
+  // J4: Codefather reads the Mafia's planning in reverse (Hard level);
+  // null keeps the J1 speech model exactly.
+  final planner = task2.reverse == null
+      ? null
+      : ReversePlanner(
+          task2.reverse!,
+          task2.cunning ?? const CunningParams(),
+          clearsThroughDay: publishOpeningClears ? firstHintDay : null,
+          revealRoles: game.revealRoles,
+        );
+  List<double> openingSpeech(
+    List<List<int>> feasible,
+    List<Event> events, {
+    bool perTeam = false,
+  }) => (perTeam ? hardOpeningTeamWeights : hardOpeningScores)(
+    15,
+    feasible,
+    events,
+    ordinaryWeights,
+    voteScale:
+        (hardOpeningVoteScale ?? 1) *
+        params.openingVoteScale *
+        (useVotes ? 1 : 0),
+    noise: hardOpeningNoise * (params.openingNoise / .002),
+    publishClearsThroughDay: publishOpeningClears ? firstHintDay : null,
+    fakeClearShare:
+        task2.assumedFakeClears ??
+        assumedFakeOpeningClearShare ??
+        fakeOpeningClearShare,
+    useSpeech: useClaims,
+    pairs: task2.smartVotes ? teamPairs(events) : const [],
+    pairFactor: params.teammatePair,
+    mafiaClaimRate: params.mafiaClaimRate,
+    coVotes: task2.cunning != null ? teamCoVotes(events) : const [],
+    coVoteFactor: params.coVoteFactor,
+  );
+  ReversePlanner? informantPlanner; // J4 Informant's night and pick counts
+  List<double>? openingCache;
+  var openingCacheKey = -1;
+  List<double> openingRaw(List<List<int>> feasible, List<Event> events) {
+    if (planner == null) return openingSpeech(feasible, events);
+    if (openingCacheKey == events.length) return openingCache!;
+    final extra = task2.reverseSpeech == 0
+        ? null
+        : [
+            for (final w in openingSpeech(feasible, events, perTeam: true))
+              task2.reverseSpeech * log(max(w, 1e-300)),
+          ];
+    openingCacheKey = events.length;
+    return openingCache = planner.scores(events, feasible, extraLog: extra);
+  }
+
   final smart = Random(seed ^ 0x5a4a32);
   final intention = <int, int>{};
   Map<int, double> villageNotes(List<int> living) {
@@ -411,6 +464,16 @@ Match runPolicyMatch(
               feasible,
               ordinaryWeights,
               pairs: task2.smartVotes ? teamPairs(events) : const [],
+              planner: task2.judgeWeights.length > 9
+                  ? informantPlanner ??= ReversePlanner(
+                      task2.reverse ?? const ReverseParams(),
+                      task2.cunning ?? const CunningParams(),
+                      clearsThroughDay: publishOpeningClears
+                          ? firstHintDay
+                          : null,
+                      revealRoles: game.revealRoles,
+                    )
+                  : null,
             ),
         };
       }
@@ -444,26 +507,7 @@ Match runPolicyMatch(
         // J1 option: announce from the speech model's probabilities.
         var announceProbabilities = probabilities;
         if (task2.openingAnnouncement) {
-          final raw = hardOpeningScores(
-            15,
-            feasible,
-            events,
-            ordinaryWeights,
-            voteScale:
-                (hardOpeningVoteScale ?? 1) *
-                params.openingVoteScale *
-                (useVotes ? 1 : 0),
-            noise: hardOpeningNoise * (params.openingNoise / .002),
-            publishClearsThroughDay: publishOpeningClears ? firstHintDay : null,
-            fakeClearShare:
-                assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
-            useSpeech: useClaims,
-            pairs: task2.smartVotes ? teamPairs(events) : const [],
-            pairFactor: params.teammatePair,
-            mafiaClaimRate: params.mafiaClaimRate,
-            coVotes: task2.cunning != null ? teamCoVotes(events) : const [],
-            coVoteFactor: params.coVoteFactor,
-          );
+          final raw = openingRaw(feasible, events);
           final total = raw.fold(0.0, (a, b) => a + b) / 3;
           announceProbabilities = [for (final x in raw) x / total];
         }
@@ -594,30 +638,7 @@ Match runPolicyMatch(
           final candidate =
               named?.where(living.contains).firstOrNull ??
               hardTarget(
-                hardOpeningScores(
-                  15,
-                  feasible,
-                  events,
-                  ordinaryWeights,
-                  voteScale:
-                      (hardOpeningVoteScale ?? 1) *
-                      params.openingVoteScale *
-                      (useVotes ? 1 : 0),
-                  noise: hardOpeningNoise * (params.openingNoise / .002),
-                  publishClearsThroughDay: publishOpeningClears
-                      ? firstHintDay
-                      : null,
-                  fakeClearShare:
-                      assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
-                  useSpeech: useClaims,
-                  pairs: task2.smartVotes ? teamPairs(events) : const [],
-                  pairFactor: params.teammatePair,
-                  mafiaClaimRate: params.mafiaClaimRate,
-                  coVotes: task2.cunning != null
-                      ? teamCoVotes(events)
-                      : const [],
-                  coVoteFactor: params.coVoteFactor,
-                ),
+                openingRaw(feasible, events),
               );
           onHardOpeningComparison?.call(
             game.roles[shared] == Role.mafia,

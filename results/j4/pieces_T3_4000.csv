@@ -1,0 +1,9 @@
+case,set,matches,village,village_pct,margin95,hint_pct,first_hint_pct,announcements,announce_right_pct,seconds
+codefather_J3,T3,4000,1428,35.70,1.48,53.27,48.25,1686,29.77,20
+J3_fix_clears,T3,4000,1428,35.70,1.48,53.21,48.17,1688,29.86,19
+J4_guess_all,T3,4000,2084,52.10,1.55,60.20,57.70,2535,38.82,112
+J4_know_all,T3,4000,2499,62.48,1.50,73.01,68.70,1631,85.96,119
+J4_know_night,T3,4000,544,13.60,1.06,40.06,46.08,0,,46
+J4_know_day,T3,4000,2397,59.92,1.52,73.01,68.70,1461,88.50,87
+J4_know_detective_only,T3,4000,603,15.07,1.11,42.28,47.25,0,,26
+J4_know_all_plus_speech,T3,4000,2193,54.83,1.54,63.59,60.40,2473,45.21,142

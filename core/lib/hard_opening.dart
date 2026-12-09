@@ -19,6 +19,49 @@ List<double> hardOpeningScores(
   Iterable<(int, int)> coVotes = const [],
   double coVoteFactor = 1,
 }) {
+  final weights = hardOpeningTeamWeights(
+    seats,
+    teams,
+    history,
+    voteWeights,
+    voteScale: voteScale,
+    noise: noise,
+    publishClearsThroughDay: publishClearsThroughDay,
+    fakeClearShare: fakeClearShare,
+    useSpeech: useSpeech,
+    pairs: pairs,
+    pairFactor: pairFactor,
+    mafiaClaimRate: mafiaClaimRate,
+    coVotes: coVotes,
+    coVoteFactor: coVoteFactor,
+  );
+  final scores = List.filled(seats + 1, 0.0);
+  for (var i = 0; i < teams.length; i++) {
+    for (final id in teams[i]) {
+      scores[id] += weights[i];
+    }
+  }
+  return scores;
+}
+
+/// The likelihood weight of every team in [teams] (J4 splits it out of
+/// [hardOpeningScores] so Codefather J4 can add it to reverse planning).
+List<double> hardOpeningTeamWeights(
+  int seats,
+  List<List<int>> teams,
+  Iterable<Event> history,
+  List<double> voteWeights, {
+  double voteScale = 1,
+  double noise = .002,
+  int? publishClearsThroughDay,
+  double fakeClearShare = 0,
+  bool useSpeech = true,
+  Iterable<(int, int)> pairs = const [],
+  double pairFactor = 1,
+  double mafiaClaimRate = .2,
+  Iterable<(int, int)> coVotes = const [],
+  double coVoteFactor = 1,
+}) {
   final coVoteList = coVoteFactor == 1 ? const <(int, int)>[] : [...coVotes];
   // Literals at the Task 1 value so earlier results reproduce bit for bit.
   final claimRate = mafiaClaimRate == .2 ? .2 : mafiaClaimRate;
@@ -42,7 +85,7 @@ List<double> hardOpeningScores(
       }
     }
   }
-  final scores = List.filled(seats + 1, 0.0);
+  final out = <double>[];
   for (final team in teams) {
     var mafiaLikelihood = exp(
       voteScale * team.fold(0.0, (sum, id) => sum + voteWeights[id]),
@@ -102,11 +145,9 @@ List<double> hardOpeningScores(
           for (var id = 1; id <= seats; id++)
             if (!team.contains(id)) detectiveLikelihood[id],
         ].reduce((a, b) => a + b);
-    for (final id in team) {
-      scores[id] += weight;
-    }
+    out.add(weight);
   }
-  return scores;
+  return out;
 }
 
 /// J2: public accusations and ordinary votes as (actor, target) pairs, for
