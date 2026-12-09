@@ -11,6 +11,7 @@ import 'dart:math';
 
 import 'easy.dart';
 import 'hard.dart';
+import 'hard_opening.dart';
 import 'judge.dart';
 import 'medium.dart';
 import 'task2.dart';
@@ -45,7 +46,9 @@ enum JudgeId {
 /// Tuned weights from `results/task2/hill_*_best.txt` (T2-RUN-02).
 const scoutWeights = [4.0, 0.0, 8.0, 8.0, 0.0, 0.0, -4.0, 1.0];
 const informantWeights = [5.0, -2.0, -6.0, 2.5, -7.5, 2.0, 0.0];
-const codefatherParams = HardParams(
+
+/// Codefather as measured in T2-RUN-02 (kept for the record).
+const codefatherT2Params = HardParams(
   claimMafiaOnMafia: .02,
   claimMafiaOnInnocent: 18,
   detectorTrue: 40,
@@ -56,6 +59,22 @@ const codefatherParams = HardParams(
   openingVoteScale: .0371628,
   openingNoise: .003,
   threshold: .74, // Ahmed chose 74% (F1, 9 December).
+);
+
+/// Codefather after Goal J1: the speech model on every hint and for the
+/// announcement; openingVoteScale and openingNoise tuned on set V
+/// (results/j1/hill_codefatherJ1_best.txt).
+const codefatherParams = HardParams(
+  claimMafiaOnMafia: .02,
+  claimMafiaOnInnocent: 18,
+  detectorTrue: 40,
+  detectorFalse: .02,
+  followRatio: 1,
+  dissentRatio: 1,
+  ordinaryInformed: .5,
+  openingVoteScale: .0743256,
+  openingNoise: .0015,
+  threshold: .74,
 );
 
 /// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
@@ -84,9 +103,22 @@ class JudgeAdvisor {
   final MediumJudge _teams;
   bool announced = false;
 
-  JudgeAdvisor(this.id, {this.seats = 15, this.mafiaCount = 3, int seed = 0})
-    : random = Random(seed),
-      _teams = MediumJudge(seats, mafiaCount);
+  /// Speech model settings of Codefather: the last day on which the
+  /// Detective publishes clears and the assumed share of fake clears by the
+  /// Mafia. The defaults are the simulator's Hard level (D-117); the match
+  /// logic must give the bots the same speech for the model to fit.
+  final int? clearsThroughDay;
+  final double fakeClearShare;
+
+  JudgeAdvisor(
+    this.id, {
+    this.seats = 15,
+    this.mafiaCount = 3,
+    int seed = 0,
+    this.clearsThroughDay = 3,
+    this.fakeClearShare = .5,
+  }) : random = Random(seed),
+       _teams = MediumJudge(seats, mafiaCount);
 
   /// The announcement threshold per remaining Mafia member, or null if this
   /// judge never announces (only the Bayesian Hard judges do).
@@ -138,16 +170,39 @@ class JudgeAdvisor {
           informantWeights,
           Easy2Judge(Easy2Judge.defaults),
         ).recommend(public, order, feasible, weights);
-      case JudgeId.boss || JudgeId.codefather:
+      case JudgeId.boss:
         final feasible = _teams.feasible(public);
-        final p = hardPosterior(
+        final p = hardPosterior(seats, feasible, public, params: bossParams);
+        suspicion = {for (final s in order) s: p[s]};
+        target = _best(order, suspicion);
+      case JudgeId.codefather:
+        // J1: the speech model on every hint (results/j1).
+        final feasible = _teams.feasible(public);
+        final raw = hardOpeningScores(
           seats,
           feasible,
           public,
-          params: id == JudgeId.boss ? bossParams : codefatherParams,
-          ordinaryVoteWeights: id == JudgeId.codefather ? weights : null,
+          weights,
+          voteScale: codefatherParams.openingVoteScale,
+          noise: codefatherParams.openingNoise,
+          publishClearsThroughDay: clearsThroughDay,
+          fakeClearShare: fakeClearShare,
         );
-        suspicion = {for (final s in order) s: p[s]};
+        final total = raw.fold(0.0, (a, b) => a + b) / mafiaCount;
+        if (total > 0 && total.isFinite) {
+          suspicion = {for (final s in order) s: min(1, raw[s] / total)};
+        } else {
+          // The speech model needs one speech event per living player per
+          // day (as the simulator logs). Without it, use the posterior.
+          final p = hardPosterior(
+            seats,
+            feasible,
+            public,
+            params: codefatherParams,
+            ordinaryVoteWeights: weights,
+          );
+          suspicion = {for (final s in order) s: p[s]};
+        }
         target = _best(order, suspicion);
     }
     return JudgeAdvice(target, suspicion, _announce(public, order, suspicion));

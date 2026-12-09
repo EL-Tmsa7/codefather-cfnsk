@@ -53,6 +53,13 @@ Match runPolicyMatch(
   void Function(bool first, bool correct)? onAdviceDetail,
   void Function(int round, List<int> accused, List<bool> mafia)? onGotcha,
   void Function(int accused, int jailed, int jailedMafia)? onPrison,
+  void Function(
+    Match game,
+    List<int> living,
+    List<double> ordinaryWeights,
+    bool firstHint,
+  )?
+  onHintState,
 }) {
   if (comparisonBaseline != null &&
       comparisonBaseline != Policy.random &&
@@ -104,7 +111,8 @@ Match runPolicyMatch(
       onSilentHardComparison != null ||
       usePublicOrdinaryVotes ||
       hardOpeningVoteScale != null ||
-      onHardOpeningComparison != null;
+      onHardOpeningComparison != null ||
+      onHintState != null;
   final announcedVoteTargets = <int, int>{};
   Map<int, num>? previousScores;
   final judge = Judge(15, 3, policy == Policy.hard ? Policy.random : policy);
@@ -226,6 +234,9 @@ Match runPolicyMatch(
     final log = game.narrator;
     for (final event in log.skip(observed)) judge.observe(event);
     observed = log.length;
+    if (hintDay) {
+      onHintState?.call(game, living, [...ordinaryWeights], firstHint);
+    }
     final shuffled = [...living];
     if (hintDay) shuffled.shuffle(advice);
     int? shared;
@@ -256,14 +267,15 @@ Match runPolicyMatch(
             );
             return shuffled.reduce((a, b) => p[b] > p[a] ? b : a);
           }(),
-          JudgeAlgo.csp => firstHint
-              ? altJudge.openingAdvice(events, shuffled, feasible)
-              : altJudge.recommend(
-                  events,
-                  shuffled,
-                  feasible,
-                  hintVoteBonus: 0,
-                ),
+          JudgeAlgo.csp =>
+            firstHint
+                ? altJudge.openingAdvice(events, shuffled, feasible)
+                : altJudge.recommend(
+                    events,
+                    shuffled,
+                    feasible,
+                    hintVoteBonus: 0,
+                  ),
           JudgeAlgo.easyRules => task2.easy.recommend(events, shuffled),
           JudgeAlgo.easy2 => Easy2Judge(
             task2.judgeWeights.isEmpty
@@ -305,6 +317,27 @@ Match runPolicyMatch(
           useClaims: useClaims,
           useVotes: useVotes,
         );
+        // J1 option: announce from the speech model's probabilities.
+        var announceProbabilities = probabilities;
+        if (task2.openingAnnouncement) {
+          final raw = hardOpeningScores(
+            15,
+            feasible,
+            events,
+            ordinaryWeights,
+            voteScale:
+                (hardOpeningVoteScale ?? 1) *
+                params.openingVoteScale *
+                (useVotes ? 1 : 0),
+            noise: hardOpeningNoise * (params.openingNoise / .002),
+            publishClearsThroughDay: publishOpeningClears ? firstHintDay : null,
+            fakeClearShare:
+                assumedFakeOpeningClearShare ?? fakeOpeningClearShare,
+            useSpeech: useClaims,
+          );
+          final total = raw.fold(0.0, (a, b) => a + b) / 3;
+          announceProbabilities = [for (final x in raw) x / total];
+        }
         if (hintDay && (useOrdinaryVotes || onSilentHardComparison != null)) {
           final adjusted = hardPosterior(
             15,
@@ -349,7 +382,8 @@ Match runPolicyMatch(
                   .length;
           final suspects = [
             for (final id in living)
-              if (probabilities[id] >= rules.gotchaThreshold - 1e-12) id,
+              if (announceProbabilities[id] >= rules.gotchaThreshold - 1e-12)
+                id,
           ];
           if (remaining > 0 && suspects.length == remaining) {
             named = suspects;
@@ -408,7 +442,7 @@ Match runPolicyMatch(
             named == null) {
           final suspects = [
             for (var id = 1; id <= 15; id++)
-              if (probabilities[id] >= params.threshold) id,
+              if (announceProbabilities[id] >= params.threshold) id,
           ];
           if (suspects.length == 3) {
             named = suspects;
@@ -426,7 +460,7 @@ Match runPolicyMatch(
           shared = named?.where(living.contains).firstOrNull ?? shared;
         }
         if (hintDay &&
-            firstHint &&
+            (firstHint || task2.openingEveryHint) &&
             (hardOpeningVoteScale != null || onHardOpeningComparison != null)) {
           final candidate =
               named?.where(living.contains).firstOrNull ??

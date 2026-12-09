@@ -20,6 +20,7 @@ Match playLevel(
   void Function(bool)? onAnnouncement,
   void Function(int round, List<int> accused, List<bool> mafia)? onGotcha,
   void Function(int accused, int jailed, int jailedMafia)? onPrison,
+  void Function(Match, List<int>, List<double>, bool)? onHintState,
 }) {
   final medium = level == PlayableLevel.medium;
   final hard = level == PlayableLevel.hard;
@@ -54,33 +55,48 @@ Match playLevel(
     onAnnouncement: onAnnouncement,
     onGotcha: onGotcha,
     onPrison: onPrison,
+    onHintState: onHintState,
   );
 }
 
 /// Plays one simulated match with one of the seven named judges, inside its
 /// level's bots (D-117), exactly as in the T2-RUN-02 experiments.
 /// [smartMafia] uses the reviewer's smart Mafia (S100); otherwise Task 1.
-Match playJudge(int seed, JudgeId judge, {bool smartMafia = false}) {
+Match playJudge(
+  int seed,
+  JudgeId judge, {
+  bool smartMafia = false,
+  void Function(Match, List<int>, List<double>, bool)? onHintState,
+  void Function(bool first, bool correct)? onAdviceDetail,
+}) {
   final base = smartMafia ? Task2Options.reviewerSmart : const Task2Options();
+  Match play(PlayableLevel level, Task2Options o) => playLevel(
+    seed,
+    level,
+    task2: o,
+    onHintState: onHintState,
+    onAdviceDetail: onAdviceDetail,
+  );
   return switch (judge) {
-    JudgeId.blind => playLevel(seed, PlayableLevel.dumb, task2: base),
-    JudgeId.rookie => playLevel(seed, PlayableLevel.easy, task2: base),
-    JudgeId.mentor => playLevel(seed, PlayableLevel.medium, task2: base),
-    JudgeId.boss => playLevel(seed, PlayableLevel.hard, task2: base),
-    JudgeId.scout => playLevel(
-      seed,
+    JudgeId.blind => play(PlayableLevel.dumb, base),
+    JudgeId.rookie => play(PlayableLevel.easy, base),
+    JudgeId.mentor => play(PlayableLevel.medium, base),
+    JudgeId.boss => play(PlayableLevel.hard, base),
+    JudgeId.scout => play(
       PlayableLevel.easy,
-      task2: _with(base, JudgeAlgo.easy2, scoutWeights),
+      _with(base, JudgeAlgo.easy2, scoutWeights),
     ),
-    JudgeId.informant => playLevel(
-      seed,
+    JudgeId.informant => play(
       PlayableLevel.medium,
-      task2: _with(base, JudgeAlgo.medium2, informantWeights),
+      _with(base, JudgeAlgo.medium2, informantWeights),
     ),
-    JudgeId.codefather => playLevel(
-      seed,
+    JudgeId.codefather => play(
       PlayableLevel.hard,
-      task2: base.copyWith(judge: codefatherParams),
+      base.copyWith(
+        judge: codefatherParams,
+        openingEveryHint: true,
+        openingAnnouncement: true,
+      ),
     ),
   };
 }

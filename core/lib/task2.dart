@@ -154,6 +154,13 @@ class Task2Options {
   /// Weights of the new Easy or new Medium judge; empty = their defaults.
   final List<double> judgeWeights;
 
+  /// J1: the Hard judge uses its speech model on every hint, not only the
+  /// first one. False keeps the T2-RUN-02 behaviour.
+  final bool openingEveryHint;
+
+  /// J1: the Hard judge announces from the speech model's probabilities.
+  final bool openingAnnouncement;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -166,6 +173,8 @@ class Task2Options {
     this.judgeAlgo,
     this.easy = const EasyRules(0, 2, 8),
     this.judgeWeights = const [],
+    this.openingEveryHint = false,
+    this.openingAnnouncement = false,
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -185,6 +194,8 @@ class Task2Options {
     NewRules? newRules,
     bool clearNewRules = false,
     JudgeAlgo? judgeAlgo,
+    bool? openingEveryHint,
+    bool? openingAnnouncement,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -195,5 +206,9 @@ class Task2Options {
     judge: judge ?? this.judge,
     newRules: clearNewRules ? null : newRules ?? this.newRules,
     judgeAlgo: judgeAlgo ?? this.judgeAlgo,
+    easy: easy,
+    judgeWeights: judgeWeights,
+    openingEveryHint: openingEveryHint ?? this.openingEveryHint,
+    openingAnnouncement: openingAnnouncement ?? this.openingAnnouncement,
   );
 }

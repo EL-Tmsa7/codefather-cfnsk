@@ -155,4 +155,24 @@ void main() {
       );
     }
   });
+  test('J1 Codefather: speech-model suspicion on simulated hints', () {
+    var checked = 0;
+    for (final seed in [11, 12, 13]) {
+      playJudge(
+        seed,
+        JudgeId.codefather,
+        smartMafia: true,
+        onHintState: (game, living, weights, first) {
+          final a = JudgeAdvisor(
+            JudgeId.codefather,
+          ).advise(game.narrator, living, ordinaryWeights: weights);
+          final values = a.suspicion.values;
+          expect(values.every((v) => v.isFinite && v >= 0 && v <= 1), isTrue);
+          expect(living, contains(a.target));
+          checked++;
+        },
+      );
+    }
+    expect(checked, greaterThan(0));
+  });
 }
