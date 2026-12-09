@@ -13,7 +13,9 @@ import 'easy.dart';
 import 'hard.dart';
 import 'hard_opening.dart';
 import 'judge.dart';
+import 'cunning.dart' show CunningParams;
 import 'medium.dart';
+import 'reverse_plan.dart';
 import 'task2.dart';
 import 'task2_judges.dart';
 
@@ -125,6 +127,26 @@ const codefatherJ3Params = HardParams(
 /// accused on 20,000 tuning starts), replacing 74% in the app.
 const codefatherRoomGotcha = .9999;
 
+/// Codefather J4 (Goal J4): reverse planning with the Mafia style it
+/// learned from 1,000 training matches of set T3 (results/j4/
+/// fit_style_best.txt) and its own settings tuned there (results/j4/
+/// hill_codefatherJ4_best.txt): 69.63% on T3 against the smart Mafia.
+const codefatherJ4Reverse = ReverseParams(
+  threat: 2,
+  nightTemp: .05,
+  dayTemp: .04,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  stray: .05,
+  scale: 2,
+  noise: .0015,
+);
+
+/// The village's notes the bots keep (the app's bots: no extra weight for
+/// a dead accuser, lib/room/bot_brain.dart).
+const _appVillage = CunningParams(deadAccuse: 1);
+
 /// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
 const bossParams = HardParams();
 
@@ -160,7 +182,12 @@ class JudgeAdvisor {
 
   /// J2: the match has the smarter bots, so Codefather uses
   /// [codefatherJ2Params] and the accusation/vote pairs given to [advise].
+  /// Since J4 Codefather reads the bots' planning in reverse instead.
   final bool smartBots;
+
+  /// Codefather J4's planner, kept for the match (it caches the village's
+  /// notes of past days).
+  ReversePlanner? _planner;
 
   JudgeAdvisor(
     this.id, {
@@ -240,6 +267,23 @@ class JudgeAdvisor {
         final feasible = _teams.feasible(public);
         final p = hardPosterior(seats, feasible, public, params: bossParams);
         suspicion = {for (final s in order) s: p[s]};
+        target = _best(order, suspicion);
+      case JudgeId.codefather when smartBots:
+        // J4: reverse planning (results/j4). Room rules reveal roles.
+        final feasible = _teams.feasible(public);
+        final raw = (_planner ??= ReversePlanner(
+          codefatherJ4Reverse,
+          _appVillage,
+          clearsThroughDay: clearsThroughDay,
+          revealRoles: true,
+        )).scores(public, feasible);
+        if (raw.any((x) => x > 0)) {
+          suspicion = {for (final s in order) s: min(1, raw[s])};
+        } else {
+          // No team fits the log (it should not happen): the posterior.
+          final p = hardPosterior(seats, feasible, public);
+          suspicion = {for (final s in order) s: p[s]};
+        }
         target = _best(order, suspicion);
       case JudgeId.codefather:
         // J1: the speech model on every hint (results/j1).

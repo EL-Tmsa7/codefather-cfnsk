@@ -5,8 +5,11 @@
 /// without a claim. In a room a player may say many sentences or none, so
 /// before a judge or a bot reads the log, each day's speech is reduced to
 /// that shape: per living player, the last «X is Mafia» claim, else (through
-/// day 3, when clears count) the last «X is not Mafia» claim, else no claim.
-/// Every other sentence stays in the match log but is not read here.
+/// day 3, when clears count) the last «X is not Mafia» claim, else speech
+/// without a claim. Since Goal J4 that speech keeps the target of the
+/// player's last «I suspect X» of the day (Codefather J4 reads whom each
+/// player suspected); a day with no such sentence keeps no target. Every
+/// other sentence stays in the match log but is not read here.
 library;
 
 import '../hard.dart' show ordinaryVoteWeight;
@@ -50,7 +53,11 @@ List<Event> judgeView(
   final public = events.where((e) => e.visibility == 'ALL').toList();
   final mafiaClaim = <(int, int), Event>{};
   final clearClaim = <(int, int), Event>{};
+  final suspect = <(int, int), int>{};
   for (final e in public) {
+    if (e.type == 'ACCUSE' && e.actor != null && e.target != null) {
+      suspect[(e.round, e.actor!)] = e.target!;
+    }
     if (e.type != 'CLAIM_CHECK' || e.actor == null || e.target == null) {
       continue;
     }
@@ -65,7 +72,14 @@ List<Event> judgeView(
     for (final p in [...discussionAlive[round]!]..sort())
       mafiaClaim[(round, p)] ??
           clearClaim[(round, p)] ??
-          Event(0, round, 'DAY', 'ACCUSE', actor: p),
+          Event(
+            0,
+            round,
+            'DAY',
+            'ACCUSE',
+            actor: p,
+            target: suspect[(round, p)],
+          ),
   ];
 
   final result = <Event>[];

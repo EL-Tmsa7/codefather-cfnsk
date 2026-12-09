@@ -12,6 +12,10 @@ import 'cunning.dart';
 import 'task2.dart';
 import 'task2_judges.dart';
 
+/// The J2 bots' notes are the plain posterior: the cunning village's notes
+/// with no extra weight for a dead accuser.
+const _plainVillage = CunningParams(deadAccuse: 1);
+
 /// One independent stream for speech and one for advice, separate from the engine.
 Match runPolicyMatch(
   int seed,
@@ -137,7 +141,7 @@ Match runPolicyMatch(
       ? null
       : ReversePlanner(
           task2.reverse!,
-          task2.cunning ?? const CunningParams(),
+          task2.cunning ?? _plainVillage,
           clearsThroughDay: publishOpeningClears ? firstHintDay : null,
           revealRoles: game.revealRoles,
         );
@@ -467,7 +471,7 @@ Match runPolicyMatch(
               planner: task2.judgeWeights.length > 9
                   ? informantPlanner ??= ReversePlanner(
                       task2.reverse ?? const ReverseParams(),
-                      task2.cunning ?? const CunningParams(),
+                      task2.cunning ?? _plainVillage,
                       clearsThroughDay: publishOpeningClears
                           ? firstHintDay
                           : null,

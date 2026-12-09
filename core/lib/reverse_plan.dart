@@ -476,6 +476,13 @@ class ReversePlanner {
     final w = [for (final s in scores) exp(-(s - best) / temp)];
     final total = w.reduce((a, b) => a + b);
     final free = vote != null && !_guided.contains(d.round);
+    if (e.type == 'ACCUSE' && e.target == null) {
+      // A speech without a named target (a room player who said something
+      // else): only the vote is seen.
+      if (!free) return pb + (1 - pb) * (w[0] / total);
+      return pb * (vote == doomed ? 1 : 0) +
+          (1 - pb) * (w[0] / total) * _intention(d, team, vote);
+    }
     if (e.type == 'ACCUSE') {
       final t = e.target!;
       if (free && vote != t) return 0;
@@ -508,7 +515,7 @@ class ReversePlanner {
       return pTop3(vote!, pool, pv);
     }
 
-    if (e.type == 'ACCUSE') {
+    if (e.type == 'ACCUSE' && e.target != null) {
       final t = e.target!;
       final say = pTop3(t, pool, powered);
       return free ? say * keep(t) : say;
@@ -648,7 +655,8 @@ class ReversePlanner {
     for (final d in _days) {
       for (final i in d.speeches) {
         final e = _pub[i];
-        if (e.type != 'ACCUSE' || !team.contains(e.actor)) continue;
+        if (e.type != 'ACCUSE' || e.target == null) continue;
+        if (!team.contains(e.actor)) continue;
         if (_intention(d, team, e.target!) > 0) {
           fit++;
         } else {
