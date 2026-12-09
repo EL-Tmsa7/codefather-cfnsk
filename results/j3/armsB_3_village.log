@@ -1,0 +1,5 @@
+0,start,34.6,1.0,1.0,1.0,0.0
+  try deadAccuse=2.0: 21.925
+  try doctorGuard=0.8: 33.35
+  try detectiveFocus=0.8: 34.65
+1,no neighbour gains 0.3: stop,34.6,1.0,1.0,1.0,0.0
