@@ -299,7 +299,7 @@ Future<void> wins(String set, int count, {bool finalTest = false}) async {
   }
   Directory(outDir).createSync(recursive: true);
   File(
-    '$outDir/wins_${set}_$count.csv',
+    '$outDir/${finalTest ? 'final' : 'wins'}_${set}_$count.csv',
   ).writeAsStringSync('${rows.join('\n')}\n');
 }
 

@@ -1,0 +1,5 @@
+step,move,village_pct,openingVoteScale,openingNoise,threshold
+0,start,87.0625,0.0371628,0.003,0.74
+1,openingNoise x0.5,88.275,0.0371628,0.0015,0.74
+2,openingVoteScale x2.0,88.6,0.0743256,0.0015,0.74
+3,no neighbour gains 0.2 point: stop,88.6,0.0743256,0.0015,0.74
