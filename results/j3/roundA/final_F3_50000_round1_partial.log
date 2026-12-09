@@ -1,0 +1,9 @@
+blind,S100,F3,50000,3437,6.87,0.22,75259,16383,21.77,0,0   (186s) {kill_other: 235398, quiet: 726815, kill_threat: 31694, kill_frame: 42256, bus: 26228, frame: 204, counter: 120}
+rookie,S100,F3,50000,2740,5.48,0.20,73379,14111,19.23,0,0   (367s) {kill_other: 232011, quiet: 727008, kill_threat: 31417, kill_frame: 40762, bus: 22097, frame: 169, counter: 123}
+mentor,S100,F3,50000,1966,3.93,0.17,68680,12655,18.43,0,0   (571s) {kill_other: 233519, quiet: 733149, kill_threat: 22094, kill_frame: 40313, bus: 12046, counter: 97, frame: 149}
+boss,S100,F3,50000,4079,8.16,0.24,84392,34267,40.60,0,0   (785s) {kill_other: 221665, quiet: 762924, kill_threat: 67990, bus: 15026, kill_frame: 43692, counter: 39, frame: 81}
+scout,S100,F3,50000,1676,3.35,0.16,68889,11614,16.86,0,0   (979s) {kill_other: 233055, quiet: 730856, kill_threat: 21818, kill_frame: 39989, bus: 11926, counter: 97, frame: 121}
+informant_J2,S100,F3,50000,1720,3.44,0.16,67355,9230,13.70,0,0   (1172s) {kill_other: 230467, quiet: 729384, kill_threat: 22178, bus: 12608, kill_frame: 39243, counter: 96, frame: 127}
+codefather_J2,S100,F3,50000,9532,19.06,0.34,84526,40586,48.02,5462,3026   (1413s) {kill_other: 220865, quiet: 752814, kill_threat: 67990, bus: 17670, kill_frame: 43195, counter: 39, frame: 76}
+codefather_J3,S100,F3,50000,10417,20.83,0.36,85806,42806,49.89,6371,3693   (1682s) {kill_other: 223208, quiet: 752284, kill_threat: 67990, bus: 20453, kill_frame: 44020, counter: 39, frame: 95}
+blind,R,F3,50000,20457,40.91,0.43,86270,21599,25.04,0,0   (1873s) {kill_other: 244678, quiet: 743590, kill_threat: 37754, bus: 26943, kill_frame: 45056, frame: 236, counter: 134}

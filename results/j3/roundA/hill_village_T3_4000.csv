@@ -1,0 +1,3 @@
+step,move,score,deadAccuse,doctorGuard,detectiveFocus,villageFocus
+0,start,19.925,1.0,1.0,1.0,0.0
+1,no neighbour gains 0.3: stop,19.925,1.0,1.0,1.0,0.0

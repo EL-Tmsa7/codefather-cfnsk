@@ -59,13 +59,14 @@ CunningParams mafiaParams() {
 /// mafiaClaimRate, threshold]; J2's until the judge is tuned in J3.
 List<double> judgeParams() {
   final b = readBest('hill_codefatherJ3_best.txt');
-  if (b.isEmpty) return [j1Tuned[0], j1Tuned[1], .1, .2, j1Tuned[2]];
+  if (b.isEmpty) return [j1Tuned[0], j1Tuned[1], .1, .2, j1Tuned[2], 1];
   return [
     b['openingVoteScale']!,
     b['openingNoise']!,
     b['teammatePair']!,
     b['mafiaClaimRate']!,
     b['threshold']!,
+    b['coVoteFactor'] ?? 1,
   ];
 }
 
@@ -84,7 +85,10 @@ Task2Options codefather(
   return o.copyWith(
     smartVotes: true,
     cunning: cp,
-    judge: o.judge.withTeammatePair(v[2]).withClaimRate(v[3]),
+    judge: o.judge
+        .withTeammatePair(v[2])
+        .withClaimRate(v[3])
+        .withCoVote(v.length > 5 ? v[5] : 1),
   );
 }
 
@@ -384,8 +388,11 @@ Future<void> main(List<String> args) async {
         'teammatePair',
         'mafiaClaimRate',
         'threshold',
+        'coVoteFactor',
       ];
+      // Start the co-vote evidence at 2 the first time (the quick look).
       final start = judgeParams();
+      if (start[5] == 1) start[5] = 2;
       await climb(
         'codefatherJ3',
         names,
@@ -394,6 +401,7 @@ Future<void> main(List<String> args) async {
           2 => mult(v, hi: 1),
           3 => step(v, .1, lo: .05, hi: .95),
           4 => const <double>[], // Ahmed's 74% stays
+          5 => mult(v, lo: 1, hi: 64),
           _ => mult(v),
         },
         (x) async {
@@ -433,7 +441,93 @@ Future<void> main(List<String> args) async {
         set,
         count,
       );
+    case 'covote':
+      // Quick look (not a result): Codefather J3 plus the co-vote evidence.
+      final cp = mafiaParams();
+      final j = judgeParams();
+      return table('covote', set, count, (smart) {
+        final o = codefather(j, cp, smartMafia: smart);
+        return {
+          for (final f in [1.0, 1.5, 2.0, 3.0, 5.0])
+            'codefather_J3_covote$f': (
+              PlayableLevel.hard,
+              o.copyWith(judge: o.judge.withCoVote(f)),
+            ),
+        };
+      }, mafiaTypes: const [true]);
     case 'final':
       return table('final', set, count, cases);
+    case 'gotcha':
+      // «مسكتكم» under the room rules with the cunning Mafia and Codefather
+      // J3: how often, wrong accusations, jailed, village wins.
+      final cp = mafiaParams();
+      final j = judgeParams();
+      final rows = [
+        'threshold,matches,village_pct,gotcha_pct,wrong_matches,accused,'
+            'jailed,jailed_mafia',
+      ];
+      for (final th in [for (final x in args[3].split(',')) double.parse(x)]) {
+        final o = codefather([
+          j[0],
+          j[1],
+          j[2],
+          j[3],
+          th,
+          j[5],
+        ], cp).copyWith(newRules: NewRules(gotchaThreshold: th));
+        final cores = Platform.numberOfProcessors;
+        final chunk = (seeds.length / cores).ceil();
+        final parts = await Future.wait([
+          for (var i = 0; i < seeds.length; i += chunk)
+            Isolate.run(() {
+              final r = List.filled(7, 0);
+              for (final seed in seeds.sublist(
+                i,
+                (i + chunk).clamp(0, seeds.length),
+              )) {
+                final m = playLevel(
+                  seed,
+                  PlayableLevel.hard,
+                  task2: o,
+                  onGotcha: (round, accused, mafia) {
+                    r[2]++;
+                    if (mafia.any((x) => !x)) r[3]++;
+                  },
+                  onPrison: (accused, jailed, jailedMafia) {
+                    r[4] += accused;
+                    r[5] += jailed;
+                    r[6] += jailedMafia;
+                  },
+                );
+                r[0]++;
+                if (m.outcome == Outcome.village) r[1]++;
+              }
+              return r;
+            }),
+        ]);
+        final r = List.filled(7, 0);
+        for (final p in parts) {
+          for (var i = 0; i < 7; i++) {
+            r[i] += p[i];
+          }
+        }
+        rows.add(
+          [
+            th,
+            r[0],
+            (100 * r[1] / r[0]).toStringAsFixed(2),
+            (100 * r[2] / r[0]).toStringAsFixed(2),
+            r[3],
+            r[4],
+            r[5],
+            r[6],
+          ].join(','),
+        );
+        print(rows.last);
+      }
+      Directory(outDir).createSync(recursive: true);
+      File(
+        '$outDir/gotcha_${set}_$count.csv',
+      ).writeAsStringSync('${rows.join('\n')}\n');
   }
 }

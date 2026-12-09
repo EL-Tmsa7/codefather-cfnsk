@@ -55,6 +55,10 @@ class HardParams {
   /// [teammatePair].
   final double mafiaClaimRate;
 
+  /// J3 (experimental): likelihood factor per pair of team members who
+  /// voted for the same player on a free day. 1 = not used.
+  final double coVoteFactor;
+
   const HardParams({
     this.claimMafiaOnMafia = .02,
     this.claimMafiaOnInnocent = 12.0,
@@ -68,7 +72,24 @@ class HardParams {
     this.threshold = .95,
     this.teammatePair = 1,
     this.mafiaClaimRate = .2,
+    this.coVoteFactor = 1,
   });
+
+  HardParams withCoVote(double f) => HardParams(
+    claimMafiaOnMafia: claimMafiaOnMafia,
+    claimMafiaOnInnocent: claimMafiaOnInnocent,
+    detectorTrue: detectorTrue,
+    detectorFalse: detectorFalse,
+    followRatio: followRatio,
+    dissentRatio: dissentRatio,
+    ordinaryInformed: ordinaryInformed,
+    openingVoteScale: openingVoteScale,
+    openingNoise: openingNoise,
+    threshold: threshold,
+    teammatePair: teammatePair,
+    mafiaClaimRate: mafiaClaimRate,
+    coVoteFactor: f,
+  );
 
   HardParams withTeammatePair(double factor) => HardParams.fromValues(
     values,

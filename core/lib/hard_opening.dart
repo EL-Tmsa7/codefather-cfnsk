@@ -16,7 +16,10 @@ List<double> hardOpeningScores(
   Iterable<(int, int)> pairs = const [],
   double pairFactor = 1,
   double mafiaClaimRate = .2,
+  Iterable<(int, int)> coVotes = const [],
+  double coVoteFactor = 1,
 }) {
+  final coVoteList = coVoteFactor == 1 ? const <(int, int)>[] : [...coVotes];
   // Literals at the Task 1 value so earlier results reproduce bit for bit.
   final claimRate = mafiaClaimRate == .2 ? .2 : mafiaClaimRate;
   final noClaim = mafiaClaimRate == .2 ? .8 : 1 - mafiaClaimRate;
@@ -46,6 +49,11 @@ List<double> hardOpeningScores(
     );
     for (final (a, t) in teamPairsList) {
       if (team.contains(a) && team.contains(t)) mafiaLikelihood *= pairFactor;
+    }
+    for (final (a, b) in coVoteList) {
+      if (team.contains(a) && team.contains(b)) {
+        mafiaLikelihood *= coVoteFactor;
+      }
     }
     final detectiveLikelihood = List.filled(seats + 1, 1.0);
     for (final day in speech.entries) {
@@ -142,4 +150,26 @@ Set<int> guidedDays(Iterable<Event> public) {
     if (announced != null)
       for (var r = announced; r <= last; r++) r,
   };
+}
+
+/// J3 (experimental): pairs of players who voted for the same player on a
+/// free day; the cunning Mafia often vote together.
+List<(int, int)> teamCoVotes(Iterable<Event> history) {
+  final public = history.where((e) => e.visibility == 'ALL').toList();
+  final guided = guidedDays(public);
+  final byTarget = <(int, int), List<int>>{};
+  for (final e in public) {
+    if (e.type != 'VOTE' || e.actor == null || e.target == null) continue;
+    if (guided.contains(e.round)) continue;
+    (byTarget[(e.round, e.target!)] ??= []).add(e.actor!);
+  }
+  final out = <(int, int)>[];
+  for (final voters in byTarget.values) {
+    for (var i = 0; i < voters.length; i++) {
+      for (var j = i + 1; j < voters.length; j++) {
+        out.add((voters[i], voters[j]));
+      }
+    }
+  }
+  return out;
 }

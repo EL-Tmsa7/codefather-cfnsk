@@ -101,6 +101,24 @@ const codefatherJ2Params = HardParams(
   teammatePair: .1,
 );
 
+/// Codefather after Goal J3, against the cunning Mafia: the J2 model with
+/// teammatePair 0.05 and the Mafia claim rate of the speech model at 0.1,
+/// tuned on set T3 (results/j3/hill_codefatherJ3_best.txt).
+const codefatherJ3Params = HardParams(
+  claimMafiaOnMafia: .02,
+  claimMafiaOnInnocent: 18,
+  detectorTrue: 40,
+  detectorFalse: .02,
+  followRatio: 1,
+  dissentRatio: 1,
+  ordinaryInformed: .5,
+  openingVoteScale: .0743256,
+  openingNoise: .0015,
+  threshold: .74,
+  teammatePair: .05,
+  mafiaClaimRate: .1,
+);
+
 /// Codefather's «مسكتكم» threshold in the room with the smarter bots:
 /// Ahmed picked 99.99% from the J2 table (about 19% of matches, no innocent
 /// accused on 20,000 tuning starts), replacing 74% in the app.
@@ -164,7 +182,7 @@ class JudgeAdvisor {
   };
 
   HardParams get _codefather =>
-      smartBots ? codefatherJ2Params : codefatherParams;
+      smartBots ? codefatherJ3Params : codefatherParams;
 
   JudgeAdvice advise(
     List<Event> events,

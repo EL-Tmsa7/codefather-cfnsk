@@ -20,7 +20,18 @@ import 'statements.dart';
 
 /// The cunning settings the app's bots use: the result of the J3 tuning
 /// (results/j3/hill_mafia_best.txt and hill_village_best.txt).
-const appCunning = CunningParams();
+const appCunning = CunningParams(
+  threat: 2,
+  nightTemp: .1,
+  dayTemp: .05,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .9,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+);
 
 class BotBrain {
   /// Share used by Codefather's ordinary-vote model (the simulator's Hard

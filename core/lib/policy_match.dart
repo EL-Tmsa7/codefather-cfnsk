@@ -461,6 +461,8 @@ Match runPolicyMatch(
             pairs: task2.smartVotes ? teamPairs(events) : const [],
             pairFactor: params.teammatePair,
             mafiaClaimRate: params.mafiaClaimRate,
+            coVotes: task2.cunning != null ? teamCoVotes(events) : const [],
+            coVoteFactor: params.coVoteFactor,
           );
           final total = raw.fold(0.0, (a, b) => a + b) / 3;
           announceProbabilities = [for (final x in raw) x / total];
@@ -611,6 +613,10 @@ Match runPolicyMatch(
                   pairs: task2.smartVotes ? teamPairs(events) : const [],
                   pairFactor: params.teammatePair,
                   mafiaClaimRate: params.mafiaClaimRate,
+                  coVotes: task2.cunning != null
+                      ? teamCoVotes(events)
+                      : const [],
+                  coVoteFactor: params.coVoteFactor,
                 ),
               );
           onHardOpeningComparison?.call(

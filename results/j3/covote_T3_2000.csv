@@ -1,0 +1,6 @@
+case,mafia,set,matches,village,village_pct,margin95,hints,hint_correct,accuracy_pct,announcements,announce_correct
+codefather_J3_covote1.0,S100,T3,2000,387,19.35,1.73,3410,1695,49.71,243,134
+codefather_J3_covote1.5,S100,T3,2000,1357,67.85,2.05,3826,3339,87.27,1000,911
+codefather_J3_covote2.0,S100,T3,2000,1687,84.35,1.59,3665,3350,91.41,1493,1406
+codefather_J3_covote3.0,S100,T3,2000,1844,92.20,1.18,2957,2722,92.05,1716,1576
+codefather_J3_covote5.0,S100,T3,2000,1895,94.75,0.98,2623,2416,92.11,1868,1664
