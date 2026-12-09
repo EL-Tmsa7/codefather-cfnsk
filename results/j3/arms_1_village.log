@@ -1,0 +1,16 @@
+0,start,32.6,2.0,0.8,1.0,0.0
+  try deadAccuse=4.0: 38.275
+  try deadAccuse=1.0: 43.575
+  try doctorGuard=1.0: 34.2
+  try doctorGuard=0.6: 30.8
+  try detectiveFocus=0.8: 32.95
+1,deadAccuse=1.0,43.575,1.0,0.8,1.0,0.0
+  try deadAccuse=2.0: 32.6
+  try doctorGuard=1.0: 44.9
+  try doctorGuard=0.6: 41.825
+  try detectiveFocus=0.8: 43.475
+2,doctorGuard=1.0,44.9,1.0,1.0,1.0,0.0
+  try deadAccuse=2.0: 34.2
+  try doctorGuard=0.8: 43.575
+  try detectiveFocus=0.8: 44.85
+3,no neighbour gains 0.3: stop,44.9,1.0,1.0,1.0,0.0

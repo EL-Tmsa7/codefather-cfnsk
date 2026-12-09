@@ -1,0 +1,5 @@
+openingVoteScale=0.0743256
+openingNoise=0.0015
+teammatePair=0.05
+mafiaClaimRate=0.1
+threshold=0.74

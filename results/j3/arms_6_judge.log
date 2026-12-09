@@ -1,0 +1,9 @@
+0,start,19.925,0.0743256,0.0015,0.05,0.1,0.74
+  try openingVoteScale=0.1486512: 20.125
+  try openingVoteScale=0.0371628: 20.025
+  try openingNoise=0.003: 19.625
+  try openingNoise=0.00075: 19.775
+  try teammatePair=0.1: 19.475
+  try teammatePair=0.025: 19.9
+  try mafiaClaimRate=0.2: 18.125
+1,no neighbour gains 0.3: stop,19.925,0.0743256,0.0015,0.05,0.1,0.74

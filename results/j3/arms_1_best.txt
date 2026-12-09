@@ -1,0 +1,4 @@
+deadAccuse=1.0
+doctorGuard=1.0
+detectiveFocus=1.0
+villageFocus=0.0

@@ -1,0 +1,5 @@
+case,mafia,set,matches,village,village_pct,margin95,hints,hint_correct,accuracy_pct,announcements,announce_correct
+blind,S100,T3,1000,20,2.00,0.87,1281,365,28.49,0,0
+scout,S100,T3,1000,30,3.00,1.06,1320,452,34.24,0,0
+informant_J2,S100,T3,1000,39,3.90,1.20,1270,355,27.95,0,0
+codefather_J2,S100,T3,1000,338,33.80,2.93,1580,1067,67.53,289,268

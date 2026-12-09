@@ -1,0 +1,12 @@
+0,start,-19.925,2.0,0.1,0.05,0.4,0.9,0.9
+  try threat=4.0: -19.925
+  try threat=1.0: -22.7
+  try nightTemp=0.2: -20.4
+  try nightTemp=0.05: -19.925
+  try dayTemp=0.1: -20.3
+  try dayTemp=0.025: -19.875
+  try claimCost=0.8: -19.875
+  try claimCost=0.2: -20.55
+  try busRate=0.7: -21.625
+  try focusRate=0.7: -25.525
+1,no neighbour gains 0.3: stop,-19.925,2.0,0.1,0.05,0.4,0.9,0.9

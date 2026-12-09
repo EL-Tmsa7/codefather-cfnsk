@@ -207,10 +207,6 @@ Map<String, (PlayableLevel, Task2Options)> cases(bool smartMafia) {
       PlayableLevel.medium,
       alt(smartMafia, JudgeAlgo.medium2, informantJ2Weights, cp),
     ),
-    'informant_J3': (
-      PlayableLevel.medium,
-      alt(smartMafia, JudgeAlgo.medium2, informantWeights3(), cp),
-    ),
     'codefather_J2': (
       PlayableLevel.hard,
       codefather(
@@ -340,7 +336,13 @@ Future<void> main(List<String> args) async {
         'village',
         CunningParams.villageNames,
         cp.villageValues,
-        (i, v) => i == 0 ? mult(v, lo: 1, hi: 8) : step(v, .2),
+        // villageFocus (index 3) stays 0: Ahmed chose in J2 that innocents
+        // pick one of their own three top suspects, not a herd vote.
+        (i, v) => switch (i) {
+          0 => mult(v, lo: 1, hi: 8),
+          3 => const <double>[],
+          _ => step(v, .2),
+        },
         (x) async {
           final (r, _) = await run(
             seeds,

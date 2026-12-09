@@ -1,0 +1,26 @@
+0,start,17.725,0.0743256,0.0015,0.1,0.2,0.74
+  try openingVoteScale=0.1486512: 17.15
+  try openingVoteScale=0.0371628: 17.825
+  try openingNoise=0.003: 17.225
+  try openingNoise=0.00075: 18.175
+  try teammatePair=0.2: 16.85
+  try teammatePair=0.05: 18.125
+  try mafiaClaimRate=0.3: 15.575
+  try mafiaClaimRate=0.1: 19.475
+1,mafiaClaimRate=0.1,19.475,0.0743256,0.0015,0.1,0.1,0.74
+  try openingVoteScale=0.1486512: 19.325
+  try openingVoteScale=0.0371628: 19.65
+  try openingNoise=0.003: 19.5
+  try openingNoise=0.00075: 19.775
+  try teammatePair=0.2: 18.45
+  try teammatePair=0.05: 19.925
+  try mafiaClaimRate=0.2: 17.725
+2,teammatePair=0.05,19.925,0.0743256,0.0015,0.05,0.1,0.74
+  try openingVoteScale=0.1486512: 20.125
+  try openingVoteScale=0.0371628: 20.025
+  try openingNoise=0.003: 19.625
+  try openingNoise=0.00075: 19.775
+  try teammatePair=0.1: 19.475
+  try teammatePair=0.025: 19.9
+  try mafiaClaimRate=0.2: 18.125
+3,no neighbour gains 0.3: stop,19.925,0.0743256,0.0015,0.05,0.1,0.74
