@@ -117,19 +117,29 @@ class Match {
   }
 
   /// Public claim of a role (D-122, review item 9). A claim may be a lie.
-  void claimRole(int actor, Role role) {
+  void claimRole(int actor, Role role, {String note = ''}) {
     _speaker(actor);
-    log('CLAIM_ROLE', actor: actor, claimedRole: role.name.toUpperCase());
+    log(
+      'CLAIM_ROLE',
+      actor: actor,
+      claimedRole: role.name.toUpperCase(),
+      note: note,
+    );
   }
 
   /// "I am innocent" (D-122, review item 9).
-  void claimInnocent(int actor) {
+  void claimInnocent(int actor, {String note = ''}) {
     _speaker(actor);
-    log('CLAIM_INNOCENT', actor: actor);
+    log('CLAIM_INNOCENT', actor: actor, note: note);
   }
 
   /// "I checked X: Mafia / not Mafia". Anyone may claim it, even falsely.
-  void claimCheck(int actor, int target, {required bool mafia}) {
+  void claimCheck(
+    int actor,
+    int target, {
+    required bool mafia,
+    String note = '',
+  }) {
     _speaker(actor);
     if (!alive.contains(target) && !roles.containsKey(target))
       throw ArgumentError('Unknown target');
@@ -139,6 +149,46 @@ class Match {
       target: target,
       claimedRole: 'DETECTIVE',
       result: mafia ? 'MAFIA' : 'NOT_MAFIA',
+      note: note,
+    );
+  }
+
+  /// Room statements without judge weight (A06, FU-04): TRUST, CHALLENGE,
+  /// WILL_VOTE, ASK_WHY_VOTE, CLAIM_PROTECT (claimedRole DOCTOR), PASS,
+  /// and ACCUSE ("I suspect X"). [note] keeps the readable reason.
+  static const statementTypes = {
+    'ACCUSE',
+    'TRUST',
+    'CHALLENGE',
+    'WILL_VOTE',
+    'ASK_WHY_VOTE',
+    'CLAIM_PROTECT',
+    'PASS',
+  };
+
+  void statement(
+    int actor,
+    String type, {
+    int? target,
+    String? claimedRole,
+    String note = '',
+  }) {
+    _speaker(actor);
+    if (!statementTypes.contains(type)) throw ArgumentError.value(type);
+    if (type != 'PASS' && target == null) throw ArgumentError('Target needed');
+    if (target != null && (target == actor || !roles.containsKey(target)))
+      throw ArgumentError('Illegal target');
+    if (target != null &&
+        type != 'CHALLENGE' &&
+        type != 'CLAIM_PROTECT' &&
+        !alive.contains(target))
+      throw ArgumentError('Target not alive');
+    log(
+      type,
+      actor: actor,
+      target: target,
+      claimedRole: claimedRole,
+      note: note,
     );
   }
 
@@ -169,15 +219,18 @@ class Match {
       (p) => p != 0 && (!alive.contains(p) || mafia.contains(p)),
     ))
       throw ArgumentError('Illegal Mafia target');
+    // A null choice by a living Doctor or Detective is an abstention (a
+    // human who missed the 60 seconds, د-9); the simulator never passes it.
     if (doctor == null
         ? protect != null
-        : !alive.contains(protect) ||
-              protect == doctor ||
-              protect == previousProtection)
+        : protect != null &&
+              (!alive.contains(protect) ||
+                  protect == doctor ||
+                  protect == previousProtection))
       throw ArgumentError('Illegal protection');
     if (detective == null
         ? check != null
-        : !alive.contains(check) || check == detective)
+        : check != null && (!alive.contains(check) || check == detective))
       throw ArgumentError('Illegal check');
     log('NIGHT_START');
     if (targetless == 2) log('MAFIA_WARNING', visibility: 'MAFIA');
@@ -197,7 +250,7 @@ class Match {
         visibility: 'DOCTOR',
       );
     previousProtection = protect;
-    if (detective != null) {
+    if (detective != null && check != null) {
       log(
         'DETECTIVE_CHECK',
         actor: detective,

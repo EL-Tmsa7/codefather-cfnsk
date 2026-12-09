@@ -1,0 +1,992 @@
+/// The match controller of a room (Goal G2): humans and bots on one phone.
+///
+/// Pure Dart, no Flutter, so the online rooms (G4) can run the same logic
+/// on the host. Time only moves when [RoomMatch.tick] is called, so tests
+/// are exact. Rules: Task 1 rules plus the room rules in PROJECT ("Task 2
+/// game rules" and "One-phone match"); decisions in DECISIONS
+/// ("December 9 — Goal G2").
+library;
+
+import 'dart:math';
+
+import '../data/characters.dart';
+import '../data/judge_lines.dart';
+import '../data/narrator_lines.dart';
+import '../event_labels.dart' show roleLabel;
+import '../judge.dart' show Event;
+import '../judges.dart';
+import '../match.dart';
+import 'bot_brain.dart';
+import 'facts.dart';
+import 'judge_view.dart';
+import 'statements.dart';
+import 'story.dart';
+
+enum RoomPhase {
+  roleReveal,
+  night,
+  morning,
+  discussion,
+  vote,
+  prisonBallot,
+  verdict,
+  ended,
+}
+
+enum TurnKind { roleCard, night, vote, prison }
+
+class HumanPlayer {
+  final String realName;
+  final int characterId;
+  const HumanPlayer(this.realName, this.characterId);
+}
+
+class RoomSettings {
+  final bool judgeOn;
+  final JudgeId judge;
+  final StorySetting story;
+
+  /// Seconds for each private turn (night, vote, prison ballot): Task 1
+  /// rule 6; a missed choice is an abstention (د-9).
+  final double turnSeconds;
+
+  /// The open discussion (د-7).
+  final double discussionSeconds;
+
+  /// When the bots start talking, the gap between them, and the delay of
+  /// a bot's reply to a human.
+  final double botTalkStart, botTalkGap, botReplyDelay;
+
+  const RoomSettings({
+    this.judgeOn = true,
+    this.judge = JudgeId.codefather,
+    this.story = StorySetting.short,
+    this.turnSeconds = 60,
+    this.discussionSeconds = 120,
+    this.botTalkStart = 2,
+    this.botTalkGap = 2.5,
+    this.botReplyDelay = 3,
+  });
+}
+
+class SeatInfo {
+  final int seat;
+  final Character character;
+
+  /// The human behind the character, revealed at the end; null for a bot.
+  final String? realName;
+  const SeatInfo(this.seat, this.character, this.realName);
+  bool get isBot => realName == null;
+}
+
+enum FeedKind { narrator, judge, statement, system }
+
+/// One public line of the match as shown on the shared screen.
+class FeedEntry {
+  final int round;
+  final FeedKind kind;
+  final String text;
+  final int? speaker;
+  final String? catchphrase;
+  final Statement? statement;
+
+  /// Audio clips for G3, in playing order.
+  final List<String> clips;
+  const FeedEntry(
+    this.round,
+    this.kind,
+    this.text, {
+    this.speaker,
+    this.catchphrase,
+    this.statement,
+    this.clips = const [],
+  });
+}
+
+class PrivateTurn {
+  final int seat;
+  final TurnKind kind;
+  const PrivateTurn(this.seat, this.kind);
+}
+
+/// What the shared screen shows after a vote or a prison ballot.
+class Verdict {
+  final bool prison;
+
+  /// Expelled (vote) or jailed (prison) seats.
+  final List<int> out;
+
+  /// Vote: who voted for whom (0 = abstained). Prison: unused.
+  final Map<int, int> ballots;
+
+  /// Prison: approvals per accused and the denominator.
+  final Map<int, int> approvals;
+  final int eligible;
+  const Verdict({
+    required this.prison,
+    required this.out,
+    this.ballots = const {},
+    this.approvals = const {},
+    this.eligible = 0,
+  });
+}
+
+class SeatSummary {
+  final SeatInfo info;
+  final Role role;
+  final bool alive;
+  const SeatSummary(this.info, this.role, this.alive);
+}
+
+class MatchSummary {
+  final Outcome outcome;
+  final String reason;
+  final List<SeatSummary> seats;
+  final List<EndLine> story;
+  final List<EndLine> judge;
+  const MatchSummary(
+    this.outcome,
+    this.reason,
+    this.seats,
+    this.story,
+    this.judge,
+  );
+}
+
+class _BotLine {
+  final double at;
+  final int seat;
+  final bool main;
+  final Statement? reply;
+  const _BotLine(this.at, this.seat, {this.main = false, this.reply});
+}
+
+class RoomMatch {
+  final RoomSettings settings;
+  final int seed;
+  late final Match game;
+  late final Map<int, SeatInfo> seats;
+  late final BotBrain _brain;
+  late final JudgeAdvisor _hintJudge, _gotchaJudge;
+  final OrdinaryVoteModel _votesModel = OrdinaryVoteModel(15);
+  final Random _lines;
+  final Map<String, List<int>> _bags = {};
+  final Map<int, List<String>> _phraseBags = {};
+  final feed = <FeedEntry>[];
+
+  RoomPhase phase = RoomPhase.roleReveal;
+  final _turns = <PrivateTurn>[];
+  bool turnStarted = false;
+  double turnLeft = 0;
+
+  // Night.
+  final _nightPick = <int, int?>{}; // human seat -> confirmed choice
+  final _nightDone = <int>{};
+  Map<int, double> _danger = const {};
+  int? _bestDanger;
+  int? _leader; // first human Mafia with a confirmed choice
+  int? _lastCheck; // the Detective's check of the night that just ended
+  bool? detectiveSawMafia;
+
+  // Discussion.
+  double discussionLeft = 0, _clock = 0;
+  final _botQueue = <_BotLine>[];
+  bool botsDone = false, askedToday = false;
+  int? hintTarget, lastHintRound;
+  JudgeAdvice? lastHint;
+  final discussionAlive = <int, Set<int>>{};
+  final _replied = <(int, int)>{};
+
+  // Votes and prison ballot.
+  final _ballots = <int, int>{};
+  final _approvals = <int, Map<int, bool>>{};
+  List<int> accused = const [];
+  final gotchaAccused = <int>[];
+  Verdict? verdict;
+  MatchSummary? summary;
+
+  RoomMatch(
+    List<HumanPlayer> humans, {
+    this.settings = const RoomSettings(),
+    this.seed = 1,
+  }) : _lines = Random(seed ^ 0x6c696e) {
+    if (humans.isEmpty || humans.length > 15) {
+      throw ArgumentError('1 to 15 humans');
+    }
+    final picked = humans.map((h) => h.characterId).toSet();
+    if (picked.length != humans.length ||
+        picked.any((c) => c < 1 || c > characters.length)) {
+      throw ArgumentError('Each human needs a different character');
+    }
+    if (settings.judge.baseline) {
+      throw ArgumentError('The baseline judge is not in the game');
+    }
+    final rng = Random(seed ^ 0x5ea7);
+    game = Match.deal(15, 3, seed);
+    game.revealRoles = true;
+    game.matchId = 'one-phone-$seed';
+    final seatOrder = [for (var s = 1; s <= 15; s++) s]..shuffle(rng);
+    final free = [
+      for (final c in characters)
+        if (!picked.contains(c.id)) c,
+    ]..shuffle(rng);
+    final map = <int, SeatInfo>{};
+    for (var i = 0; i < humans.length; i++) {
+      final seat = seatOrder[i];
+      map[seat] = SeatInfo(
+        seat,
+        characterById(humans[i].characterId),
+        humans[i].realName,
+      );
+      game.humans.add(seat);
+    }
+    var next = 0;
+    for (var s = 1; s <= 15; s++) {
+      map[s] ??= SeatInfo(s, free[next++], null);
+    }
+    seats = Map.unmodifiable(map);
+    _brain = BotBrain(seed);
+    _hintJudge = JudgeAdvisor(
+      settings.judge,
+      seed: seed,
+      clearsThroughDay: BotBrain.clearsThroughDay,
+      fakeClearShare: BotBrain.fakeClearShare,
+    );
+    _gotchaJudge = JudgeAdvisor(
+      settings.judge,
+      seed: seed ^ 1,
+      clearsThroughDay: BotBrain.clearsThroughDay,
+      fakeClearShare: BotBrain.fakeClearShare,
+    );
+    _narrate('welcome');
+    for (final s in humanSeats) {
+      _turns.add(PrivateTurn(s, TurnKind.roleCard));
+    }
+  }
+
+  // ------------------------------------------------------------ helpers
+
+  String name(int seat) => seats[seat]!.character.name;
+  List<int> get humanSeats => [
+    for (var s = 1; s <= 15; s++)
+      if (!seats[s]!.isBot) s,
+  ];
+  List<int> get livingHumans => humanSeats.where(game.alive.contains).toList();
+  List<int> get living => game.alive.toList()..sort();
+  Role roleOf(int seat) => game.roles[seat]!;
+  bool get ended => game.outcome != null;
+
+  /// The log as the judges and the bots read it (one main sentence per
+  /// player per day).
+  List<Event> get view => judgeView(game.narrator, discussionAlive);
+
+  PrivateTurn? get currentTurn => _turns.isEmpty ? null : _turns.first;
+
+  T _pickLine<T>(String key, List<T> list) {
+    final bag = _bags[key] ??= [];
+    if (bag.isEmpty) {
+      bag.addAll(List.generate(list.length, (i) => i)..shuffle(_lines));
+    }
+    return list[bag.removeLast()];
+  }
+
+  NarratorLine _narrate(String section, {int? nameSeat, String? extra}) {
+    final line = _pickLine(section, narratorLines[section]!);
+    final named = line.takesName && nameSeat != null;
+    feed.add(
+      FeedEntry(
+        game.round,
+        FeedKind.narrator,
+        named ? '${line.text} ${name(nameSeat)}' : line.text,
+        clips: [line.audio, if (named) seats[nameSeat]!.character.nameClip],
+      ),
+    );
+    if (extra != null) feed.add(FeedEntry(game.round, FeedKind.system, extra));
+    return line;
+  }
+
+  void _judgeSays(String group, {String? extra}) {
+    final line = _pickLine('judge_$group', judgeLines[group]!);
+    feed.add(
+      FeedEntry(
+        game.round,
+        FeedKind.judge,
+        extra == null ? line.text : '${line.text} $extra',
+        clips: [line.audio],
+      ),
+    );
+  }
+
+  String _catchphrase(int seat) {
+    final c = seats[seat]!.character;
+    final bag = _phraseBags[seat] ??= [];
+    if (bag.isEmpty) bag.addAll([...c.catchphrases]..shuffle(_lines));
+    return bag.removeLast();
+  }
+
+  void _requireTurn(TurnKind kind) {
+    final t = currentTurn;
+    if (t == null || t.kind != kind || !turnStarted) {
+      throw StateError('Not a started ${kind.name} turn');
+    }
+  }
+
+  // ------------------------------------------------------- private turns
+
+  /// "I am X": the private turn starts and its timer runs.
+  void startTurn() {
+    if (currentTurn == null || turnStarted) throw StateError('No turn');
+    turnStarted = true;
+    turnLeft = settings.turnSeconds;
+  }
+
+  /// Ends the current private turn; a missing choice is an abstention.
+  void endTurn() {
+    final t = currentTurn;
+    if (t == null || !turnStarted) throw StateError('No started turn');
+    if (t.kind == TurnKind.night) _nightDone.add(t.seat);
+    _turns.removeAt(0);
+    turnStarted = false;
+    detectiveSawMafia = null;
+    if (_turns.isEmpty) _afterTurns(t.kind);
+  }
+
+  void _afterTurns(TurnKind kind) {
+    switch (kind) {
+      case TurnKind.roleCard:
+        _startNight();
+      case TurnKind.night:
+        _resolveNight();
+      case TurnKind.vote:
+        _resolveVote();
+      case TurnKind.prison:
+        _resolvePrison();
+    }
+  }
+
+  void _queue(TurnKind kind, Iterable<int> seatsInOrder) {
+    _turns
+      ..clear()
+      ..addAll(seatsInOrder.map((s) => PrivateTurn(s, kind)));
+    turnStarted = false;
+    if (_turns.isEmpty) _afterTurns(kind);
+  }
+
+  // --------------------------------------------------------------- night
+
+  void _startNight() {
+    phase = RoomPhase.night;
+    _nightPick.clear();
+    _nightDone.clear();
+    _leader = null;
+    detectiveSawMafia = null;
+    _narrate('night');
+    final humanMafia = livingHumans.where((s) => roleOf(s) == Role.mafia);
+    if (humanMafia.isNotEmpty) {
+      _danger = _brain.danger(game, game.publicEvents);
+      _bestDanger = _danger.isEmpty ? null : _brain.bestDanger(_danger);
+    } else {
+      _danger = const {};
+      _bestDanger = null;
+    }
+    _queue(TurnKind.night, livingHumans);
+  }
+
+  /// Seats a night choice may name for the current turn's role.
+  List<int> nightOptions(int seat) {
+    final mafia = game.members(Role.mafia);
+    return switch (roleOf(seat)) {
+      Role.mafia => living.where((p) => !mafia.contains(p)).toList(),
+      Role.doctor =>
+        living.where((p) => p != seat && p != game.previousProtection).toList(),
+      Role.detective => living.where((p) => p != seat).toList(),
+      Role.citizen => const [],
+    };
+  }
+
+  /// Confirms the current human's night choice (Mafia: 0 = no kill).
+  /// A Detective sees the answer at once ([detectiveSawMafia]).
+  void confirmNight(int? target) {
+    _requireTurn(TurnKind.night);
+    final seat = currentTurn!.seat;
+    final role = roleOf(seat);
+    if (role == Role.citizen) return;
+    if (_nightPick.containsKey(seat)) throw StateError('Already chosen');
+    final legal =
+        target == null ||
+        (role == Role.mafia && target == 0) ||
+        nightOptions(seat).contains(target);
+    if (!legal) throw ArgumentError('Illegal night choice');
+    _nightPick[seat] = target;
+    if (role == Role.mafia && target != null && _leader == null) {
+      _leader = seat;
+    }
+    if (role == Role.detective && target != null) {
+      detectiveSawMafia = roleOf(target) == Role.mafia;
+    }
+  }
+
+  /// Whether the bot teammates would follow [pick] (0 = no kill) tonight.
+  bool botsAgreeWith(int pick) {
+    final best = _bestDanger;
+    if (best == null) return true;
+    return BotBrain.agrees(pick, best, _danger, targetless: game.targetless);
+  }
+
+  /// The Mafia team's current picks as a human Mafia sees them: humans who
+  /// already chose, and the bots' planned ballots (0 = no kill).
+  Map<int, int> mafiaTeamPicks() {
+    final out = <int, int>{};
+    for (final m in game.members(Role.mafia)..sort()) {
+      if (!seats[m]!.isBot) {
+        if (_nightPick[m] != null) out[m] = _nightPick[m]!;
+      } else if (_bestDanger != null) {
+        out[m] = _botMafiaBallot();
+      }
+    }
+    return out;
+  }
+
+  int _botMafiaBallot() {
+    final best = _bestDanger!;
+    final leader = _leader;
+    if (leader == null) return best;
+    final pick = _nightPick[leader]!;
+    return botsAgreeWith(pick) ? pick : best;
+  }
+
+  /// Teammates a Mafia player sees (A05, د-2).
+  List<int> mafiaTeammates(int seat) => roleOf(seat) != Role.mafia
+      ? const []
+      : [
+          for (var s = 1; s <= 15; s++)
+            if (s != seat && roleOf(s) == Role.mafia) s,
+        ];
+
+  void _resolveNight() {
+    final mafia = game.members(Role.mafia)..sort();
+    final ballots = <int, int>{};
+    final anyHuman = mafia.any((m) => !seats[m]!.isBot);
+    final allBotsTarget = anyHuman ? null : _brain.mafiaTargetAllBots(game);
+    for (final m in mafia) {
+      if (!seats[m]!.isBot) {
+        ballots[m] = _nightPick[m] ?? 0;
+      } else if (anyHuman) {
+        ballots[m] = _bestDanger == null ? 0 : _botMafiaBallot();
+      } else {
+        ballots[m] = _brain.skipsTonight() ? 0 : allBotsTarget!;
+      }
+    }
+    int? choice(Role role, int? Function(int seat) bot) {
+      final seat = game.members(role).firstOrNull;
+      if (seat == null) return null;
+      return seats[seat]!.isBot ? bot(seat) : _nightPick[seat];
+    }
+
+    final protect = choice(Role.doctor, (s) => _brain.doctorChoice(game, s));
+    final check = choice(
+      Role.detective,
+      (s) => _brain.detectiveChoice(game, s),
+    );
+    _lastCheck = check;
+    game.resolveNight(ballots, protect, check);
+    final death = game.narrator.lastWhere(
+      (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
+    );
+    if (death.type == 'DEATH_ANNOUNCE') {
+      final role = roleOf(death.target!).name;
+      _narrate('death_$role', nameSeat: death.target);
+    } else {
+      _narrate('no_death');
+    }
+    phase = RoomPhase.morning;
+    if (ended) _finish();
+  }
+
+  // ---------------------------------------------------------- discussion
+
+  /// From the morning (after a tap) or from a verdict to the next step.
+  void continueGame() {
+    switch (phase) {
+      case RoomPhase.morning:
+        _startDiscussion();
+      case RoomPhase.verdict:
+        _startNight();
+      default:
+        throw StateError('Nothing to continue');
+    }
+  }
+
+  void _startDiscussion() {
+    phase = RoomPhase.discussion;
+    discussionLeft = settings.discussionSeconds;
+    discussionAlive[game.round] = {...game.alive};
+    askedToday = false;
+    hintTarget = null;
+    lastHint = null;
+    _replied.clear();
+    _botQueue.clear();
+    final bots = living.where((s) => seats[s]!.isBot).toList();
+    for (var i = 0; i < bots.length; i++) {
+      _botQueue.add(
+        _BotLine(
+          _clock + settings.botTalkStart + i * settings.botTalkGap,
+          bots[i],
+          main: true,
+        ),
+      );
+    }
+    botsDone = bots.isEmpty;
+  }
+
+  /// The hint is open from day 3; after use two full days pass (Task 1
+  /// rule 8). An unused hint stays (Ahmed, 9 December).
+  bool get hintAvailable =>
+      settings.judgeOn &&
+      game.round >= 3 &&
+      (lastHintRound == null || game.round - lastHintRound! >= 3);
+
+  bool get canAsk =>
+      phase == RoomPhase.discussion &&
+      hintAvailable &&
+      botsDone &&
+      !askedToday &&
+      livingHumans.isNotEmpty;
+
+  void _botMain(int seat) {
+    if (!game.alive.contains(seat) || phase != RoomPhase.discussion) return;
+    final notes = _brain.scores(view, game.round, living);
+    final s = _brain.mainStatement(
+      game,
+      seat,
+      roleOf(seat) == Role.detective ? _lastCheck : null,
+      notes,
+    );
+    _say(s);
+  }
+
+  /// A living human says a sentence from the closed list.
+  void speak(Statement s) {
+    if (phase != RoomPhase.discussion) throw StateError('Not discussing');
+    if (seats[s.speaker]!.isBot || !game.alive.contains(s.speaker)) {
+      throw ArgumentError('Only a living human speaks here');
+    }
+    _say(s);
+  }
+
+  void _say(Statement s) {
+    var st = s;
+    if (st.kind == StatementKind.askWhyVote && st.target != null) {
+      st = st.withVote(lastVoteOf(st.target!));
+    }
+    final note = st.reason ?? '';
+    final a = st.speaker, t = st.target;
+    switch (st.kind) {
+      case StatementKind.suspect:
+        game.statement(a, 'ACCUSE', target: t, note: note);
+      case StatementKind.innocent:
+        game.claimInnocent(a, note: note);
+      case StatementKind.claimDetective:
+        game.claimRole(a, Role.detective, note: note);
+      case StatementKind.checkedMafia:
+        game.claimCheck(a, t!, mafia: true, note: note);
+      case StatementKind.checkedNotMafia:
+        game.claimCheck(a, t!, mafia: false, note: note);
+      case StatementKind.trust:
+        game.statement(a, 'TRUST', target: t, note: note);
+      case StatementKind.challenge:
+        game.statement(a, 'CHALLENGE', target: t, note: st.quoted ?? '');
+      case StatementKind.willVote:
+        game.statement(a, 'WILL_VOTE', target: t, note: note);
+      case StatementKind.askWhyVote:
+        game.statement(a, 'ASK_WHY_VOTE', target: t, note: note);
+      case StatementKind.claimProtect:
+        game.statement(
+          a,
+          'CLAIM_PROTECT',
+          target: t,
+          claimedRole: 'DOCTOR',
+          note: note,
+        );
+      case StatementKind.pass:
+        game.statement(a, 'PASS');
+    }
+    feed.add(
+      FeedEntry(
+        game.round,
+        FeedKind.statement,
+        st.text(name),
+        speaker: a,
+        catchphrase: _catchphrase(a),
+        statement: st,
+      ),
+    );
+    // A bot that is accused, challenged or questioned replies once per day
+    // to each speaker, with a reason in its favour (FU-04).
+    if (t != null &&
+        seats[t]!.isBot &&
+        game.alive.contains(t) &&
+        const {
+          StatementKind.suspect,
+          StatementKind.checkedMafia,
+          StatementKind.challenge,
+          StatementKind.askWhyVote,
+        }.contains(st.kind) &&
+        _replied.add((t, a))) {
+      final facts = factsAbout(game.narrator, t, name, against: false);
+      _botQueue.add(
+        _BotLine(
+          _clock + settings.botReplyDelay,
+          t,
+          reply: Statement(
+            t,
+            StatementKind.innocent,
+            reason: facts.isEmpty ? null : facts.first.text,
+          ),
+        ),
+      );
+    }
+  }
+
+  /// The latest public ballot of [seat] (null = abstained or never voted).
+  int? lastVoteOf(int seat) {
+    final v = game.publicEvents.where(
+      (e) => e.type == 'VOTE' && e.actor == seat,
+    );
+    return v.isEmpty ? null : v.last.target;
+  }
+
+  /// Living players who have voted at least once (for "why did you vote").
+  List<int> askWhyTargets(int speaker) => [
+    for (final s in living)
+      if (s != speaker &&
+          game.publicEvents.any((e) => e.type == 'VOTE' && e.actor == s))
+        s,
+  ];
+
+  /// Today's sentences by other players that [speaker] may challenge.
+  List<FeedEntry> challengeable(int speaker) => [
+    for (final f in feed.reversed)
+      if (f.round == game.round &&
+          f.kind == FeedKind.statement &&
+          f.speaker != speaker &&
+          f.statement?.kind != StatementKind.challenge)
+        f,
+  ].take(6).toList();
+
+  /// Ready-made reasons for a sentence (FU-04): against the target of an
+  /// accusation or challenge, in favour of the speaker for "I am innocent"
+  /// and of the target for "I trust X".
+  List<Fact> reasonsFor(StatementKind kind, int speaker, int? target) =>
+      switch (kind) {
+        StatementKind.suspect ||
+        StatementKind.willVote ||
+        StatementKind.challenge ||
+        StatementKind.askWhyVote when target != null => factsAbout(
+          game.narrator,
+          target,
+          name,
+          against: true,
+        ),
+        StatementKind.innocent => factsAbout(
+          game.narrator,
+          speaker,
+          name,
+          against: false,
+        ),
+        StatementKind.trust when target != null => factsAbout(
+          game.narrator,
+          target,
+          name,
+          against: false,
+        ),
+        _ => const [],
+      };
+
+  /// A living human asks the judge (Task 1 rule 8, D-122): everyone sees
+  /// the named player and the percentage.
+  JudgeAdvice askJudge(int requester) {
+    if (!canAsk) throw StateError('The judge cannot be asked now');
+    if (seats[requester]!.isBot || !game.alive.contains(requester)) {
+      throw ArgumentError('Only a living human asks');
+    }
+    final advice = _hintJudge.advise(
+      view,
+      living,
+      ordinaryWeights: _votesModel.weights,
+    );
+    final target = advice.target!;
+    game.logAdvice(requester, target, advice.targetSuspicion);
+    lastHintRound = game.round;
+    hintTarget = target;
+    askedToday = true;
+    lastHint = advice;
+    final pct = '${(100 * advice.targetSuspicion).toStringAsFixed(1)}%';
+    final ladder = judgeLines['hint']!.sublist(0, 6);
+    final step = (advice.targetSuspicion * 6).floor().clamp(0, 5);
+    final line = ladder[step];
+    feed.add(
+      FeedEntry(
+        game.round,
+        FeedKind.judge,
+        '${line.text} ${name(target)} ($pct)',
+        clips: [line.audio],
+      ),
+    );
+    return advice;
+  }
+
+  /// Everyone is ready, or the 120 seconds ended. Remaining bot sentences
+  /// are said first so each bot keeps its one main sentence.
+  void endDiscussion() {
+    if (phase != RoomPhase.discussion) throw StateError('Not discussing');
+    for (final b in [..._botQueue]..sort((a, b) => a.at.compareTo(b.at))) {
+      if (b.main) _botMain(b.seat);
+    }
+    _botQueue.clear();
+    botsDone = true;
+    // «مسكتكم» check every day after the hint window (Task 1 rule 8),
+    // after the answer when someone asked (review item 14).
+    if (settings.judgeOn && _gotchaJudge.threshold != null) {
+      final advice = _gotchaJudge.advise(
+        view,
+        living,
+        ordinaryWeights: _votesModel.weights,
+      );
+      if (advice.announced.isNotEmpty) {
+        _gotcha(advice.announced);
+        return;
+      }
+    }
+    _queue(TurnKind.vote, _startVoteSeats());
+  }
+
+  List<int> _startVoteSeats() {
+    phase = RoomPhase.vote;
+    _ballots.clear();
+    return livingHumans;
+  }
+
+  void _gotcha(List<int> suspects) {
+    accused = [...suspects]..sort();
+    gotchaAccused.addAll(accused);
+    game.log('CODEFATHER_ANNOUNCE', note: 'Gotcha: ${accused.join(", ")}.');
+    _narrate('gotcha');
+    _judgeSays('pre_claim');
+    _judgeSays('claim');
+    _judgeSays('after');
+    for (final a in accused) {
+      final facts = factsAbout(game.narrator, a, name, against: true);
+      feed.add(
+        FeedEntry(
+          game.round,
+          FeedKind.system,
+          facts.isEmpty
+              ? 'متهم: ${name(a)}'
+              : 'متهم: ${name(a)}. والسبب: ${facts.first.text}',
+        ),
+      );
+    }
+    feed.add(
+      FeedEntry(game.round, FeedKind.system, 'القاضي بيخمّن وممكن يغلط.'),
+    );
+    phase = RoomPhase.prisonBallot;
+    _approvals.clear();
+    _queue(TurnKind.prison, livingHumans.where((s) => !accused.contains(s)));
+  }
+
+  // ---------------------------------------------------------------- vote
+
+  /// The current human's ballot (null = abstain); ends the turn.
+  void castVote(int? target) {
+    _requireTurn(TurnKind.vote);
+    final seat = currentTurn!.seat;
+    if (target != null && (target == seat || !game.alive.contains(target))) {
+      throw ArgumentError('Illegal vote');
+    }
+    _ballots[seat] = target ?? 0;
+    endTurn();
+  }
+
+  void _resolveVote() {
+    final bots = living.where((s) => seats[s]!.isBot).toList();
+    final ballots = <int, int>{
+      for (final h in livingHumans) h: _ballots[h] ?? 0,
+    };
+    final notes = _brain.botVotes(game, view, bots, hintTarget, ballots);
+    final round = game.round;
+    game.resolveDay(ballots);
+    if (notes != null) {
+      _votesModel.addDay(
+        game.narrator.where((e) => e.type == 'VOTE' && e.round == round),
+        notes,
+      );
+    }
+    final out = game.narrator.lastWhere(
+      (e) =>
+          e.type == 'ELIMINATE' || e.type == 'VOTE_TIE' || e.type == 'NO_VOTES',
+    );
+    verdict = Verdict(
+      prison: false,
+      out: out.target == null ? const [] : [out.target!],
+      ballots: Map.unmodifiable(ballots),
+    );
+    if (out.target != null) {
+      _narrate('expel_${roleOf(out.target!).name}', nameSeat: out.target);
+    } else {
+      _narrate('no_expel');
+    }
+    phase = RoomPhase.verdict;
+    if (ended) _finish();
+  }
+
+  // ------------------------------------------------------- prison ballot
+
+  /// The current human's approvals, one per accused (missing = no).
+  void castPrison(Map<int, bool> approve) {
+    _requireTurn(TurnKind.prison);
+    if (approve.keys.any((a) => !accused.contains(a))) {
+      throw ArgumentError('Not accused');
+    }
+    _approvals[currentTurn!.seat] = Map.of(approve);
+    endTurn();
+  }
+
+  void _resolvePrison() {
+    final voters = living.where((s) => !accused.contains(s)).toList();
+    final notes = _brain.scores(view, game.round, living);
+    final approvals = {for (final a in accused) a: 0};
+    for (final v in voters) {
+      final choice = seats[v]!.isBot
+          ? _brain.prisonVotes(game, v, accused, notes)
+          : _approvals[v];
+      if (choice == null) continue; // abstained: still in the denominator
+      for (final a in accused) {
+        final yes = choice[a] ?? false;
+        game.log(
+          'PRISON_VOTE',
+          actor: v,
+          target: a,
+          result: yes ? 'YES' : 'NO',
+        );
+        if (yes) approvals[a] = approvals[a]! + 1;
+      }
+    }
+    game.resolvePrisonBallot(approvals, voters.length);
+    final jailed = [
+      for (final e in game.narrator)
+        if (e.type == 'JAIL' && e.round == game.round - (ended ? 0 : 1))
+          e.target!,
+    ];
+    verdict = Verdict(
+      prison: true,
+      out: jailed,
+      approvals: Map.unmodifiable(approvals),
+      eligible: voters.length,
+    );
+    if (jailed.isEmpty) {
+      _narrate('no_jail');
+    } else {
+      final line = _pickLine(
+        'jail',
+        narratorLines['jail']!
+            .where((l) => l.code != 'jail_role_intro')
+            .toList(),
+      );
+      final intro = narratorLines['jail']!.firstWhere(
+        (l) => l.code == 'jail_role_intro',
+      );
+      final names = jailed
+          .map((s) => '${name(s)} (${roleLabel(roleOf(s).name.toUpperCase())})')
+          .join('، ');
+      feed.add(
+        FeedEntry(
+          game.round,
+          FeedKind.narrator,
+          '${line.text} $names',
+          clips: [
+            line.audio,
+            for (final s in jailed) ...[
+              seats[s]!.character.nameClip,
+              intro.audio,
+              'assets/sounds/narrator/roles/role_${roleOf(s).name}.mp3',
+            ],
+          ],
+        ),
+      );
+    }
+    accused = const [];
+    phase = RoomPhase.verdict;
+    if (ended) _finish();
+  }
+
+  // ---------------------------------------------------------------- time
+
+  /// Moves time forward: private turn timers, the discussion and the bots'
+  /// sentences.
+  void tick(double seconds) {
+    if (ended) return;
+    if (turnStarted) {
+      turnLeft -= seconds;
+      if (turnLeft <= 0) {
+        final t = currentTurn!;
+        switch (t.kind) {
+          case TurnKind.vote:
+            castVote(null);
+          case TurnKind.prison:
+            _approvals.remove(t.seat);
+            endTurn();
+          default:
+            endTurn();
+        }
+      }
+      return;
+    }
+    if (phase != RoomPhase.discussion) return;
+    _clock += seconds;
+    discussionLeft -= seconds;
+    _botQueue.sort((a, b) => a.at.compareTo(b.at));
+    while (_botQueue.isNotEmpty && _botQueue.first.at <= _clock) {
+      final b = _botQueue.removeAt(0);
+      if (b.main) {
+        _botMain(b.seat);
+      } else if (game.alive.contains(b.seat)) {
+        _say(b.reply!);
+      }
+    }
+    if (!botsDone && !_botQueue.any((b) => b.main)) botsDone = true;
+    if (discussionLeft <= 0 || (botsDone && livingHumans.isEmpty)) {
+      endDiscussion();
+    }
+  }
+
+  // ----------------------------------------------------------------- end
+
+  void _finish() {
+    phase = RoomPhase.ended;
+    _turns.clear();
+    turnStarted = false;
+    final end = game.narrator.lastWhere((e) => e.type == 'GAME_END');
+    _narrate(switch (game.outcome!) {
+      Outcome.village => 'win_village',
+      Outcome.mafia => 'win_mafia',
+      Outcome.draw => 'draw',
+    });
+    summary = MatchSummary(
+      game.outcome!,
+      end.note,
+      [
+        for (var s = 1; s <= 15; s++)
+          SeatSummary(seats[s]!, roleOf(s), game.alive.contains(s)),
+      ],
+      narratorStory(game, settings.story, name, gotchaAccused),
+      judgeEndLines(
+        game,
+        gotchaAccused,
+        name,
+        (s) => seats[s]!.character.female,
+        _lines,
+      ),
+    );
+  }
+}

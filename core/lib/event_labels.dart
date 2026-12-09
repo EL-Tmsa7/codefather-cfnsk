@@ -23,13 +23,22 @@ String eventLabel(Event e, String Function(int seat) name) {
     'MAFIA_WARNING' => 'تحذير للمافيا: ليلتين من غير هدف',
     'MAFIA_KILL_CHOICE' =>
       e.target == null ? 'اختيار $a: بدون قتل' : 'اختيار $a: قتل $t',
-    'DOCTOR_PROTECT' => 'الدكتور حمى $t',
+    'DOCTOR_PROTECT' =>
+      e.target == null ? 'الدكتور مختارش حد' : 'الدكتور حمى $t',
     'DETECTIVE_CHECK' => 'المحقق كشف على $t',
     'DETECTIVE_RESULT' =>
       e.result == 'MAFIA' ? 'النتيجة: $t مافيا' : 'النتيجة: $t مش مافيا',
     'DEATH_ANNOUNCE' => 'وفاة بالليل: $t',
     'NO_DEATH_ANNOUNCE' => 'محدش مات الليلة دي',
-    'ACCUSE' => 'شك من $a في $t',
+    'ACCUSE' => e.target == null ? 'كلام من $a' : 'شك من $a في $t',
+    'TRUST' => 'ثقة من $a في $t',
+    'CHALLENGE' => 'اعتراض من $a على كلام $t',
+    'WILL_VOTE' => '$a هيصوّت ضد $t',
+    'ASK_WHY_VOTE' => 'سؤال من $a لـ $t عن صوته',
+    'CLAIM_PROTECT' => 'ادعاء من $a: «أنا الدكتور وحميت $t»',
+    'PASS' => '$a معندوش كلام',
+    'PRISON_VOTE' =>
+      e.result == 'YES' ? '$a موافق على سجن $t' : '$a مش موافق على سجن $t',
     'CLAIM_ROLE' => 'ادعاء من $a: «أنا ${roleLabel(e.claimedRole)}»',
     'CLAIM_INNOCENT' => 'إعلان براءة من $a',
     'CLAIM_CHECK' =>
