@@ -1,0 +1,3 @@
+step,move,village_pct,openingVoteScale,openingNoise,teammatePair,threshold
+0,start,94.575,0.0743256,0.0015,0.1,0.74
+1,no neighbour gains 0.2 point: stop,94.575,0.0743256,0.0015,0.1,0.74

@@ -115,7 +115,7 @@ void main() {
 
   test('the app judge uses the J2 settings only with smart bots', () {
     expect(JudgeAdvisor(JudgeId.codefather).threshold, .74);
-    expect(codefatherJ2Params.teammatePair, .05);
+    expect(codefatherJ2Params.teammatePair, .1);
     expect(codefatherParams.teammatePair, 1);
   });
 

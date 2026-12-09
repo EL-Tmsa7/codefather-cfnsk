@@ -1,0 +1,8 @@
+case,mafia,set,matches,village,village_pct,margin95,hints,hint_correct,accuracy_pct,announcements,announce_correct
+codefather_J1_oldbots,S100,X,2000,1770,88.50,1.40,3479,2887,82.98,705,697
+codefather_J1_smartbots,S100,X,2000,1700,85.00,1.56,3505,3022,86.22,695,692
+codefather_J1_smartbots_pair0.1,S100,X,2000,1892,94.60,0.99,3006,2759,91.78,1558,1528
+codefather_J1_smartbots_pair0.02,S100,X,2000,1895,94.75,0.98,2985,2738,91.73,1578,1547
+boss_smartbots,S100,X,2000,1487,74.35,1.91,3663,2900,79.17,19,19
+informant_smartbots,S100,X,2000,1564,78.20,1.81,3365,2477,73.61,0,0
+blind_smartbots,S100,X,2000,1358,67.90,2.05,3442,1008,29.29,0,0

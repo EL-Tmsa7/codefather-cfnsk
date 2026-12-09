@@ -90,9 +90,9 @@ const codefatherJ2Params = HardParams(
   dissentRatio: 1,
   ordinaryInformed: .5,
   openingVoteScale: .0743256,
-  openingNoise: .00075,
+  openingNoise: .0015,
   threshold: .74,
-  teammatePair: .05,
+  teammatePair: .1,
 );
 
 /// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
