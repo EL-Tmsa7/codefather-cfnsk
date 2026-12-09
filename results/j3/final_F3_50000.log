@@ -1,0 +1,17 @@
+blind,S100,F3,50000,6938,13.88,0.30,88937,26789,30.12,0,0   (190s) {kill_other: 260819, quiet: 770379, kill_threat: 34398, kill_frame: 48816, bus: 25341, frame: 245, counter: 155}
+rookie,S100,F3,50000,7523,15.05,0.31,89372,31588,35.34,0,0   (375s) {kill_other: 262543, quiet: 774079, kill_threat: 34307, kill_frame: 49141, bus: 21133, frame: 197, counter: 157}
+mentor,S100,F3,50000,6127,12.25,0.29,86160,29671,34.44,0,0   (568s) {kill_other: 267337, quiet: 792688, kill_threat: 24068, kill_frame: 49549, bus: 12116, frame: 181, counter: 119}
+boss,S100,F3,50000,6544,13.09,0.30,94826,36860,38.87,0,0   (777s) {kill_other: 241518, quiet: 800056, kill_threat: 70906, bus: 14570, kill_frame: 47685, frame: 85, counter: 53}
+scout,S100,F3,50000,5312,10.62,0.27,86256,27584,31.98,0,0   (965s) {kill_other: 266755, quiet: 788921, kill_threat: 23178, kill_frame: 49257, bus: 11862, frame: 146, counter: 116}
+informant_J2,S100,F3,50000,5652,11.30,0.28,85607,25364,29.63,0,0   (1152s) {kill_other: 263569, quiet: 785231, kill_threat: 23910, bus: 12540, kill_frame: 48032, frame: 135, counter: 128}
+codefather_J2,S100,F3,50000,16019,32.04,0.41,97308,56672,58.24,7850,4219   (1401s) {kill_other: 246249, quiet: 790809, kill_threat: 70905, bus: 16374, kill_frame: 48718, frame: 79, counter: 53}
+codefather_J3,S100,F3,50000,17610,35.22,0.42,95859,51126,53.33,20314,5868   (1651s) {kill_other: 242274, quiet: 785362, kill_threat: 70968, bus: 20575, kill_frame: 48131, frame: 97, counter: 54}
+blind,R,F3,50000,31737,63.47,0.42,93397,29919,32.03,0,0   (1832s) {kill_other: 253388, quiet: 738765, kill_threat: 40806, bus: 22912, kill_frame: 45355, frame: 232, counter: 137}
+rookie,R,F3,50000,35016,70.03,0.40,93169,37988,40.77,0,0   (2021s) {kill_other: 251156, quiet: 732206, kill_threat: 40765, bus: 21191, kill_frame: 44236, frame: 197, counter: 139}
+mentor,R,F3,50000,33363,66.73,0.41,94648,38475,40.65,0,0   (2219s) {kill_other: 265653, quiet: 756303, kill_threat: 28500, bus: 16308, kill_frame: 47512, frame: 205, counter: 121}
+boss,R,F3,50000,46051,92.10,0.24,93916,63466,67.58,14096,14093   (2428s) {kill_other: 210864, quiet: 694065, kill_threat: 70907, bus: 19317, kill_frame: 33776, frame: 101, counter: 53}
+scout,R,F3,50000,32014,64.03,0.42,94648,36327,38.38,0,0   (2619s) {kill_other: 266229, quiet: 754456, kill_threat: 28468, bus: 16445, kill_frame: 47859, frame: 185, counter: 121}
+informant_J2,R,F3,50000,32326,64.65,0.42,94464,37325,39.51,0,0   (2816s) {kill_other: 264042, quiet: 754676, kill_threat: 28887, kill_frame: 47153, bus: 16518, frame: 181, counter: 125}
+codefather_J2,R,F3,50000,38916,77.83,0.36,94321,52030,55.16,6632,2780   (3050s) {kill_other: 223132, quiet: 702472, kill_threat: 70906, bus: 20941, kill_frame: 39043, frame: 116, counter: 53}
+codefather_J3,R,F3,50000,34966,69.93,0.40,94550,43976,46.51,19698,4280   (3289s) {kill_other: 228246, quiet: 718257, kill_threat: 70968, bus: 22936, kill_frame: 41657, frame: 133, counter: 53}
+exit 0
