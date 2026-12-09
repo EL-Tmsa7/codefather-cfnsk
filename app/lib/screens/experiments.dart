@@ -37,7 +37,12 @@ class _ExperimentsScreenState extends State<ExperimentsScreen> {
       return;
     }
     setState(() {
-      match = playJudge(start, judge, smartMafia: smartMafia);
+      match = playJudge(
+        start,
+        judge,
+        smartMafia: smartMafia,
+        smartBots: true, // J2: the smarter bots of every level
+      );
       matchJudge = judge;
     });
   }
