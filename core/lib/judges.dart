@@ -1,0 +1,199 @@
+/// The seven judges a live match can use (names decided 6–9 December).
+///
+/// Each judge reads only public events and returns a suspicion value in
+/// [0, 1] for every living seat, the seat it names, and at most once per
+/// match an announcement («مسكتكم») when every remaining Mafia member
+/// reaches its threshold. The announcement is only computed inside
+/// [JudgeAdvisor.advise], so it always follows a player's question.
+library;
+
+import 'dart:math';
+
+import 'easy.dart';
+import 'hard.dart';
+import 'judge.dart';
+import 'medium.dart';
+import 'task2.dart';
+import 'task2_judges.dart';
+
+enum JudgeLevel { easy, medium, hard }
+
+enum JudgeId {
+  /// The dumb baseline. Outside the game; experiments only.
+  blind('Blind', 'الأعمى', null, baseline: true),
+
+  /// Task 1 judges, frozen.
+  rookie('Rookie', 'الصبي', JudgeLevel.easy),
+  mentor('Mentor', 'المعلّم', JudgeLevel.medium),
+  boss('Boss', 'الكبير', JudgeLevel.hard),
+
+  /// Task 2 judges, tuned against the smart Mafia (T2-RUN-02).
+  scout('Scout', 'الكشّاف', JudgeLevel.easy),
+  informant('Informant', 'المخبر', JudgeLevel.medium),
+  codefather('Codefather', 'الكود فاذر', JudgeLevel.hard);
+
+  final String english, arabic;
+  final JudgeLevel? level;
+  final bool baseline;
+  const JudgeId(this.english, this.arabic, this.level, {this.baseline = false});
+
+  /// Judges a host may pick in a room (the baseline is not in the game).
+  static List<JudgeId> get playable =>
+      values.where((j) => !j.baseline).toList();
+}
+
+/// Tuned weights from `results/task2/hill_*_best.txt` (T2-RUN-02).
+const scoutWeights = [4.0, 0.0, 8.0, 8.0, 0.0, 0.0, -4.0, 1.0];
+const informantWeights = [5.0, -2.0, -6.0, 2.5, -7.5, 2.0, 0.0];
+const codefatherParams = HardParams(
+  claimMafiaOnMafia: .02,
+  claimMafiaOnInnocent: 18,
+  detectorTrue: 40,
+  detectorFalse: .02,
+  followRatio: 1,
+  dissentRatio: 1,
+  ordinaryInformed: .5,
+  openingVoteScale: .0371628,
+  openingNoise: .003,
+  threshold: .74, // Ahmed chose 74% (F1, 9 December).
+);
+
+/// Task 1 Hard: Task 1 constants, Gotcha at 95% (FU-10).
+const bossParams = HardParams();
+
+class JudgeAdvice {
+  /// The seat the judge names, or null if nobody is alive to name.
+  final int? target;
+
+  /// Suspicion in [0, 1] for every living seat. For the Bayesian judges it
+  /// is the posterior probability of being Mafia; for the rule and team
+  /// judges it is a relative score (see [JudgeAdvisor]).
+  final Map<int, double> suspicion;
+
+  /// Non-empty only on the single «مسكتكم» announcement.
+  final List<int> announced;
+  const JudgeAdvice(this.target, this.suspicion, this.announced);
+
+  double get targetSuspicion => target == null ? 0 : suspicion[target]!;
+}
+
+class JudgeAdvisor {
+  final JudgeId id;
+  final int seats, mafiaCount;
+  final Random random;
+  final MediumJudge _teams;
+  bool announced = false;
+
+  JudgeAdvisor(this.id, {this.seats = 15, this.mafiaCount = 3, int seed = 0})
+    : random = Random(seed),
+      _teams = MediumJudge(seats, mafiaCount);
+
+  /// The announcement threshold per remaining Mafia member, or null if this
+  /// judge never announces (only the Bayesian Hard judges do).
+  double? get threshold => switch (id) {
+    JudgeId.boss => bossParams.threshold,
+    JudgeId.codefather => codefatherParams.threshold,
+    _ => null,
+  };
+
+  JudgeAdvice advise(
+    List<Event> events,
+    List<int> living, {
+    List<double>? ordinaryWeights,
+  }) {
+    final public = events.where((e) => e.visibility == 'ALL').toList();
+    final order = [...living]..sort();
+    if (order.isEmpty) return const JudgeAdvice(null, {}, []);
+    final weights = ordinaryWeights ?? List.filled(seats + 1, 0.0);
+    Map<int, double> suspicion;
+    int target;
+    switch (id) {
+      case JudgeId.blind:
+        final judge = Judge(seats, mafiaCount, Policy.simpleBaseline);
+        public.forEach(judge.observe);
+        suspicion = {for (final s in order) s: judge.scores[s]};
+        // Half of its hints are random, as in the experiments (D-132).
+        target = random.nextBool()
+            ? order[random.nextInt(order.length)]
+            : _best(order, suspicion);
+      case JudgeId.rookie:
+        final points = const EasyRules(0, 2, 8).suspicionPoints(public, order);
+        suspicion = _relative(order, {
+          for (final s in order) s: points[s]!.toDouble(),
+        });
+        target = const EasyRules(0, 2, 8).recommend(public, order);
+      case JudgeId.scout:
+        final judge = const Easy2Judge(scoutWeights);
+        suspicion = _relative(order, judge.points(public, order));
+        target = judge.recommend(public, order);
+      case JudgeId.mentor:
+        final feasible = _teams.feasible(public);
+        suspicion = _teamShare(order, feasible);
+        // Task 1 Medium as played: no bonus for votes against the hint.
+        target = _teams.recommend(public, order, feasible, hintVoteBonus: 0);
+      case JudgeId.informant:
+        final feasible = _teams.feasible(public);
+        suspicion = _teamShare(order, feasible);
+        target = const Medium2Judge(
+          informantWeights,
+          Easy2Judge(Easy2Judge.defaults),
+        ).recommend(public, order, feasible, weights);
+      case JudgeId.boss || JudgeId.codefather:
+        final feasible = _teams.feasible(public);
+        final p = hardPosterior(
+          seats,
+          feasible,
+          public,
+          params: id == JudgeId.boss ? bossParams : codefatherParams,
+          ordinaryVoteWeights: id == JudgeId.codefather ? weights : null,
+        );
+        suspicion = {for (final s in order) s: p[s]};
+        target = _best(order, suspicion);
+    }
+    return JudgeAdvice(target, suspicion, _announce(public, order, suspicion));
+  }
+
+  List<int> _announce(
+    List<Event> public,
+    List<int> order,
+    Map<int, double> suspicion,
+  ) {
+    final t = threshold;
+    if (t == null || announced) return const [];
+    final remaining =
+        mafiaCount -
+        public
+            .where((e) => e.type == 'ROLE_REVEAL' && e.result == 'MAFIA')
+            .length;
+    final suspects = [
+      for (final s in order)
+        if (suspicion[s]! >= t - 1e-12) s,
+    ];
+    if (remaining <= 0 || suspects.length != remaining) return const [];
+    announced = true;
+    return suspects;
+  }
+
+  static int _best(List<int> order, Map<int, double> s) =>
+      order.reduce((a, b) => s[b]! > s[a]! ? b : a);
+
+  /// Rule points mapped to [0, 1]: the lowest living score is 0 and the
+  /// highest is 1 (all equal = 0).
+  static Map<int, double> _relative(List<int> order, Map<int, double> p) {
+    final lo = order.map((s) => p[s]!).reduce(min);
+    final hi = order.map((s) => p[s]!).reduce(max);
+    return {for (final s in order) s: hi == lo ? 0 : (p[s]! - lo) / (hi - lo)};
+  }
+
+  /// Share of the rule-allowed Mafia teams that contain each seat.
+  static Map<int, double> _teamShare(
+    List<int> order,
+    List<List<int>> feasible,
+  ) {
+    if (feasible.isEmpty) return {for (final s in order) s: 0};
+    return {
+      for (final s in order)
+        s: feasible.where((t) => t.contains(s)).length / feasible.length,
+    };
+  }
+}

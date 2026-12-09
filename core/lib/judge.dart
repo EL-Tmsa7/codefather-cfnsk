@@ -7,6 +7,10 @@ class Event {
   final String phase, type, visibility, note;
   final int? actor, target;
   final String? claimedRole, result;
+
+  /// True when a bot acted, false for a human; null keeps the Task 1
+  /// simulator behaviour (every actor is a bot).
+  final bool? isBot;
   const Event(
     this.seq,
     this.round,
@@ -18,8 +22,10 @@ class Event {
     this.result,
     this.visibility = 'ALL',
     this.note = '',
+    this.isBot,
   });
-  Map<String, Object?> toJson() => {
+  Map<String, Object?> toJson({String? matchId}) => {
+    if (matchId != null) 'match_id': matchId,
     'seq': seq,
     'round': round,
     'phase': phase,
@@ -29,7 +35,7 @@ class Event {
     'claimed_role': claimedRole,
     'claimed_result': result,
     'visible_to': visibility,
-    'is_bot': actor == null ? null : true,
+    'is_bot': actor == null ? null : isBot ?? true,
     'note': note,
   };
 }

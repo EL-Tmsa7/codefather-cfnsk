@@ -36,6 +36,12 @@ class Match {
   /// denominator (living seats minus the accused, abstainers included).
   Map<int, int>? prisonApprovals;
   int prisonEligible = 0;
+
+  /// Seats played by humans; every other actor is a bot (export is_bot).
+  final Set<int> humans = {};
+
+  /// Identifier written into every exported event row (review item 15).
+  String matchId = '';
   Match.withRoles(Map<int, Role> roster, this.random)
     : roles = Map.unmodifiable(roster),
       alive = {...roster.keys} {
@@ -95,7 +101,56 @@ class Match {
         claimedRole: claimedRole,
         visibility: visibility,
         note: note,
+        isBot: actor == null ? null : !humans.contains(actor),
       ),
+    );
+  }
+
+  /// Rows for the CSV/JSON export, with match_id and the true is_bot value.
+  List<Map<String, Object?>> exportRows() => [
+    for (final e in _events) e.toJson(matchId: matchId),
+  ];
+
+  void _speaker(int actor) {
+    if (night || outcome != null || !alive.contains(actor))
+      throw StateError('Only living players speak by day');
+  }
+
+  /// Public claim of a role (D-122, review item 9). A claim may be a lie.
+  void claimRole(int actor, Role role) {
+    _speaker(actor);
+    log('CLAIM_ROLE', actor: actor, claimedRole: role.name.toUpperCase());
+  }
+
+  /// "I am innocent" (D-122, review item 9).
+  void claimInnocent(int actor) {
+    _speaker(actor);
+    log('CLAIM_INNOCENT', actor: actor);
+  }
+
+  /// "I checked X: Mafia / not Mafia". Anyone may claim it, even falsely.
+  void claimCheck(int actor, int target, {required bool mafia}) {
+    _speaker(actor);
+    if (!alive.contains(target) && !roles.containsKey(target))
+      throw ArgumentError('Unknown target');
+    log(
+      'CLAIM_CHECK',
+      actor: actor,
+      target: target,
+      claimedRole: 'DETECTIVE',
+      result: mafia ? 'MAFIA' : 'NOT_MAFIA',
+    );
+  }
+
+  /// A player asks the judge; the event keeps the requester and the
+  /// suspicion percentage of the named player (D-122, review item 13).
+  void logAdvice(int requester, int target, double suspicion) {
+    _speaker(requester);
+    log(
+      'ASK_CODEFATHER',
+      actor: requester,
+      target: target,
+      result: '${(100 * suspicion).toStringAsFixed(1)}%',
     );
   }
 
