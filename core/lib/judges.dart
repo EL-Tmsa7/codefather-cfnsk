@@ -102,8 +102,8 @@ const codefatherJ2Params = HardParams(
 );
 
 /// Codefather after Goal J3, against the cunning Mafia: the J2 model with
-/// teammatePair 0.05 and the Mafia claim rate of the speech model at 0.1,
-/// tuned on set T3 (results/j3/hill_codefatherJ3_best.txt).
+/// teammatePair 0.05, the Mafia claim rate of the speech model at 0.1 and
+/// the co-vote evidence at 4, tuned on set T3 (rounds A and B) (results/j3/hill_codefatherJ3_best.txt).
 const codefatherJ3Params = HardParams(
   claimMafiaOnMafia: .02,
   claimMafiaOnInnocent: 18,
@@ -117,6 +117,7 @@ const codefatherJ3Params = HardParams(
   threshold: .74,
   teammatePair: .05,
   mafiaClaimRate: .1,
+  coVoteFactor: 4,
 );
 
 /// Codefather's «مسكتكم» threshold in the room with the smarter bots:
@@ -189,6 +190,7 @@ class JudgeAdvisor {
     List<int> living, {
     List<double>? ordinaryWeights,
     Iterable<(int, int)> pairs = const [],
+    Iterable<(int, int)> coVotes = const [],
   }) {
     final public = events.where((e) => e.visibility == 'ALL').toList();
     final order = [...living]..sort();
@@ -254,6 +256,8 @@ class JudgeAdvisor {
           pairs: smartBots ? pairs : const [],
           pairFactor: _codefather.teammatePair,
           mafiaClaimRate: _codefather.mafiaClaimRate,
+          coVotes: smartBots ? coVotes : const [],
+          coVoteFactor: _codefather.coVoteFactor,
         );
         final total = raw.fold(0.0, (a, b) => a + b) / mafiaCount;
         if (total > 0 && total.isFinite) {

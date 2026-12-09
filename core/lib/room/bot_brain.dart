@@ -26,7 +26,7 @@ const appCunning = CunningParams(
   dayTemp: .05,
   claimCost: .4,
   busRate: .9,
-  focusRate: .9,
+  focusRate: .1,
   deadAccuse: 1,
   doctorGuard: 1,
   detectiveFocus: 1,

@@ -13,7 +13,7 @@ import '../data/characters.dart';
 import '../data/judge_lines.dart';
 import '../data/narrator_lines.dart';
 import '../event_labels.dart' show roleLabel;
-import '../hard_opening.dart' show teamPairs;
+import '../hard_opening.dart' show teamCoVotes, teamPairs;
 import '../judge.dart' show Event;
 import '../judges.dart';
 import '../match.dart';
@@ -742,6 +742,7 @@ class RoomMatch {
       living,
       ordinaryWeights: _votesModel.weights,
       pairs: teamPairs(game.publicEvents),
+      coVotes: teamCoVotes(game.publicEvents),
     );
     final target = advice.target!;
     game.logAdvice(requester, target, advice.targetSuspicion);
@@ -781,6 +782,7 @@ class RoomMatch {
         living,
         ordinaryWeights: _votesModel.weights,
         pairs: teamPairs(game.publicEvents),
+        coVotes: teamCoVotes(game.publicEvents),
       );
       if (advice.announced.isNotEmpty) {
         _gotcha(advice.announced);
