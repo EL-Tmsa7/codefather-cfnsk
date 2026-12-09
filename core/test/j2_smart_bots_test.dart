@@ -125,47 +125,51 @@ void main() {
     expect(codefatherParams.teammatePair, 1);
   });
 
-  test('app: bot Mafia never name a teammate on a free day', () {
-    final total = [0, 0, 0, 0];
-    for (var seed = 1; seed <= 80; seed++) {
-      final m = RoomMatch(const [HumanPlayer('أحمد', 4)], seed: seed);
-      final r = Random(seed);
-      var guard = 0;
-      while (!m.ended && guard++ < 3000) {
-        final t = m.currentTurn;
-        if (t != null) {
-          m.startTurn();
-          if (t.kind == TurnKind.vote) {
-            m.castVote(null);
-          } else if (t.kind == TurnKind.prison) {
-            m.castPrison(const {});
+  test(
+    'app (J3 bots): Mafia rarely name a teammate; bots vote as they said',
+    () {
+      final total = [0, 0, 0, 0];
+      for (var seed = 1; seed <= 80; seed++) {
+        final m = RoomMatch(const [HumanPlayer('أحمد', 4)], seed: seed);
+        final r = Random(seed);
+        var guard = 0;
+        while (!m.ended && guard++ < 3000) {
+          final t = m.currentTurn;
+          if (t != null) {
+            m.startTurn();
+            if (t.kind == TurnKind.vote) {
+              m.castVote(null);
+            } else if (t.kind == TurnKind.prison) {
+              m.castPrison(const {});
+            } else {
+              m.endTurn();
+            }
+          } else if (m.phase == RoomPhase.discussion) {
+            while (!m.botsDone && m.phase == RoomPhase.discussion) {
+              m.tick(1);
+            }
+            if (m.phase != RoomPhase.discussion) continue;
+            if (m.canAsk && r.nextBool()) m.askJudge(m.livingHumans.first);
+            m.endDiscussion();
           } else {
-            m.endTurn();
+            m.continueGame();
           }
-        } else if (m.phase == RoomPhase.discussion) {
-          while (!m.botsDone && m.phase == RoomPhase.discussion) {
-            m.tick(1);
-          }
-          if (m.phase != RoomPhase.discussion) continue;
-          if (m.canAsk && r.nextBool()) m.askJudge(m.livingHumans.first);
-          m.endDiscussion();
-        } else {
-          m.continueGame();
+        }
+        // Only bots: drop the human's own lines.
+        final human = m.humanSeats.single;
+        final bots = Match.withRoles(m.game.roles, Random(0));
+        final a = audit(m.game);
+        final mine = audit(_only(m.game, human, bots));
+        for (var i = 0; i < 4; i++) {
+          total[i] += a[i] - mine[i];
         }
       }
-      // Only bots: drop the human's own lines.
-      final human = m.humanSeats.single;
-      final bots = Match.withRoles(m.game.roles, Random(0));
-      final a = audit(m.game);
-      final mine = audit(_only(m.game, human, bots));
-      for (var i = 0; i < 4; i++) {
-        total[i] += a[i] - mine[i];
-      }
-    }
-    expect(total[1], greaterThan(100));
-    expect(total[0], 0);
-    expect(total[2] / total[3], greaterThan(.6));
-  });
+      expect(total[1], greaterThan(100));
+      // J3: a Mafia bot may sacrifice a doomed teammate, but rarely.
+      expect(total[0] / total[1], lessThan(.15));
+      expect(total[2] / total[3], greaterThan(.6));
+    },
+  );
 }
 
 /// A copy of [game]'s public log with only [seat]'s accusations and votes,

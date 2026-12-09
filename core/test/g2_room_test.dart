@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:codefather_core/judges.dart';
 import 'package:codefather_core/playable_levels.dart';
 import 'package:codefather_core/room.dart';
+import 'package:codefather_core/cunning.dart';
 import 'package:codefather_core/room/bot_brain.dart';
 import 'package:test/test.dart';
 
@@ -313,18 +314,24 @@ void main() {
   });
 
   group('bot Mafia beside a human Mafia (Ahmed: «يكون فيه ذكاء»)', () {
-    test('they agree with a pick as dangerous as their best', () {
-      final d = {1: 0.0, 2: 1.0, 3: 10.0, 4: 9.0};
-      expect(BotBrain.agrees(4, 3, d, targetless: 0), isTrue);
-      expect(BotBrain.agrees(2, 3, d, targetless: 0), isFalse);
+    test('they agree with a pick about as good as their best', () {
+      final s = {1: .2, 2: .9, 3: .1, 4: .2};
+      expect(BotBrain.agrees(4, 3, s, targetless: 0), isTrue);
+      expect(BotBrain.agrees(2, 3, s, targetless: 0), isFalse);
     });
     test('they refuse a skip that loses or that spares a likely Detective', () {
-      final calm = {1: 0.0, 2: 1.0};
-      expect(BotBrain.agrees(0, 2, calm, targetless: 0), isTrue);
-      expect(BotBrain.agrees(0, 2, calm, targetless: 2), isFalse);
-      expect(BotBrain.agrees(0, 3, {3: 5.0}, targetless: 0), isFalse);
+      final s = {1: .1, 2: .2};
+      expect(BotBrain.agrees(0, 1, s, targetless: 0), isTrue);
+      expect(BotBrain.agrees(0, 1, s, targetless: 2), isFalse);
+      expect(
+        BotBrain.agrees(0, 1, s, targetless: 0, dangerAlive: true),
+        isFalse,
+      );
     });
-    test('a player who exposed a real Mafia member is their target', () {
+    test('killing an exposer confirms him (Ahmed, J3)', () {
+      // A night victim is proven innocent, so his accusation weighs more:
+      // the Mafia's predicted risk is higher after killing him than after
+      // killing a quiet citizen.
       final m = withRole(Role.mafia, humans: const [HumanPlayer('أحمد', 4)]);
       final me = seatOf(m, 'أحمد');
       final mate = m.mafiaTeammates(me).first;
@@ -332,7 +339,7 @@ void main() {
           .where((s) => m.roleOf(s) == Role.citizen)
           .toList();
       final exposer = citizens[0], quiet = citizens[1];
-      final events = [
+      final public = [
         Event(
           1,
           1,
@@ -343,72 +350,44 @@ void main() {
           result: 'MAFIA',
         ),
       ];
-      final brain = BotBrain(1);
-      final d = brain.danger(m.game, events);
-      expect(brain.bestDanger(d), exposer);
-      expect(BotBrain.agrees(quiet, exposer, d, targetless: 0), isFalse);
+      final c = Cunning(const CunningParams(), 1);
+      final mafia = m.game.members(Role.mafia).toSet();
+      double riskAfter(int v) => Cunning.risk(
+        c.village(
+          [...public, Event(0, 2, 'DAY', 'DEATH_ANNOUNCE', target: v)],
+          2,
+          m.living.where((s) => s != v).toList(),
+        ),
+        mafia,
+      );
+      expect(riskAfter(exposer), greaterThan(riskAfter(quiet)));
     });
-    test('in a match: bots refuse a quiet pick and outvote it', () {
-      const pair = [HumanPlayer('أحمد', 4), HumanPlayer('سلمى', 2)];
-      for (var seed = 1; seed < 500; seed++) {
-        final m = RoomMatch(pair, seed: seed);
-        final me = seatOf(m, 'أحمد'), salma = seatOf(m, 'سلمى');
-        if (m.roleOf(me) != Role.mafia || m.roleOf(salma) != Role.citizen) {
-          continue;
-        }
-        final mates = m.mafiaTeammates(me);
-        if (mates.any((s) => !m.seats[s]!.isBot)) continue;
+    test('in a match the bots follow the plan: agree, or vote their own', () {
+      var agreed = 0, refused = 0;
+      for (var seed = 1; seed < 120; seed++) {
+        final m = RoomMatch(const [HumanPlayer('أحمد', 4)], seed: seed);
+        final me = m.humanSeats.single;
+        if (m.roleOf(me) != Role.mafia) continue;
         passRoleCards(m);
-        while (m.phase == RoomPhase.night) {
-          m.startTurn();
-          m.confirmNight(0); // no kill on night 1 (Mafia: skip)
-          m.endTurn();
-        }
-        if (m.phase != RoomPhase.morning || !m.game.alive.contains(salma)) {
-          continue;
-        }
-        m.continueGame();
-        // Salma publicly names a real Mafia member.
-        m.speak(Statement(salma, StatementKind.checkedMafia, target: mates[0]));
-        m.endDiscussion();
-        while (m.currentTurn != null) {
-          m.startTurn();
-          m.castVote(null);
-        }
-        if (m.ended || !m.game.alive.contains(salma)) continue;
-        m.continueGame(); // night 2
-        // Both bot teammates must still be alive to outvote the human.
-        if (mates.any((s) => !m.game.alive.contains(s))) continue;
-        while (m.currentTurn!.seat != me) {
-          m.startTurn();
-          m.endTurn();
-        }
         m.startTurn();
-        final quiet = m
-            .nightOptions(me)
-            .firstWhere((s) => s != salma && m.roleOf(s) == Role.citizen);
-        expect(m.botsAgreeWith(salma), isTrue);
-        expect(m.botsAgreeWith(quiet), isFalse);
-        m.confirmNight(quiet);
+        final options = m.nightOptions(me);
+        final pick = options[seed % options.length];
+        final agree = m.botsAgreeWith(pick);
+        m.confirmNight(pick);
         final picks = m.mafiaTeamPicks();
         for (final mate in m.mafiaTeammates(me)) {
-          if (m.game.alive.contains(mate)) expect(picks[mate], salma);
+          if (agree) {
+            expect(picks[mate], pick);
+          } else {
+            expect(picks[mate], isNot(pick));
+          }
         }
-        m.endTurn();
-        while (m.currentTurn != null) {
-          m.startTurn();
-          m.endTurn();
-        }
-        final kills = m.game.narrator.where(
-          (e) => e.type == 'MAFIA_KILL_CHOICE' && e.round == 2,
-        );
-        expect(
-          kills.where((e) => e.target == salma).length,
-          greaterThan(kills.where((e) => e.target == quiet).length),
-        );
-        return;
+        agree ? agreed++ : refused++;
       }
-      fail('no seed with the needed roles');
+      // On night 1 nobody has said anything, so every victim scores about
+      // the same and the bots agree; refusals are checked in the unit test.
+      expect(agreed, greaterThan(0));
+      expect(agreed + refused, greaterThan(5));
     });
   });
 

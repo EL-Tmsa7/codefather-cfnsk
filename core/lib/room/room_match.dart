@@ -17,6 +17,7 @@ import '../hard_opening.dart' show teamPairs;
 import '../judge.dart' show Event;
 import '../judges.dart';
 import '../match.dart';
+import '../cunning.dart' show Cunning;
 import 'bot_brain.dart';
 import 'facts.dart';
 import 'judge_view.dart';
@@ -189,6 +190,7 @@ class RoomMatch {
   final _nightDone = <int>{};
   Map<int, double> _danger = const {};
   int? _bestDanger;
+  bool _dangerAlive = false;
   int? _leader; // first human Mafia with a confirmed choice
   int? _lastCheck; // the Detective's check of the night that just ended
   bool? detectiveSawMafia;
@@ -250,7 +252,7 @@ class RoomMatch {
       map[s] ??= SeatInfo(s, free[next++], null);
     }
     seats = Map.unmodifiable(map);
-    _brain = BotBrain(seed);
+    _brain = BotBrain(seed)..deal(game);
     _hintJudge = JudgeAdvisor(
       settings.judge,
       seed: seed,
@@ -390,8 +392,13 @@ class RoomMatch {
     _narrate('night');
     final humanMafia = livingHumans.where((s) => roleOf(s) == Role.mafia);
     if (humanMafia.isNotEmpty) {
-      _danger = _brain.danger(game, game.publicEvents);
-      _bestDanger = _danger.isEmpty ? null : _brain.bestDanger(_danger);
+      _danger = _brain.nightScores(game);
+      _bestDanger = _danger.isEmpty ? null : _brain.choosePlan(_danger);
+      final mafia = game.members(Role.mafia).toSet();
+      final public = game.publicEvents.toList();
+      _dangerAlive = game.alive.any(
+        (v) => !mafia.contains(v) && Cunning.threat(public, v, mafia) >= .5,
+      );
     } else {
       _danger = const {};
       _bestDanger = null;
@@ -437,7 +444,13 @@ class RoomMatch {
   bool botsAgreeWith(int pick) {
     final best = _bestDanger;
     if (best == null) return true;
-    return BotBrain.agrees(pick, best, _danger, targetless: game.targetless);
+    return BotBrain.agrees(
+      pick,
+      best,
+      _danger,
+      targetless: game.targetless,
+      dangerAlive: _dangerAlive,
+    );
   }
 
   /// The Mafia team's current picks as a human Mafia sees them: humans who
@@ -474,14 +487,14 @@ class RoomMatch {
     final mafia = game.members(Role.mafia)..sort();
     final ballots = <int, int>{};
     final anyHuman = mafia.any((m) => !seats[m]!.isBot);
-    final allBotsTarget = anyHuman ? null : _brain.mafiaTargetAllBots(game);
+    final allBotsTarget = anyHuman ? null : _brain.mafiaTarget(game);
     for (final m in mafia) {
       if (!seats[m]!.isBot) {
         ballots[m] = _nightPick[m] ?? 0;
       } else if (anyHuman) {
         ballots[m] = _bestDanger == null ? 0 : _botMafiaBallot();
       } else {
-        ballots[m] = _brain.skipsTonight() ? 0 : allBotsTarget!;
+        ballots[m] = allBotsTarget!;
       }
     }
     int? choice(Role role, int? Function(int seat) bot) {
@@ -536,7 +549,11 @@ class RoomMatch {
     _replied.clear();
     _botQueue.clear();
     final bots = living.where((s) => seats[s]!.isBot).toList();
-    _brain.planDay(game, bots, _brain.scores(view, game.round, living));
+    _brain.planDay(
+      game,
+      bots,
+      _brain.scores(game.publicEvents.toList(), game.round, living),
+    );
     for (var i = 0; i < bots.length; i++) {
       _botQueue.add(
         _BotLine(
@@ -565,7 +582,7 @@ class RoomMatch {
 
   void _botMain(int seat) {
     if (!game.alive.contains(seat) || phase != RoomPhase.discussion) return;
-    final notes = _brain.scores(view, game.round, living);
+    final notes = _brain.scores(game.publicEvents.toList(), game.round, living);
     final s = _brain.mainStatement(
       game,
       seat,
@@ -826,7 +843,13 @@ class RoomMatch {
     final ballots = <int, int>{
       for (final h in livingHumans) h: _ballots[h] ?? 0,
     };
-    final notes = _brain.botVotes(game, view, bots, hintTarget, ballots);
+    final notes = _brain.botVotes(
+      game,
+      game.publicEvents.toList(),
+      bots,
+      hintTarget,
+      ballots,
+    );
     final round = game.round;
     phaseFeed = feed.length;
     game.resolveDay(ballots);
@@ -868,7 +891,7 @@ class RoomMatch {
 
   void _resolvePrison() {
     final voters = living.where((s) => !accused.contains(s)).toList();
-    final notes = _brain.scores(view, game.round, living);
+    final notes = _brain.scores(game.publicEvents.toList(), game.round, living);
     final approvals = {for (final a in accused) a: 0};
     for (final v in voters) {
       final choice = seats[v]!.isBot

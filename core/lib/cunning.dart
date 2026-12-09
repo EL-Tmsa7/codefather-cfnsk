@@ -123,7 +123,6 @@ class CunningParams {
       const CunningParams().withMafia(v);
 }
 
-
 /// A day move of one Mafia bot.
 class MafiaMove {
   final String type; // 'ACCUSE' or 'CLAIM_CHECK'
@@ -255,8 +254,29 @@ class Cunning {
   int nightTarget(Match game) {
     final public = game.publicEvents.toList();
     final mafia = game.members(Role.mafia).toSet();
+    final options = nightScores(
+      game,
+    ).entries.map((e) => (e.key, e.value)).toList();
+    final v = choose(options, p.nightTemp);
+    final sorted = [...options]..sort((a, b) => a.$2.compareTo(b.$2));
+    _count(
+      threat(public, v, mafia) >= .5
+          ? 'kill_threat'
+          : v == sorted.first.$1
+          ? 'kill_frame'
+          : 'kill_other',
+    );
+    return v;
+  }
+
+  /// The score of every possible victim tonight (lower is better for the
+  /// Mafia): the village's suspicion of the Mafia after that death, minus
+  /// the victim's danger.
+  Map<int, double> nightScores(Match game) {
+    final public = game.publicEvents.toList();
+    final mafia = game.members(Role.mafia).toSet();
     final living = game.alive.toList()..sort();
-    final options = <(int, double)>[];
+    final options = <int, double>{};
     for (final v in living.where((s) => !mafia.contains(s))) {
       final after = [
         ...public,
@@ -276,21 +296,9 @@ class Cunning {
         game.round,
         living.where((s) => s != v).toList(),
       );
-      options.add((
-        v,
-        risk(notes, mafia) - p.threat * threat(public, v, mafia),
-      ));
+      options[v] = risk(notes, mafia) - p.threat * threat(public, v, mafia);
     }
-    final v = choose(options, p.nightTemp);
-    final sorted = [...options]..sort((a, b) => a.$2.compareTo(b.$2));
-    _count(
-      threat(public, v, mafia) >= .5
-          ? 'kill_threat'
-          : v == sorted.first.$1
-          ? 'kill_frame'
-          : 'kill_other',
-    );
-    return v;
+    return options;
   }
 
   /// A teammate the village is about to expel: its top suspect by a clear
