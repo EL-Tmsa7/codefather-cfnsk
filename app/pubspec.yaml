@@ -1,12 +1,53 @@
 name: codefather_demo
-description: Local match replay for Codefather.
+description: Codefather, a Mafia game with an AI judge.
 publish_to: none
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   codefather_core:
     path: ../core
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/portraits/
+    - assets/sounds/
+    - assets/sounds/judge/after/
+    - assets/sounds/judge/catchphrase/
+    - assets/sounds/judge/claim/
+    - assets/sounds/judge/guilty/
+    - assets/sounds/judge/hint/
+    - assets/sounds/judge/innocent/
+    - assets/sounds/judge/pre_claim/
+    - assets/sounds/judge/right/
+    - assets/sounds/judge/wrong/
+
+    - assets/sounds/narrator/app_first/
+    - assets/sounds/narrator/app_open/
+    - assets/sounds/narrator/death_citizen/
+    - assets/sounds/narrator/death_detective/
+    - assets/sounds/narrator/death_doctor/
+    - assets/sounds/narrator/draw/
+    - assets/sounds/narrator/expel_citizen/
+    - assets/sounds/narrator/expel_detective/
+    - assets/sounds/narrator/expel_doctor/
+    - assets/sounds/narrator/expel_mafia/
+    - assets/sounds/narrator/gotcha/
+    - assets/sounds/narrator/jail/
+    - assets/sounds/narrator/names/
+    - assets/sounds/narrator/night/
+    - assets/sounds/narrator/no_death/
+    - assets/sounds/narrator/no_expel/
+    - assets/sounds/narrator/no_jail/
+    - assets/sounds/narrator/roles/
+    - assets/sounds/narrator/welcome/
+    - assets/sounds/narrator/win_mafia/
+    - assets/sounds/narrator/win_village/

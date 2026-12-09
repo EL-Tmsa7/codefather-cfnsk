@@ -146,4 +146,13 @@ void main() {
       }
     });
   });
+  test('every named judge plays a full simulated match', () {
+    for (final j in JudgeId.values) {
+      expect(
+        playJudge(5, j, smartMafia: true).outcome,
+        isNotNull,
+        reason: j.name,
+      );
+    }
+  });
 }

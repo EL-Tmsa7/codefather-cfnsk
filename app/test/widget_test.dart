@@ -1,30 +1,26 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:codefather_demo/main.dart';
+import 'package:codefather_demo/screens/experiments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:codefather_demo/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('home opens in Arabic, right to left', (tester) async {
+    await tester.pumpWidget(const CodefatherApp());
+    expect(find.text('Codefather'), findsOneWidget);
+    expect(find.text('التجارب'), findsOneWidget);
+    final dir = Directionality.of(tester.element(find.text('التجارب')));
+    expect(dir, TextDirection.rtl);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('experiments: result names its judge and clears on change', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ExperimentsScreen()));
+    await tester.tap(find.text('شغّل ماتش'));
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.textContaining('القاضي: الكود فاذر'), findsOneWidget);
+    await tester.tap(find.text('مافيا ذكية'));
+    await tester.pump();
+    expect(find.text('اختار القاضي وشغّل ماتش'), findsOneWidget);
   });
 }
