@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 const three = [
   HumanPlayer('أحمد', 4),
   HumanPlayer('سلمى', 2),
-  HumanPlayer('كريم', 33),
+  HumanPlayer('نور', 33),
 ];
 
 /// The first seed in [from..] whose match gives the first human [role].
@@ -791,7 +791,7 @@ void main() {
         expect(s.seats, hasLength(15));
         expect(
           s.seats.where((x) => !x.info.isBot).map((x) => x.info.realName),
-          containsAll(['أحمد', 'سلمى', 'كريم']),
+          containsAll(['أحمد', 'سلمى', 'نور']),
         );
         final reason = s.reason;
         if (setting == StorySetting.none ||
