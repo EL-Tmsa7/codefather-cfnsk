@@ -1,0 +1,13 @@
+claim=4.0
+competingClaims=0.0
+provenLiar=8.0
+namedByTrueDetective=8.0
+named=12.0
+trueDetective=0.0
+namedByLiar=-4.0
+votedForVictim=8.0
+mutualSilence=0.5
+namers=-4.0
+namedByRevealedMafia=-8.0
+namedRevealedMafia=-12.0
+coVoteRevealedMafia=4.0

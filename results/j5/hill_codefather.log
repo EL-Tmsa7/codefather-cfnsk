@@ -1,0 +1,51 @@
+    trained 57.3 | no_sacrifice 57.5 | noisy 90.4 | sells_20 61.2 | random_votes 98.3 | j2_bots 92.5 | mix 56.1 -> avg 73.33
+0,start,73.32857142857142,2.0,0.05,0.0,0.99
+    trained 59.5 wrong 1 | no_sacrifice 59.6 | noisy 91.3 | sells_20 63.5 | random_votes 98.5 | j2_bots 93.7 | mix 60.2 -> avg 75.19
+  try scale=3.0: -24.814
+    trained 51.6 | no_sacrifice 51.5 | noisy 89.5 | sells_20 58.2 | random_votes 98.2 | j2_bots 91.4 | mix 51.3 -> avg 70.24
+  try scale=1.333: 70.243
+    trained 56.6 | no_sacrifice 56.7 | noisy 89.6 | sells_20 58.4 | random_votes 98.3 | j2_bots 92.4 | mix 54.3 -> avg 72.33
+  try strayFloor=0.1: 72.329
+    trained 57.4 | no_sacrifice 57.4 | noisy 90.7 | sells_20 63.0 | random_votes 98.4 | j2_bots 92.7 | mix 57.5 -> avg 73.87
+  try strayFloor=0.025: 73.871
+1,strayFloor=0.025,73.87142857142855,2.0,0.025,0.0,0.99
+    trained 57.6 | no_sacrifice 57.6 | noisy 90.8 | sells_20 64.0 | random_votes 98.4 | j2_bots 92.7 | mix 59.0 -> avg 74.30
+  try memberMix=0.25: 74.300
+1,memberMix=0.25,74.29999999999998,2.0,0.025,0.25,0.99
+    trained 58.7 wrong 1 | no_sacrifice 58.5 | noisy 91.0 | sells_20 64.5 | random_votes 98.5 | j2_bots 93.0 | mix 59.7 -> avg 74.84
+  try styleFloor=0.95: -25.157
+    trained 54.0 | no_sacrifice 54.7 | noisy 90.2 | sells_20 62.0 | random_votes 98.4 | j2_bots 92.2 | mix 55.9 -> avg 72.49
+  try styleFloor=0.999: 72.486
+    trained 59.6 wrong 1 | no_sacrifice 59.7 | noisy 91.4 | sells_20 65.7 | random_votes 98.5 | j2_bots 93.8 | mix 62.5 -> avg 75.89
+  try scale=3.0: -24.114
+    trained 52.3 | no_sacrifice 52.7 | noisy 89.3 | sells_20 61.2 | random_votes 98.4 | j2_bots 91.4 | mix 54.6 -> avg 71.41
+  try scale=1.333: 71.414
+    trained 57.4 | no_sacrifice 57.5 | noisy 89.9 | sells_20 61.4 | random_votes 98.3 | j2_bots 92.5 | mix 57.6 -> avg 73.51
+  try strayFloor=0.05: 73.514
+    trained 57.7 | no_sacrifice 57.7 | noisy 90.5 | sells_20 65.0 | random_votes 98.4 | j2_bots 92.6 | mix 60.4 -> avg 74.61
+  try strayFloor=0.0125: 74.614
+2,strayFloor=0.0125,74.61428571428571,2.0,0.0125,0.25,0.99
+    trained 57.5 | no_sacrifice 57.8 | noisy 90.6 | sells_20 65.5 | random_votes 98.4 | j2_bots 92.5 | mix 60.9 -> avg 74.74
+  try memberMix=0.5: 74.743
+    trained 57.7 | no_sacrifice 57.7 | noisy 90.4 | sells_20 65.2 | random_votes 98.4 | j2_bots 92.5 | mix 59.4 -> avg 74.47
+  try memberMix=0.0: 74.471
+    trained 58.7 wrong 1 | no_sacrifice 58.5 | noisy 90.9 | sells_20 65.4 | random_votes 98.5 | j2_bots 92.8 | mix 61.1 -> avg 75.13
+  try styleFloor=0.95: -24.871
+    trained 54.0 | no_sacrifice 54.6 | noisy 90.0 | sells_20 62.9 | random_votes 98.4 | j2_bots 92.1 | mix 56.9 -> avg 72.70
+  try styleFloor=0.999: 72.700
+    trained 59.5 wrong 1 | no_sacrifice 59.5 | noisy 91.2 | sells_20 66.7 | random_votes 98.5 | j2_bots 93.8 | mix 63.4 -> avg 76.09
+  try scale=3.0: -23.914
+    trained 52.7 | no_sacrifice 53.2 | noisy 89.4 | sells_20 62.2 | random_votes 98.4 | j2_bots 91.5 | mix 55.6 -> avg 71.86
+  try scale=1.333: 71.857
+    trained 57.6 | no_sacrifice 57.6 | noisy 90.8 | sells_20 64.0 | random_votes 98.4 | j2_bots 92.7 | mix 59.0 -> avg 74.30
+  try strayFloor=0.025: 74.300
+    trained 57.8 | no_sacrifice 57.8 | noisy 90.5 | sells_20 65.9 | random_votes 98.4 | j2_bots 92.6 | mix 60.3 -> avg 74.76
+  try strayFloor=0.00625: 74.757
+    trained 57.5 | no_sacrifice 57.8 | noisy 90.6 | sells_20 65.5 | random_votes 98.4 | j2_bots 92.5 | mix 60.9 -> avg 74.74
+  try memberMix=0.5: 74.743
+    trained 57.7 | no_sacrifice 57.7 | noisy 90.4 | sells_20 65.2 | random_votes 98.4 | j2_bots 92.5 | mix 59.4 -> avg 74.47
+  try memberMix=0.0: 74.471
+    trained 58.7 wrong 1 | no_sacrifice 58.5 | noisy 90.9 | sells_20 65.4 | random_votes 98.5 | j2_bots 92.8 | mix 61.1 -> avg 75.13
+  try styleFloor=0.95: -24.871
+    trained 54.0 | no_sacrifice 54.6 | noisy 90.0 | sells_20 62.9 | random_votes 98.4 | j2_bots 92.1 | mix 56.9 -> avg 72.70
+  try styleFloor=0.999: 72.700

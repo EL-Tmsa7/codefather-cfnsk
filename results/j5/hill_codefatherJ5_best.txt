@@ -1,0 +1,4 @@
+scale=2.0
+strayFloor=0.0125
+memberMix=0.25
+styleFloor=0.99
