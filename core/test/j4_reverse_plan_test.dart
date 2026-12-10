@@ -163,6 +163,73 @@ void main() {
     expect(states, greaterThan(10));
   });
 
+  test('no judge reads hidden information: the full log (roles dealt, '
+      'night actions, checks) gives the same advice as the public log', () {
+    var states = 0;
+    for (final (id, level) in [
+      (JudgeId.scout, PlayableLevel.easy),
+      (JudgeId.informant, PlayableLevel.medium),
+      (JudgeId.codefather, PlayableLevel.hard),
+    ]) {
+      for (final seed in [41, 42]) {
+        playLevel(
+          seed,
+          level,
+          task2: smartJ3,
+          onHintState: (game, living, weights, first) {
+            final raw = game.narrator.toList();
+            expect(raw.any((e) => e.visibility != 'ALL'), isTrue);
+            final public = raw.where((e) => e.visibility == 'ALL').toList();
+            final pairs = teamPairs(public);
+            final a = JudgeAdvisor(
+              id,
+              smartBots: true,
+            ).advise(raw, living, ordinaryWeights: weights, pairs: pairs);
+            final b = JudgeAdvisor(
+              id,
+              smartBots: true,
+            ).advise(public, living, ordinaryWeights: weights, pairs: pairs);
+            expect(b.target, a.target, reason: '${id.name} seed $seed');
+            for (final s in living) {
+              expect(b.suspicion[s], closeTo(a.suspicion[s]!, 1e-12));
+            }
+            states++;
+          },
+        );
+      }
+    }
+    expect(states, greaterThan(5));
+  });
+
+  test('check Mafia that accuses a teammate: off by default, on when set', () {
+    final off = playLevel(5, PlayableLevel.hard, task2: smartJ3);
+    final zero = playLevel(
+      5,
+      PlayableLevel.hard,
+      task2: smartJ3.copyWith(cunning: j3Mafia.withSell(0)),
+    );
+    expect(
+      [for (final e in zero.narrator) '${e.type}${e.actor}${e.target}'],
+      [for (final e in off.narrator) '${e.type}${e.actor}${e.target}'],
+    );
+    var sells = 0;
+    for (var seed = 1; seed <= 20; seed++) {
+      final m = playLevel(
+        seed,
+        PlayableLevel.hard,
+        task2: smartJ3.copyWith(cunning: j3Mafia.withSell(.5)),
+      );
+      for (final e in m.publicEvents) {
+        if (e.type == 'ACCUSE' &&
+            m.roles[e.actor] == Role.mafia &&
+            m.roles[e.target] == Role.mafia) {
+          sells++;
+        }
+      }
+    }
+    expect(sells, greaterThan(20));
+  });
+
   test('Scout J4 rule: a player is silent with his teammates', () {
     // Seat 1 accuses 2, 2 accuses 3; seat 1 and 3 never named each other.
     final events = [

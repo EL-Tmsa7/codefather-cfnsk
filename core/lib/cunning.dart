@@ -51,6 +51,11 @@ class CunningParams {
   /// its own three top suspects).
   final double deadAccuse, doctorGuard, detectiveFocus, villageFocus;
 
+  /// Check after J4 only (never tuned, 0 everywhere else): chance that a
+  /// Mafia bot accuses a living teammate in its day speech, as a human
+  /// might do to look innocent (T2-F20). Its vote is unchanged.
+  final double sellRate;
+
   const CunningParams({
     this.threat = .5,
     this.nightTemp = .1,
@@ -62,7 +67,23 @@ class CunningParams {
     this.doctorGuard = .8,
     this.detectiveFocus = 1,
     this.villageFocus = 0,
+    this.sellRate = 0,
   });
+
+  /// The same settings with [sellRate] set.
+  CunningParams withSell(double rate) => CunningParams(
+    threat: threat,
+    nightTemp: nightTemp,
+    dayTemp: dayTemp,
+    claimCost: claimCost,
+    busRate: busRate,
+    focusRate: focusRate,
+    deadAccuse: deadAccuse,
+    doctorGuard: doctorGuard,
+    detectiveFocus: detectiveFocus,
+    villageFocus: villageFocus,
+    sellRate: rate,
+  );
 
   static const villageNames = [
     'deadAccuse',
@@ -88,6 +109,7 @@ class CunningParams {
     doctorGuard: doctorGuard,
     detectiveFocus: detectiveFocus,
     villageFocus: villageFocus,
+    sellRate: sellRate,
   );
 
   CunningParams withVillage(List<double> v) => CunningParams(
@@ -101,6 +123,7 @@ class CunningParams {
     doctorGuard: v[1],
     detectiveFocus: v[2],
     villageFocus: v[3],
+    sellRate: sellRate,
   );
 
   static const names = [
@@ -128,7 +151,7 @@ class MafiaMove {
   final String type; // 'ACCUSE' or 'CLAIM_CHECK'
   final int target;
   final bool claimsMafia; // for CLAIM_CHECK
-  final String tactic; // quiet, frame, counter, bus
+  final String tactic; // quiet, frame, counter, bus (sell: check only)
   const MafiaMove(
     this.type,
     this.target,
@@ -317,6 +340,14 @@ class Cunning {
     final public = game.publicEvents.toList();
     final mafia = game.members(Role.mafia).toSet();
     final living = game.alive.toList()..sort();
+    if (p.sellRate > 0 && rng.nextDouble() < p.sellRate) {
+      final mates = living.where((m) => m != seat && mafia.contains(m));
+      if (mates.isNotEmpty) {
+        _count('sell');
+        final list = mates.toList();
+        return MafiaMove('ACCUSE', list[rng.nextInt(list.length)], 'sell');
+      }
+    }
     final notes = village(public, game.round, living);
     final doomed = doomedTeammate(notes, mafia);
     if (doomed != null && doomed != seat && rng.nextDouble() < p.busRate) {

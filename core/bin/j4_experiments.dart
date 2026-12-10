@@ -939,6 +939,132 @@ Future<void> gotcha(String set, int count, List<double> thresholds) async {
   }
 }
 
+/// Check after J4 (Ahmed, 10 December): the two judges of the game under
+/// the room rules against Mafia they never trained on. Codefather J4 at
+/// the app's 99.99%; Informant J4 hints only. [matches, village wins,
+/// «مسكتكم» matches, wrong matches, accused, jailed, jailed Mafia].
+Map<String, (Task2Options Function(), Task2Options Function())> checkCases() {
+  const room = NewRules(gotchaThreshold: .9999);
+  final t = cfNow();
+  final cfReverse = cfParams(styleNow(), t);
+  final infReverse = ReverseParams.fromValues([
+    ...styleNow(),
+    .05,
+    1,
+    .0015,
+    1,
+    1,
+  ]);
+  CunningParams fromFile(String f) {
+    final m = j3.readBest('../j4/$f');
+    return j3.mafiaParams().withMafia([
+      for (final n in CunningParams.names) m[n]!,
+    ]);
+  }
+
+  (Task2Options Function(), Task2Options Function()) cunning(
+    CunningParams Function() cp, {
+    bool smart = true,
+  }) => (
+    () => j3
+        .codefather(j3.judgeParams(), cp(), smartMafia: smart)
+        .copyWith(
+          reverse: cfReverse,
+          reverseSpeech: t[3],
+          assumedFakeClears: 0,
+          newRules: room,
+        ),
+    () => j3
+        .alt(smart, JudgeAlgo.medium2, informantJ4(), cp())
+        .copyWith(reverse: infReverse, newRules: room),
+  );
+
+  final j3m = mafiaNow;
+  return {
+    'cunning_trained': cunning(j3m),
+    'cunning_no_sacrifice': cunning(() => fromFile('hill_mafia_r1_best.txt')),
+    'cunning_noisy_x10': cunning(() {
+      final v = j3m().values;
+      return j3m().withMafia([v[0], v[1] * 10, v[2] * 10, v[3], v[4], v[5]]);
+    }),
+    'cunning_sells_mate_20': cunning(() => j3m().withSell(.2)),
+    'cunning_sells_mate_50': cunning(() => j3m().withSell(.5)),
+    'normal_votes': cunning(j3m, smart: false),
+    'j2_bots_no_plan': (
+      () => j2
+          .codefather(j2.j2Tuned())
+          .copyWith(
+            reverse: cfReverse,
+            reverseSpeech: t[3],
+            assumedFakeClears: 0,
+            newRules: room,
+          ),
+      () => j2
+          .alt(true, JudgeAlgo.medium2, informantJ4())
+          .copyWith(reverse: infReverse, newRules: room),
+    ),
+  };
+}
+
+Future<void> check(String set, int count, List<String> only) async {
+  final seeds = startSet(set, count);
+  final rows = [
+    'mafia,judge,matches,village_pct,gotcha_pct,wrong_matches,accused,'
+        'jailed,jailed_innocent,tactics',
+  ];
+  for (final c in checkCases().entries) {
+    if (only.isNotEmpty && !only.contains(c.key)) continue;
+    for (final (judge, level, make) in [
+      ('codefather_J4', PlayableLevel.hard, c.value.$1),
+      ('informant_J4', PlayableLevel.medium, c.value.$2),
+    ]) {
+      final r = await parallel(seeds, 9, (part) {
+        final o = make();
+        final r = List.filled(9, 0);
+        for (final s in part) {
+          final m = playLevel(
+            s,
+            level,
+            task2: o,
+            onGotcha: (round, accused, mafia) {
+              r[2]++;
+              if (mafia.any((x) => !x)) r[3]++;
+            },
+            onPrison: (accused, jailed, jailedMafia) {
+              r[4] += accused;
+              r[5] += jailed;
+              r[6] += jailedMafia;
+            },
+            onTactics: (t) {
+              r[7] += t['sell'] ?? 0;
+              r[8] += t['bus'] ?? 0;
+            },
+          );
+          r[0]++;
+          if (m.outcome == Outcome.village) r[1]++;
+        }
+        return r;
+      });
+      rows.add(
+        [
+          c.key,
+          judge,
+          r[0],
+          pct(r[1], r[0]),
+          pct(r[2], r[0]),
+          r[3],
+          r[4],
+          r[5],
+          r[5] - r[6],
+          'sell=${r[7]} bus=${r[8]}',
+        ].join(','),
+      );
+      print(rows.last);
+      save('check_${set}_$count.csv', rows);
+    }
+  }
+}
+
 /// J4-4: the Mafia climb against Codefather J4 (minimise village wins);
 /// the judge keeps its learned style (it does not see the change).
 /// Writes hill_mafia_<round>_best.txt; it becomes the current Mafia only
@@ -1142,6 +1268,8 @@ Future<void> main(List<String> args) async {
       return hillCodefather(set, count);
     case 'final':
       return finalTable(set, count, args.skip(3).toList());
+    case 'check':
+      return check(set, count, args.skip(3).toList());
     case 'gotcha':
       return gotcha(set, count, [
         for (final x in args[3].split(',')) double.parse(x),
