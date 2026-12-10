@@ -1,0 +1,116 @@
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.1 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.4 | mix 39.6 -> avg 62.64
+0,start,62.642857142857146,9.0,-6.0,-1.5,-4.5,1.0,-3.0,4.0
+    trained 42.0 | no_sacrifice 44.0 | noisy 84.0 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.4 | mix 39.6 -> avg 62.63
+  try consistentDetective=10.0: 62.629
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.3 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.3 | mix 39.6 -> avg 62.66
+  try consistentDetective=8.0: 62.657
+    trained 42.0 | no_sacrifice 44.0 | noisy 83.9 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.1 | mix 39.8 -> avg 62.60
+  try consistentDetective=12.0: 62.600
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.1 | sells_20 49.5 | random_votes 90.8 | j2_bots 87.9 | mix 39.6 -> avg 62.56
+  try consistentDetective=6.0: 62.557
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.0 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.2 | mix 39.6 -> avg 62.60
+  try mafiaNamesMafia=-5.0: 62.600
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.1 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.3 | mix 39.6 -> avg 62.63
+  try mafiaNamesMafia=-7.0: 62.629
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.0 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.0 | mix 39.6 -> avg 62.57
+  try mafiaNamesMafia=-3.0: 62.571
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.1 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.3 | mix 39.6 -> avg 62.63
+  try mafiaNamesMafia=-9.0: 62.629
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.3 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.5 | mix 39.6 -> avg 62.69
+  try mafiaNamesInnocent=-0.5: 62.686
+    trained 41.9 | no_sacrifice 44.1 | noisy 83.9 | sells_20 49.6 | random_votes 90.8 | j2_bots 87.9 | mix 39.6 -> avg 62.54
+  try mafiaNamesInnocent=-2.5: 62.543
+    trained 41.9 | no_sacrifice 44.1 | noisy 84.4 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.7 | mix 39.6 -> avg 62.73
+  try mafiaNamesInnocent=1.5: 62.729
+    trained 41.9 | no_sacrifice 44.1 | noisy 83.6 | sells_20 49.6 | random_votes 90.8 | j2_bots 88.0 | mix 39.6 -> avg 62.51
+  try mafiaNamesInnocent=-4.5: 62.514
+    trained 41.5 | no_sacrifice 44.6 | noisy 84.1 | sells_20 49.7 | random_votes 90.9 | j2_bots 88.2 | mix 40.0 -> avg 62.71
+  try ordinaryVotes=-3.5: 62.714
+    trained 42.4 | no_sacrifice 44.1 | noisy 84.4 | sells_20 49.3 | random_votes 90.8 | j2_bots 88.1 | mix 39.8 -> avg 62.70
+  try ordinaryVotes=-5.5: 62.700
+    trained 41.4 | no_sacrifice 44.9 | noisy 83.2 | sells_20 49.0 | random_votes 90.7 | j2_bots 88.5 | mix 39.9 -> avg 62.51
+  try ordinaryVotes=-1.5: 62.514
+    trained 42.7 | no_sacrifice 43.2 | noisy 84.8 | sells_20 48.6 | random_votes 91.2 | j2_bots 87.4 | mix 40.1 -> avg 62.57
+  try ordinaryVotes=-7.5: 62.571
+    trained 41.4 | no_sacrifice 43.6 | noisy 84.0 | sells_20 48.9 | random_votes 90.8 | j2_bots 88.3 | mix 38.5 -> avg 62.21
+  try easyPoints=2.0: 62.214
+    trained 42.8 | no_sacrifice 45.3 | noisy 83.3 | sells_20 50.8 | random_votes 90.4 | j2_bots 87.1 | mix 40.5 -> avg 62.89
+  try easyPoints=0.0: 62.886
+    trained 38.5 | no_sacrifice 41.0 | noisy 84.0 | sells_20 47.1 | random_votes 90.5 | j2_bots 89.1 | mix 38.6 -> avg 61.26
+  try easyPoints=4.0: 61.257
+    trained 43.9 | no_sacrifice 46.7 | noisy 80.4 | sells_20 53.0 | random_votes 89.6 | j2_bots 84.0 | mix 40.6 -> avg 62.60
+  try easyPoints=-2.0: 62.600
+    trained 42.9 | no_sacrifice 43.6 | noisy 84.5 | sells_20 51.6 | random_votes 90.9 | j2_bots 87.5 | mix 41.1 -> avg 63.16
+  try teammatePair=-2.0: 63.157
+    trained 41.3 | no_sacrifice 44.4 | noisy 83.5 | sells_20 46.5 | random_votes 90.8 | j2_bots 88.6 | mix 38.0 -> avg 61.87
+  try teammatePair=-4.0: 61.871
+    trained 43.2 | no_sacrifice 41.2 | noisy 84.6 | sells_20 54.5 | random_votes 90.9 | j2_bots 86.3 | mix 43.7 -> avg 63.49
+  try teammatePair=0.0: 63.486
+    trained 40.3 | no_sacrifice 44.8 | noisy 80.8 | sells_20 39.2 | random_votes 90.7 | j2_bots 88.4 | mix 36.6 -> avg 60.11
+  try teammatePair=-6.0: 60.114
+1,teammatePair=0.0,63.48571428571428,9.0,-6.0,-1.5,-4.5,1.0,0.0,4.0
+    trained 43.2 | no_sacrifice 41.6 | noisy 84.3 | sells_20 54.7 | random_votes 90.9 | j2_bots 85.5 | mix 44.3 -> avg 63.50
+  try playbookDay=5.0: 63.500
+    trained 43.8 | no_sacrifice 41.1 | noisy 84.2 | sells_20 54.4 | random_votes 91.1 | j2_bots 86.5 | mix 42.9 -> avg 63.43
+  try playbookDay=3.0: 63.429
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.5 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.8 | mix 44.4 -> avg 63.90
+  try playbookDay=7.0: 63.900
+    trained 39.6 | no_sacrifice 32.7 | noisy 83.5 | sells_20 49.6 | random_votes 90.6 | j2_bots 82.8 | mix 37.4 -> avg 59.46
+  try playbookDay=1.0: 59.457
+1,playbookDay=7.0,63.9,9.0,-6.0,-1.5,-4.5,1.0,0.0,7.0
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.7 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.9 | mix 44.4 -> avg 63.94
+  try consistentDetective=10.0: 63.943
+    trained 43.3 | no_sacrifice 42.3 | noisy 84.9 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.1 | mix 44.5 -> avg 63.90
+  try consistentDetective=8.0: 63.900
+    trained 43.7 | no_sacrifice 42.9 | noisy 84.6 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.3 | mix 44.4 -> avg 64.01
+  try consistentDetective=12.0: 64.014
+    trained 43.2 | no_sacrifice 42.1 | noisy 85.0 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.7 | mix 44.3 -> avg 63.79
+  try consistentDetective=6.0: 63.786
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.5 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.9 | mix 44.4 -> avg 63.91
+  try mafiaNamesMafia=-5.0: 63.914
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.6 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.9 | mix 44.4 -> avg 63.93
+  try mafiaNamesMafia=-7.0: 63.929
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.5 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.9 | mix 44.4 -> avg 63.91
+  try mafiaNamesMafia=-3.0: 63.914
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.7 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.2 | mix 44.4 -> avg 63.99
+  try mafiaNamesMafia=-9.0: 63.986
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.8 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.0 | mix 44.4 -> avg 63.97
+  try mafiaNamesInnocent=-0.5: 63.971
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.7 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.0 | mix 44.4 -> avg 63.96
+  try mafiaNamesInnocent=-2.5: 63.957
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.9 | sells_20 55.4 | random_votes 90.8 | j2_bots 86.0 | mix 44.4 -> avg 63.99
+  try mafiaNamesInnocent=1.5: 63.986
+    trained 43.7 | no_sacrifice 42.7 | noisy 84.2 | sells_20 55.4 | random_votes 90.8 | j2_bots 85.9 | mix 44.4 -> avg 63.87
+  try mafiaNamesInnocent=-4.5: 63.871
+    trained 43.9 | no_sacrifice 43.3 | noisy 84.6 | sells_20 55.6 | random_votes 90.8 | j2_bots 86.7 | mix 44.3 -> avg 64.17
+  try ordinaryVotes=-3.5: 64.171
+    trained 43.8 | no_sacrifice 42.3 | noisy 84.7 | sells_20 55.4 | random_votes 90.9 | j2_bots 85.8 | mix 44.2 -> avg 63.87
+  try ordinaryVotes=-5.5: 63.871
+    trained 43.5 | no_sacrifice 44.0 | noisy 84.2 | sells_20 55.5 | random_votes 90.8 | j2_bots 87.5 | mix 43.8 -> avg 64.19
+  try ordinaryVotes=-1.5: 64.186
+    trained 44.0 | no_sacrifice 41.7 | noisy 84.5 | sells_20 55.4 | random_votes 91.0 | j2_bots 85.7 | mix 43.6 -> avg 63.70
+  try ordinaryVotes=-7.5: 63.700
+    trained 43.5 | no_sacrifice 43.0 | noisy 85.1 | sells_20 54.5 | random_votes 90.8 | j2_bots 86.2 | mix 43.7 -> avg 63.83
+  try easyPoints=2.0: 63.829
+    trained 44.4 | no_sacrifice 43.5 | noisy 83.4 | sells_20 56.2 | random_votes 90.4 | j2_bots 85.1 | mix 44.9 -> avg 63.99
+  try easyPoints=0.0: 63.986
+    trained 42.6 | no_sacrifice 41.4 | noisy 84.8 | sells_20 53.9 | random_votes 91.0 | j2_bots 87.9 | mix 41.6 -> avg 63.31
+  try easyPoints=4.0: 63.314
+    trained 45.3 | no_sacrifice 43.8 | noisy 81.3 | sells_20 57.0 | random_votes 90.1 | j2_bots 83.5 | mix 46.2 -> avg 63.89
+  try easyPoints=-2.0: 63.886
+    trained 44.1 | no_sacrifice 41.6 | noisy 84.7 | sells_20 56.2 | random_votes 90.8 | j2_bots 85.7 | mix 44.8 -> avg 63.99
+  try teammatePair=1.0: 63.986
+    trained 43.5 | no_sacrifice 43.5 | noisy 84.7 | sells_20 54.8 | random_votes 90.8 | j2_bots 86.4 | mix 43.5 -> avg 63.89
+  try teammatePair=-1.0: 63.886
+    trained 44.2 | no_sacrifice 40.7 | noisy 84.9 | sells_20 57.5 | random_votes 90.9 | j2_bots 84.4 | mix 44.8 -> avg 63.91
+  try teammatePair=3.0: 63.914
+    trained 43.0 | no_sacrifice 44.6 | noisy 84.2 | sells_20 52.2 | random_votes 90.9 | j2_bots 87.2 | mix 41.8 -> avg 63.41
+  try teammatePair=-3.0: 63.414
+    trained 43.5 | no_sacrifice 42.7 | noisy 84.8 | sells_20 55.7 | random_votes 90.8 | j2_bots 86.6 | mix 44.6 -> avg 64.10
+  try playbookDay=8.0: 64.100
+    trained 43.6 | no_sacrifice 42.6 | noisy 84.9 | sells_20 55.1 | random_votes 90.8 | j2_bots 85.7 | mix 44.5 -> avg 63.89
+  try playbookDay=6.0: 63.886
+    trained 43.8 | no_sacrifice 42.9 | noisy 84.7 | sells_20 55.8 | random_votes 90.5 | j2_bots 86.2 | mix 43.9 -> avg 63.97
+  try playbookDay=10.0: 63.971
+    trained 43.2 | no_sacrifice 41.2 | noisy 84.6 | sells_20 54.5 | random_votes 90.9 | j2_bots 86.3 | mix 43.7 -> avg 63.49
+  try playbookDay=4.0: 63.486

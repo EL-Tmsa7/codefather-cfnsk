@@ -1,0 +1,5 @@
+sweep,move,score,consistentDetective,mafiaNamesMafia,mafiaNamesInnocent,ordinaryVotes,easyPoints,teammatePair,playbookDay
+0,start,62.642857142857146,9.0,-6.0,-1.5,-4.5,1.0,-3.0,4.0
+1,teammatePair=0.0,63.48571428571428,9.0,-6.0,-1.5,-4.5,1.0,0.0,4.0
+1,playbookDay=7.0,63.9,9.0,-6.0,-1.5,-4.5,1.0,0.0,7.0
+end,,63.9,9.0,-6.0,-1.5,-4.5,1.0,0.0,7.0
