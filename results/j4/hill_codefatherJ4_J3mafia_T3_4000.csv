@@ -1,0 +1,4 @@
+step,move,score,stray,scale,noise,speech
+0,start,62.475,0.05,1.0,0.0015,0.0
+1,scale=2.0,69.625,0.05,2.0,0.0015,0.0
+2,no neighbour gains 0.3: stop,69.625,0.05,2.0,0.0015,0.0

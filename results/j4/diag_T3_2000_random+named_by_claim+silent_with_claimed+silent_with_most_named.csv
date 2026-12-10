@@ -1,0 +1,9 @@
+level,signal,hints,expected_correct_x1000,accuracy_pct,first_hint_pct
+dumb,random,3581,998153,27.87,25.15
+dumb,named_by_claim,3581,1926878,53.81,56.23
+dumb,silent_with_claimed,3581,1130876,31.58,27.19
+dumb,silent_with_most_named,3581,1125671,31.43,26.49
+hard,random,3825,1017053,26.59,24.25
+hard,named_by_claim,3825,1474082,38.54,44.67
+hard,silent_with_claimed,3825,1032682,27.00,24.22
+hard,silent_with_most_named,3825,1126045,29.44,25.31

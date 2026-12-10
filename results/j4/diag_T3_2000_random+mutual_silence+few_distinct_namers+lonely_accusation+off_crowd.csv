@@ -1,0 +1,11 @@
+level,signal,hints,expected_correct_x1000,accuracy_pct,first_hint_pct
+dumb,random,3581,998153,27.87,25.15
+dumb,mutual_silence,3581,1517191,42.37,34.82
+dumb,few_distinct_namers,3581,1391262,38.85,33.41
+dumb,lonely_accusation,3581,969673,27.08,25.14
+dumb,off_crowd,3581,986758,27.56,24.35
+hard,random,3825,1017053,26.59,24.25
+hard,mutual_silence,3825,1518709,39.70,32.57
+hard,few_distinct_namers,3825,1432073,37.44,31.42
+hard,lonely_accusation,3825,981044,25.65,23.77
+hard,off_crowd,3825,1011626,26.45,23.42

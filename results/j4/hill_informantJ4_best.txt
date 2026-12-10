@@ -1,0 +1,13 @@
+consistentDetective=9.0
+inconsistentDetective=-2.0
+mafiaNamesMafia=-6.0
+mafiaNamesInnocent=-1.5
+perDetective=-3.5
+ordinaryVotes=-4.5
+easyPoints=1.0
+teammatePair=-3.0
+silentPair=0.0
+nightBest=0.0
+accusationFits=0.0
+accusationMisfits=0.0
+playbookDay=4.0

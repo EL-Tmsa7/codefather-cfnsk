@@ -55,6 +55,11 @@ const informantWeights = [5.0, -2.0, -6.0, 2.5, -7.5, 2.0, 0.0];
 /// (results/j2/hill_informantJ2_best.txt).
 const informantJ2Weights = [5.0, -2.0, -6.0, 2.5, -7.5, 4.0, 0.0, -4.0];
 
+/// Scout J4 (Goal J4, 10 weights: the last two are silence and few
+/// accusers), tuned on set T3 against the cunning Mafia to sit 10 points
+/// above Blind: 23.93% on T3 (results/j4/scout_final_best.txt).
+const scoutJ4Weights = [4.0, 0.0, 8.0, 8.0, 20.0, 0.0, -4.0, 4.0, 0.5, -4.0];
+
 /// Codefather as measured in T2-RUN-02 (kept for the record).
 const codefatherT2Params = HardParams(
   claimMafiaOnMafia: .02,
@@ -124,13 +129,17 @@ const codefatherJ3Params = HardParams(
 
 /// Codefather's «مسكتكم» threshold in the room with the smarter bots:
 /// Ahmed picked 99.99% from the J2 table (about 19% of matches, no innocent
-/// accused on 20,000 tuning starts), replacing 74% in the app.
+/// accused on 20,000 tuning starts), replacing 74% in the app, and kept it
+/// after Goal J4 (Codefather J4: 34.5% of matches, no innocent accused on
+/// 10,000 starts of set T3; results/j4/gotcha_T3_10000.csv).
 const codefatherRoomGotcha = .9999;
 
 /// Codefather J4 (Goal J4): reverse planning with the Mafia style it
 /// learned from 1,000 training matches of set T3 (results/j4/
 /// fit_style_best.txt) and its own settings tuned there (results/j4/
 /// hill_codefatherJ4_best.txt): 69.63% on T3 against the smart Mafia.
+/// The arms race ended on the J3 Mafia (the app's bots), so this is the
+/// style it learned from them.
 const codefatherJ4Reverse = ReverseParams(
   threat: 2,
   nightTemp: .05,
@@ -140,6 +149,28 @@ const codefatherJ4Reverse = ReverseParams(
   focusRate: .1,
   stray: .05,
   scale: 2,
+  noise: .0015,
+);
+
+/// Informant J4 (Goal J4, 13 weights; the last one weighs the playbook day
+/// score of [Medium2Judge]), tuned on set T3 against the cunning Mafia as
+/// high as it goes: 34.63% on T3 (results/j4/informant_final_best.txt).
+const informantJ4Weights = [
+  9.0, -2.0, -6.0, -1.5, -3.5, -4.5, 1.0, -3.0, //
+  0.0, 0.0, 0.0, 0.0, 4.0,
+];
+
+/// Informant J4's planner: Codefather J4's learned style without the
+/// sharper scale (as in the experiments, bin/j4_experiments.dart `weak`).
+const informantJ4Reverse = ReverseParams(
+  threat: 2,
+  nightTemp: .05,
+  dayTemp: .04,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  stray: .05,
+  scale: 1,
   noise: .0015,
 );
 
@@ -182,12 +213,17 @@ class JudgeAdvisor {
 
   /// J2: the match has the smarter bots, so Codefather uses
   /// [codefatherJ2Params] and the accusation/vote pairs given to [advise].
-  /// Since J4 Codefather reads the bots' planning in reverse instead.
+  /// Since J4 Codefather reads the bots' planning in reverse instead, and
+  /// Scout and Informant use their J4 weights ([scoutJ4Weights],
+  /// [informantJ4Weights] with its own planner).
   final bool smartBots;
 
   /// Codefather J4's planner, kept for the match (it caches the village's
   /// notes of past days).
   ReversePlanner? _planner;
+
+  /// Informant J4's planner (its own settings), kept for the match.
+  ReversePlanner? _informantPlanner;
 
   JudgeAdvisor(
     this.id, {
@@ -241,7 +277,7 @@ class JudgeAdvisor {
         });
         target = const EasyRules(0, 2, 8).recommend(public, order);
       case JudgeId.scout:
-        final judge = const Easy2Judge(scoutWeights);
+        final judge = Easy2Judge(smartBots ? scoutJ4Weights : scoutWeights);
         suspicion = _relative(order, judge.points(public, order));
         target = judge.recommend(public, order);
       case JudgeId.mentor:
@@ -254,7 +290,7 @@ class JudgeAdvisor {
         suspicion = _teamShare(order, feasible);
         target =
             Medium2Judge(
-              smartBots ? informantJ2Weights : informantWeights,
+              smartBots ? informantJ4Weights : informantWeights,
               const Easy2Judge(Easy2Judge.defaults),
             ).recommend(
               public,
@@ -262,6 +298,14 @@ class JudgeAdvisor {
               feasible,
               weights,
               pairs: smartBots ? pairs : const [],
+              planner: smartBots
+                  ? _informantPlanner ??= ReversePlanner(
+                      informantJ4Reverse,
+                      _appVillage,
+                      clearsThroughDay: clearsThroughDay,
+                      revealRoles: true,
+                    )
+                  : null,
             );
       case JudgeId.boss:
         final feasible = _teams.feasible(public);

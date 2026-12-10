@@ -136,7 +136,7 @@ typedef Signal =
 /// Accusations (one per player per day, the last) and free-day votes.
 List<(int, int)> namings(List<Event> public) => teamPairs(public);
 
-final signals = <String, Signal>{
+final Map<String, Signal> signals = {
   'random': (pub, r, living, hard, vw) => {for (final s in living) s: 0},
   'village_notes': (pub, r, living, hard, vw) =>
       Cunning(j3.mafiaParams(), 0).village(pub, r, living),
@@ -239,6 +239,48 @@ final signals = <String, Signal>{
             .toDouble(),
     };
   },
+  'lonely_accusation': (pub, r, living, hard, vw) {
+    final out = {for (final s in living) s: 0.0};
+    for (final day in dayAccusations(pub).values) {
+      day.forEach((a, t) {
+        if (!day.entries.any((o) => o.key != a && o.value == t)) {
+          out.update(a, (v) => v + 1, ifAbsent: () => 0);
+        }
+      });
+    }
+    return out;
+  },
+  'off_crowd': (pub, r, living, hard, vw) {
+    final out = {for (final s in living) s: 0.0};
+    for (final day in dayAccusations(pub).values) {
+      final n = <int, int>{};
+      for (final t in day.values) {
+        n.update(t, (v) => v + 1, ifAbsent: () => 1);
+      }
+      final counts = n.values.toList()..sort((a, b) => b.compareTo(a));
+      final edge = counts[min(2, counts.length - 1)];
+      day.forEach((a, t) {
+        if (n[t]! < edge) out.update(a, (v) => v + 1, ifAbsent: () => 0);
+      });
+    }
+    return out;
+  },
+  'silent_with_claimed': (pub, r, living, hard, vw) => silentWith(
+    pub,
+    living,
+    signals['named_by_claim']!(pub, r, living, hard, vw),
+  ),
+  'silent_with_most_named': (pub, r, living, hard, vw) =>
+      silentWith(pub, living, {
+        for (final e in signals['few_distinct_namers']!(
+          pub,
+          r,
+          living,
+          hard,
+          vw,
+        ).entries)
+          e.key: -e.value,
+      }),
   'voted_for_victim': (pub, r, living, hard, vw) {
     final victims = {
       for (final e in pub)
@@ -267,12 +309,46 @@ final signals = <String, Signal>{
   },
 };
 
+/// +1 for every living player who never named, and was never named by,
+/// a top player of [score] (ties: all of them); the top players get 0.
+Map<int, double> silentWith(
+  List<Event> pub,
+  List<int> living,
+  Map<int, double> score,
+) {
+  final best = living.map((s) => score[s]!).reduce(max);
+  final top = living.where((s) => score[s]! >= best - 1e-12).toSet();
+  final named = namings(pub).toSet();
+  return {
+    for (final s in living)
+      s: top.contains(s)
+          ? 0
+          : top
+                .where(
+                  (t) => !named.contains((s, t)) && !named.contains((t, s)),
+                )
+                .length
+                .toDouble(),
+  };
+}
+
+/// Each day's accusations: the last ACCUSE of every player, by round.
+Map<int, Map<int, int>> dayAccusations(List<Event> public) {
+  final out = <int, Map<int, int>>{};
+  for (final e in public) {
+    if (e.type == 'ACCUSE' && e.actor != null && e.target != null) {
+      (out[e.round] ??= {})[e.actor!] = e.target!;
+    }
+  }
+  return out;
+}
+
 /// J4-1 diagnosis: on every hint day of [level], the share of hints that
 /// would name a real Mafia member if this signal alone chose (highest
 /// score; ties split evenly, so a flat signal scores like chance).
-Future<void> diag(String set, int count) async {
+Future<void> diag(String set, int count, [List<String>? only]) async {
   final seeds = startSet(set, count);
-  final names = signals.keys.toList();
+  final names = only ?? signals.keys.toList();
   final rows = [
     'level,signal,hints,expected_correct_x1000,accuracy_pct,first_hint_pct',
   ];
@@ -330,7 +406,12 @@ Future<void> diag(String set, int count) async {
       print(rows.last);
     }
   }
-  save('diag_${set}_$count.csv', rows);
+  save(
+    only == null
+        ? 'diag_${set}_$count.csv'
+        : 'diag_${set}_${count}_${only.join('+')}.csv',
+    rows,
+  );
 }
 
 /// [village wins, matches, hints, correct, first hints, correct,
@@ -610,15 +691,14 @@ const scoutNames = [...Easy2Judge.names, 'mutualSilence', 'namers'];
 
 /// Scout or Informant with weights [w] in its own level (J3 bots, smart
 /// Mafia unless [smartMafia] is false).
-Task2Options weak(JudgeAlgo a, List<double> w, {bool smartMafia = true}) =>
-    j3
-        .alt(smartMafia, a, w, mafiaNow())
-        .copyWith(
-          // Informant's planner uses the style learned on T3 (scale 1).
-          reverse: a == JudgeAlgo.medium2 && w.length > 9
-              ? ReverseParams.fromValues([...styleNow(), .05, 1, .0015, 1, 1])
-              : null,
-        );
+Task2Options weak(JudgeAlgo a, List<double> w, {bool smartMafia = true}) => j3
+    .alt(smartMafia, a, w, mafiaNow())
+    .copyWith(
+      // Informant's planner uses the style learned on T3 (scale 1).
+      reverse: a == JudgeAlgo.medium2 && w.length > 9
+          ? ReverseParams.fromValues([...styleNow(), .05, 1, .0015, 1, 1])
+          : null,
+    );
 
 List<double> bestOr(String name, List<String> names, List<double> fallback) {
   final b = j3.readBest('../j4/$name');
@@ -884,14 +964,28 @@ Future<void> hillMafia(String set, int count, String round) async {
 }
 
 /// The guard of J4-4: Blind with the current Mafia.
-Future<void> blind(String set, int count) async {
+/// [mafiaFile] (in results/j4) measures a Mafia before it is adopted.
+Future<void> blind(String set, int count, [String? mafiaFile]) async {
   final seeds = startSet(set, count);
+  CunningParams mafia() {
+    if (mafiaFile == null) return mafiaNow();
+    final m = j3.readBest('../j4/$mafiaFile');
+    return j3.mafiaParams().withMafia([
+      for (final n in CunningParams.names) m[n]!,
+    ]);
+  }
+
   final w = await winPct(
     seeds,
     PlayableLevel.dumb,
-    () => j3.base(true, mafiaNow()),
+    () => j3.base(true, mafia()),
   );
-  print('blind,$set,$count,${w.toStringAsFixed(2)},mafia=${mafiaNow().values}');
+  final line = 'blind,$set,$count,${w.toStringAsFixed(2)},${mafia().values}';
+  print(line);
+  final f = File('$outDir/blind_guard.csv');
+  if (!f.existsSync())
+    f.writeAsStringSync('case,set,matches,village_pct,mafia\n');
+  f.writeAsStringSync('$line\n', mode: FileMode.append);
 }
 
 /// Codefather J4 at other scales (finer than the climb's x2 moves), with
@@ -1041,7 +1135,7 @@ Future<void> main(List<String> args) async {
     case 'ceiling':
       return ceiling(set, count);
     case 'diag':
-      return diag(set, count);
+      return diag(set, count, args.length > 3 ? args[3].split(',') : null);
     case 'hill-scout' || 'hill-informant':
       return hillWeak(args[0].substring(5), set, count, double.parse(args[3]));
     case 'hill-codefather':
@@ -1055,7 +1149,7 @@ Future<void> main(List<String> args) async {
     case 'hill-mafia':
       return hillMafia(set, count, args[3]);
     case 'blind':
-      return blind(set, count);
+      return blind(set, count, args.length > 3 ? args[3] : null);
     case 'scales':
       return scales(set, count, [
         for (final x in args[3].split(',')) double.parse(x),

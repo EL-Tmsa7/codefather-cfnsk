@@ -1,0 +1,4 @@
+stray=0.05
+scale=2.0
+noise=0.0015
+speech=0.0

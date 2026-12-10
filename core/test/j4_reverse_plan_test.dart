@@ -1,9 +1,14 @@
+import 'dart:math';
+
 import 'package:codefather_core/cunning.dart';
+import 'package:codefather_core/hard_opening.dart' show teamPairs;
 import 'package:codefather_core/judge.dart';
+import 'package:codefather_core/judges.dart';
 import 'package:codefather_core/match.dart';
 import 'package:codefather_core/medium.dart';
 import 'package:codefather_core/playable_levels.dart';
 import 'package:codefather_core/reverse_plan.dart';
+import 'package:codefather_core/room/judge_view.dart';
 import 'package:codefather_core/task2.dart';
 import 'package:codefather_core/task2_judges.dart';
 import 'package:test/test.dart';
@@ -104,6 +109,58 @@ void main() {
       0,
     ]).points(events, seats);
     expect(j4, old);
+  });
+
+  test('the app J4 judges (smarter bots) read the room view as the full '
+      'log, and Scout names a seat with the most J4 points', () {
+    var states = 0;
+    for (final (id, level) in [
+      (JudgeId.scout, PlayableLevel.easy),
+      (JudgeId.informant, PlayableLevel.medium),
+      (JudgeId.codefather, PlayableLevel.hard),
+    ]) {
+      for (final seed in [31, 32, 33]) {
+        playLevel(
+          seed,
+          level,
+          task2: smartJ3,
+          onHintState: (game, living, weights, first) {
+            final raw = game.narrator;
+            final alive = <int, Set<int>>{};
+            for (final e in raw) {
+              if (e.visibility == 'ALL' &&
+                  e.actor != null &&
+                  (e.type == 'ACCUSE' || e.type == 'CLAIM_CHECK')) {
+                (alive[e.round] ??= {}).add(e.actor!);
+              }
+            }
+            final pairs = teamPairs(raw);
+            final a = JudgeAdvisor(
+              id,
+              smartBots: true,
+            ).advise(raw, living, ordinaryWeights: weights, pairs: pairs);
+            final b = JudgeAdvisor(id, smartBots: true).advise(
+              judgeView(raw, alive),
+              living,
+              ordinaryWeights: weights,
+              pairs: pairs,
+            );
+            expect(b.target, a.target, reason: '${id.name} seed $seed');
+            for (final s in living) {
+              expect(b.suspicion[s], closeTo(a.suspicion[s]!, 1e-9));
+            }
+            if (id == JudgeId.scout) {
+              final p = const Easy2Judge(
+                scoutJ4Weights,
+              ).points(raw.where((e) => e.visibility == 'ALL'), living);
+              expect(p[a.target], p.values.reduce(max));
+            }
+            states++;
+          },
+        );
+      }
+    }
+    expect(states, greaterThan(10));
   });
 
   test('Scout J4 rule: a player is silent with his teammates', () {

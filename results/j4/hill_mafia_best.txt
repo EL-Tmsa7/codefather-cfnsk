@@ -1,0 +1,6 @@
+threat=2.0
+nightTemp=0.1
+dayTemp=0.05
+claimCost=0.4
+busRate=0.9
+focusRate=0.1

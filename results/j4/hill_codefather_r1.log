@@ -1,0 +1,9 @@
+0,start,71.9,0.05,2.0,0.0015,0.0
+  try stray=0.1: 71.775
+  try stray=0.025: 71.975
+  try scale=4.0: 65.525
+  try scale=1.0: 64.925
+  try noise=0.003: 71.775
+  try noise=0.00075: 71.975
+  try speech=0.5: 70.925
+1,no neighbour gains 0.3: stop,71.9,0.05,2.0,0.0015,0.0
