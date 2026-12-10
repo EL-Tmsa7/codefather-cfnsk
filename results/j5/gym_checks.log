@@ -1,0 +1,20 @@
+trained,0,cfJ5:styleCheck=0:oldModelCheck=1,1000,60.90,3.02,73.69,68.59,30.70,1,1,470,429,0,501,0,1,98
+trained,0,cfJ5:styleCheck=1:oldModelCheck=0,1000,60.50,3.03,73.57,68.49,30.60,1,1,473,431,0,499,0,1,92
+trained,0,cfJ5:styleCheck=1:oldModelCheck=0:styleFloor=0.99,1000,57.30,3.07,74.03,68.59,25.60,0,0,370,336,0,501,0,1,100
+trained,0,cfJ5:styleCheck=1:oldModelCheck=1:styleFloor=0.99,1000,57.30,3.07,74.05,68.62,25.60,0,0,369,335,0,501,0,1,90
+noisy,0,cfJ5:styleCheck=0:oldModelCheck=1,1000,91.40,1.74,91.84,93.51,32.50,0,0,512,401,0,1928,0,1804,77
+noisy,0,cfJ5:styleCheck=1:oldModelCheck=0,1000,91.90,1.69,90.60,92.91,52.70,0,0,933,665,0,1867,0,1762,86
+noisy,0,cfJ5:styleCheck=1:oldModelCheck=0:styleFloor=0.99,1000,91.00,1.77,91.33,93.14,39.90,0,0,713,531,0,1888,0,1778,79
+noisy,0,cfJ5:styleCheck=1:oldModelCheck=1:styleFloor=0.99,1000,90.40,1.83,92.02,93.51,26.30,0,0,434,343,0,1931,0,1810,71
+sells_20,0,cfJ5:styleCheck=0:oldModelCheck=1,1000,62.10,3.01,87.46,84.48,14.70,1,1,176,164,2663,421,0,3,94
+sells_20,0,cfJ5:styleCheck=1:oldModelCheck=0,1000,68.10,2.89,86.78,84.41,28.60,1,1,382,327,2659,419,0,3,94
+sells_20,0,cfJ5:styleCheck=1:oldModelCheck=0:styleFloor=0.99,1000,63.50,2.98,87.30,84.42,18.20,0,0,231,204,2662,419,0,3,95
+sells_20,0,cfJ5:styleCheck=1:oldModelCheck=1:styleFloor=0.99,1000,61.20,3.02,87.51,84.48,12.80,0,0,153,143,2664,421,0,3,102
+j2_bots,0,cfJ5:styleCheck=0:oldModelCheck=1,1000,94.30,1.44,91.91,91.86,59.10,1,0,921,759,0,0,0,0,80
+j2_bots,0,cfJ5:styleCheck=1:oldModelCheck=0,1000,93.30,1.55,92.31,91.97,50.70,0,0,799,652,0,0,0,0,78
+j2_bots,0,cfJ5:styleCheck=1:oldModelCheck=0:styleFloor=0.99,1000,92.50,1.63,92.78,92.12,39.90,0,0,627,510,0,0,0,0,78
+j2_bots,0,cfJ5:styleCheck=1:oldModelCheck=1:styleFloor=0.99,1000,92.50,1.63,92.78,92.11,39.70,0,0,609,505,0,0,0,0,82
+#average_tuning,,cfJ5:styleCheck=0:oldModelCheck=1,4 styles,77.17
+#average_tuning,,cfJ5:styleCheck=1:oldModelCheck=0,4 styles,78.45
+#average_tuning,,cfJ5:styleCheck=1:oldModelCheck=0:styleFloor=0.99,4 styles,76.08
+#average_tuning,,cfJ5:styleCheck=1:oldModelCheck=1:styleFloor=0.99,4 styles,75.35

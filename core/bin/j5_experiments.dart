@@ -21,6 +21,7 @@ import 'dart:math';
 import '../lib/cunning.dart';
 import '../lib/judge.dart';
 import '../lib/match.dart';
+import '../lib/medium.dart';
 import '../lib/playable_levels.dart';
 import '../lib/reverse_plan.dart';
 import '../lib/style_mix.dart';
@@ -229,7 +230,10 @@ const cfKnobDefaults = {
   'memberMix': 0.0,
   'styleCheck': 1.0,
   'oldModelCheck': 1.0,
-  'styleFloor': 0.0,
+  // J5-4 (b): each style alone must be this sure of every named player
+  // (T3 check on four styles: 0.99 removed the two wrong «مسكتكم» that
+  // the plain top ordering let through).
+  'styleFloor': 0.99,
 };
 
 MixOptions mixFrom(Map<String, double> k, {List<String>? only}) {
@@ -355,6 +359,27 @@ Map<String, GymJudge> judges() => {
   ),
 };
 
+/// A judge by name; `cfJ5:knob=value:...` is Codefather J5 with some
+/// knobs changed (and `cfJ5h:...` the same with hints only).
+GymJudge judgeNamed(String name) {
+  final all = judges();
+  if (all.containsKey(name)) return all[name]!;
+  final parts = name.split(':');
+  if (parts.first != 'cfJ5' && parts.first != 'cfJ5h') {
+    throw ArgumentError('unknown judge $name');
+  }
+  final k = {
+    ...knobs('codefatherJ5', cfKnobDefaults),
+    for (final kv in parts.skip(1))
+      kv.split('=')[0]: double.parse(kv.split('=')[1]),
+  };
+  return GymJudge(
+    PlayableLevel.hard,
+    (cp, s) => codefatherJ5(cp, s, mix: mixFrom(k)),
+    rules: parts.first == 'cfJ5h' ? roomHintsOnly : room,
+  );
+}
+
 /// The options of judge [j] against gym style [st].
 Task2Options optionsFor(GymJudge j, GymStyle st) {
   final cp = st.mafia?.call() ?? trained();
@@ -471,7 +496,6 @@ Future<void> gymTable(
   String tag = '',
 }) async {
   final seeds = startSet(set, count);
-  final all = judges();
   final rows = [gymHeader];
   final avg = <String, List<double>>{};
   final avgHidden = <String, List<double>>{};
@@ -480,7 +504,7 @@ Future<void> gymTable(
     if (st.hidden && !finalTest) continue;
     if (only.isNotEmpty && !only.contains(st.name)) continue;
     for (final n in judgeNames) {
-      final (row, v) = await gymRow(st, n, all[n]!, seeds);
+      final (row, v) = await gymRow(st, n, judgeNamed(n), seeds);
       rows.add(row);
       print(row);
       (st.hidden ? avgHidden : avg).putIfAbsent(n, () => []).add(v);
@@ -822,14 +846,16 @@ List<double> add(double v, double d, {double lo = 0, double hi = 1}) => [
 
 /// J5-5: Codefather J5's knobs (scale, member mix, trust in each style)
 /// on the average over the tuning styles.
-Future<void> hillCodefather(String set, int count) async {
+Future<void> hillCodefather(String set, int count, {bool priors = false}) async {
   final seeds = startSet(set, count);
   final styles = [for (final (n, _) in mixStyles()) n];
   final names = [
     'scale',
     'strayFloor',
     'memberMix',
-    for (final n in styles) 'prior_$n',
+    'styleFloor',
+    if (priors)
+      for (final n in styles) 'prior_$n',
   ];
   final k = knobs('codefatherJ5', cfKnobDefaults);
   final start = [for (final n in names) k[n] ?? 1.0];
@@ -845,6 +871,10 @@ Future<void> hillCodefather(String set, int count) async {
       0 => mul(v, 1.5, lo: .5, hi: 6),
       1 => mul(v, 2, lo: .001, hi: .4),
       2 => add(v, .25),
+      3 => [
+        for (final x in const [.95, .99, .999])
+          if (x != v) x,
+      ],
       _ => mul(v, 4, lo: 1 / 64, hi: 64),
     },
     (x) => gymScore(
@@ -911,6 +941,111 @@ Future<void> hillScout(String set, int count) async {
   );
 }
 
+/// Debug: every wrong «مسكتكم» of [judge] against [style] on [seeds],
+/// with what each style alone and the old model said that day.
+Future<void> wrong(String style, String set, int count, String judge) async {
+  final st = styleNamed(style);
+  final j = judgeNamed(judge);
+  final seeds = startSet(set, count);
+  final hits = await parallel(seeds, count, (part) {
+    final r = List.filled(count, 0);
+    for (final s in part) {
+      playLevel(
+        s,
+        j.level,
+        task2: optionsFor(j, st),
+        onGotcha: (round, accused, mafia) {
+          if (mafia.any((x) => !x)) r[seeds.indexOf(s)] = 1;
+        },
+      );
+    }
+    return r;
+  });
+  for (var i = 0; i < count; i++) {
+    if (hits[i] == 0) continue;
+    final s = seeds[i];
+    final o = optionsFor(j, st);
+    final m = playLevel(s, j.level, task2: o);
+    final mafia = [
+      for (final x in m.roles.keys)
+        if (m.roles[x] == Role.mafia) x,
+    ]..sort();
+    final pub = m.publicEvents.toList();
+    final at = pub.indexWhere((e) => e.type == 'CODEFATHER_ANNOUNCE');
+    final before = pub.sublist(0, at);
+    final round = pub[at].round;
+    print('seed $s (#$i) round $round mafia $mafia ${pub[at].note}');
+    final living = m.roles.keys
+        .where(
+          (x) => !before.any(
+            (e) =>
+                e.target == x &&
+                (e.type == 'DEATH_ANNOUNCE' ||
+                    e.type == 'ELIMINATE' ||
+                    e.type == 'JAIL'),
+          ),
+        )
+        .toList()
+      ..sort();
+    final feasible = MediumJudge(15, 3).feasible(before);
+    final mix = StyleMix(
+      o.mix!,
+      o.cunning ?? trained(),
+      clearsThroughDay: 3,
+      revealRoles: true,
+    );
+    final sc = mix.scores(before, feasible);
+    String show(List<double> x) => [
+      for (final id in living)
+        if (x[id] > .05) '$id:${x[id].toStringAsFixed(4)}',
+    ].join(' ');
+    print('  mix   ${show(sc)}');
+    final names = [for (final (n, _) in mixStyles()) n];
+    for (var k = 0; k < mix.componentScores.length; k++) {
+      print('  ${names[k].padRight(13)} ${show(mix.componentScores[k])}');
+    }
+    // Parts of the top teams and the real one, per style.
+    final (logs, _) = mix.teamLogs(before, feasible);
+    final order = [for (var t = 0; t < feasible.length; t++) t]
+      ..sort((x, y) => logs[y].compareTo(logs[x]));
+    final show2 = {...order.take(3), feasible.indexWhere((t) => (t..sort()).join() == mafia.join())};
+    final innocent = mix.parts.first.innocentPart();
+    for (final t in show2) {
+      if (t < 0) continue;
+      final team = feasible[t];
+      print('  team $team mixed ${logs[t].toStringAsFixed(2)} det ${mix.parts.first.detectivePart(team).toStringAsFixed(2)}');
+      for (var k = 0; k < mix.parts.length; k++) {
+        final q = mix.parts[k];
+        final members = [
+          for (final x in team)
+            '$x:${(q.memberPart(team, x) - innocent[x]!).toStringAsFixed(2)}',
+        ];
+        print('    ${names[k].padRight(13)} night ${q.nightPart(team).toStringAsFixed(2)} day ${members.join(' ')}');
+      }
+    }
+    for (final e in before) {
+      if (e.phase == 'DAY' && (e.actor == 6 || e.actor == 9) && e.type != 'VOTE') {
+        print('    r${e.round} ${e.type} ${e.actor} -> ${e.target} ${e.result ?? ""}');
+      }
+    }
+    for (final e in before) {
+      if (e.phase == 'DAY' &&
+          (e.type == 'ACCUSE' || e.type == 'CLAIM_CHECK' || e.type == 'VOTE') &&
+          (mafia.contains(e.actor) || mafia.contains(e.target))) {
+        print(
+          '    r${e.round} ${e.type} ${e.actor}${mafia.contains(e.actor) ? "M" : ""} -> '
+          '${e.target}${mafia.contains(e.target) ? "M" : ""} ${e.result ?? ""}',
+        );
+      }
+      if (e.type == 'DEATH_ANNOUNCE' ||
+          e.type == 'ROLE_REVEAL' ||
+          e.type == 'ASK_CODEFATHER') {
+        print('    r${e.round} ${e.type} ${e.target} ${e.result ?? ""}');
+      }
+    }
+  }
+}
+
 Future<void> main(List<String> args) async {
   final finalTest = args.contains('--final');
   final a = args.where((x) => !x.startsWith('--')).toList();
@@ -929,9 +1064,15 @@ Future<void> main(List<String> args) async {
             '',
       );
     case 'hill-codefather':
-      return hillCodefather(a[1], int.parse(a[2]));
+      return hillCodefather(
+        a[1],
+        int.parse(a[2]),
+        priors: a.length > 3 && a[3] == 'priors',
+      );
     case 'hill-informant':
       return hillInformant(a[1], int.parse(a[2]));
+    case 'wrong':
+      return wrong(a[1], a[2], int.parse(a[3]), a[4]);
     case 'hill-scout':
       return hillScout(a[1], int.parse(a[2]));
     case 'fit':

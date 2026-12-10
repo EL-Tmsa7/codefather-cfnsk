@@ -1,0 +1,25 @@
+style,hidden,judge,matches,village_pct,margin95,hint_pct,first_hint_pct,gotcha_pct,wrong_matches,innocents_jailed,accused,jailed,sell,bus,careless,mafia_claims,seconds
+trained,0,codefather_J5,1000,60.50,3.03,73.70,68.59,30.20,1,1,462,421,0,501,0,1,120
+trained,0,codefather_J5_nochecks,1000,60.90,3.02,73.56,68.49,31.20,1,1,482,439,0,499,0,1,121
+trained,0,codefather_J5_hints,1000,43.60,3.07,75.61,68.90,0.00,0,0,0,0,0,507,0,1,125
+no_sacrifice,0,codefather_J5,1000,60.10,3.04,75.05,69.80,30.40,0,0,456,409,0,52,0,1,106
+no_sacrifice,0,codefather_J5_nochecks,1000,61.30,3.02,74.88,69.71,32.50,0,0,492,443,0,52,0,1,125
+no_sacrifice,0,codefather_J5_hints,1000,43.40,3.07,76.85,70.10,0.00,0,0,0,0,0,53,0,1,114
+noisy,0,codefather_J5,1000,90.80,1.79,91.93,93.51,29.60,0,0,476,372,0,1928,0,1807,84
+noisy,0,codefather_J5_nochecks,1000,93.50,1.53,89.93,92.67,61.10,0,0,1087,778,0,1861,0,1750,103
+noisy,0,codefather_J5_hints,1000,87.90,2.02,92.90,94.00,0.00,0,0,0,0,0,1976,0,1868,95
+sells_20,0,codefather_J5,1000,62.10,3.01,87.46,84.48,14.60,1,1,175,164,2663,421,0,3,121
+sells_20,0,codefather_J5_nochecks,1000,73.90,2.72,84.70,83.62,45.40,1,1,777,687,2598,412,0,3,108
+sells_20,0,codefather_J5_hints,1000,55.00,3.08,87.85,84.50,0.00,0,0,0,0,2666,421,0,3,89
+random_votes,0,codefather_J5,1000,98.40,0.78,77.60,68.59,65.30,0,0,984,618,0,595,0,4,97
+random_votes,0,codefather_J5_nochecks,1000,98.80,0.67,75.40,68.49,78.60,0,0,1426,1067,0,592,0,4,107
+random_votes,0,codefather_J5_hints,1000,91.20,1.76,80.61,68.90,0.00,0,0,0,0,0,603,0,4,104
+j2_bots,0,codefather_J5,1000,93.30,1.55,92.32,91.97,50.40,0,0,778,644,0,0,0,0,76
+j2_bots,0,codefather_J5_nochecks,1000,94.30,1.44,91.89,91.86,59.50,1,0,944,771,0,0,0,0,77
+j2_bots,0,codefather_J5_hints,1000,89.90,1.87,93.92,92.80,0.00,0,0,0,0,0,0,0,0,78
+mix,0,codefather_J5,1000,57.60,3.06,78.29,74.80,23.30,0,0,325,297,934,314,0,1,101
+mix,0,codefather_J5_nochecks,1000,59.30,3.04,77.73,74.65,28.30,0,0,411,368,932,310,0,1,95
+mix,0,codefather_J5_hints,1000,45.60,3.09,79.35,75.00,0.00,0,0,0,0,936,318,0,1,102
+#average_tuning,,codefather_J5,7 styles,74.69
+#average_tuning,,codefather_J5_nochecks,7 styles,77.43
+#average_tuning,,codefather_J5_hints,7 styles,65.23
