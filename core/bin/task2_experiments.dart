@@ -35,6 +35,7 @@ List<int> startSet(String name, int count) {
     'T3' => (20261215, 1 << 60), // J3 tuning
     'F3' => (20261216, 1 << 61), // J3 final test
     'F4' => (20261217, 1 << 62), // J4 final test
+    'F5' => (20261218, 3 << 61), // J5 final test
     'C' => (20261208, 1 << 53),
     'R42' => (-1, 0),
     _ => throw ArgumentError.value(name),

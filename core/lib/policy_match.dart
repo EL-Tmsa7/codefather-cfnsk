@@ -3,6 +3,7 @@ import 'dart:math';
 import 'judge.dart';
 import 'match.dart';
 import 'reverse_plan.dart';
+import 'style_mix.dart';
 import 'easy.dart';
 import 'medium.dart';
 import 'hard.dart';
@@ -137,8 +138,16 @@ Match runPolicyMatch(
       : (Cunning(task2.cunning!, seed)..deal(game));
   // J4: Codefather reads the Mafia's planning in reverse (Hard level);
   // null keeps the J1 speech model exactly.
-  final planner = task2.reverse == null
+  // J5: with [Task2Options.mix] it keeps several Mafia styles at once.
+  final TeamModel? planner = task2.reverse == null
       ? null
+      : task2.mix != null
+      ? StyleMix(
+          task2.mix!,
+          task2.cunning ?? _plainVillage,
+          clearsThroughDay: publishOpeningClears ? firstHintDay : null,
+          revealRoles: game.revealRoles,
+        )
       : ReversePlanner(
           task2.reverse!,
           task2.cunning ?? _plainVillage,
@@ -171,7 +180,7 @@ Match runPolicyMatch(
     coVotes: task2.cunning != null ? teamCoVotes(events) : const [],
     coVoteFactor: params.coVoteFactor,
   );
-  ReversePlanner? informantPlanner; // J4 Informant's night and pick counts
+  TeamModel? informantPlanner; // J4 Informant's night and pick counts
   List<double>? openingCache;
   var openingCacheKey = -1;
   List<double> openingRaw(List<List<int>> feasible, List<Event> events) {
@@ -185,6 +194,28 @@ Match runPolicyMatch(
           ];
     openingCacheKey = events.length;
     return openingCache = planner.scores(events, feasible, extraLog: extra);
+  }
+
+  // J5-4: «مسكتكم» only when every confirmation agrees (MixOptions).
+  bool gotchaConfirmed(
+    List<int> suspects,
+    List<int> living,
+    List<List<int>> feasible,
+    List<Event> events,
+  ) {
+    final mix = task2.mix;
+    if (mix == null) return true;
+    if (mix.styleCheck && planner is StyleMix) {
+      openingRaw(feasible, events); // fills componentScores for these events
+      for (final s in planner.componentScores) {
+        if (!topAre(suspects, living, s, floor: mix.styleFloor)) return false;
+      }
+    }
+    if (mix.oldModelCheck) {
+      final raw = openingSpeech(feasible, events);
+      if (!topAre(suspects, living, raw)) return false;
+    }
+    return true;
   }
 
   final smart = Random(seed ^ 0x5a4a32);
@@ -469,14 +500,23 @@ Match runPolicyMatch(
               ordinaryWeights,
               pairs: task2.smartVotes ? teamPairs(events) : const [],
               planner: task2.judgeWeights.length > 9
-                  ? informantPlanner ??= ReversePlanner(
-                      task2.reverse ?? const ReverseParams(),
-                      task2.cunning ?? _plainVillage,
-                      clearsThroughDay: publishOpeningClears
-                          ? firstHintDay
-                          : null,
-                      revealRoles: game.revealRoles,
-                    )
+                  ? informantPlanner ??= task2.mix != null
+                        ? StyleMix(
+                            task2.mix!,
+                            task2.cunning ?? _plainVillage,
+                            clearsThroughDay: publishOpeningClears
+                                ? firstHintDay
+                                : null,
+                            revealRoles: game.revealRoles,
+                          )
+                        : ReversePlanner(
+                            task2.reverse ?? const ReverseParams(),
+                            task2.cunning ?? _plainVillage,
+                            clearsThroughDay: publishOpeningClears
+                                ? firstHintDay
+                                : null,
+                            revealRoles: game.revealRoles,
+                          )
                   : null,
             ),
         };
@@ -562,7 +602,9 @@ Match runPolicyMatch(
               if (announceProbabilities[id] >= rules.gotchaThreshold - 1e-12)
                 id,
           ];
-          if (remaining > 0 && suspects.length == remaining) {
+          if (remaining > 0 &&
+              suspects.length == remaining &&
+              gotchaConfirmed(suspects, living, feasible, events)) {
             named = suspects;
             game.log(
               'CODEFATHER_ANNOUNCE',

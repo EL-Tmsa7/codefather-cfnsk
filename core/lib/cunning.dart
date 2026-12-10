@@ -56,6 +56,21 @@ class CunningParams {
   /// might do to look innocent (T2-F20). Its vote is unchanged.
   final double sellRate;
 
+  /// Goal J5 gym only (off everywhere else): chance that a Mafia bot's day
+  /// speech names a random living player (teammates included), as a
+  /// careless human might; its vote is unchanged.
+  final double carelessRate;
+
+  /// Goal J5 gym only: one Mafia bot plays a fake Detective and makes a
+  /// claim every day (its teammates play as usual).
+  final bool alwaysClaim;
+
+  /// Goal J5 gym only: a mixed team. Each Mafia member gets one of these
+  /// styles for the match (dealt in a shuffled order, so with three styles
+  /// each member has its own); the night kill keeps this object's settings.
+  /// Null = every member plays this object's settings.
+  final List<CunningParams>? members;
+
   const CunningParams({
     this.threat = .5,
     this.nightTemp = .1,
@@ -68,21 +83,51 @@ class CunningParams {
     this.detectiveFocus = 1,
     this.villageFocus = 0,
     this.sellRate = 0,
+    this.carelessRate = 0,
+    this.alwaysClaim = false,
+    this.members,
   });
 
+  CunningParams _copy({
+    List<double>? mafia,
+    List<double>? village,
+    double? sellRate,
+    double? carelessRate,
+    bool? alwaysClaim,
+    List<CunningParams>? members,
+  }) {
+    final m = mafia ?? values;
+    final v = village ?? villageValues;
+    return CunningParams(
+      threat: m[0],
+      nightTemp: m[1],
+      dayTemp: m[2],
+      claimCost: m[3],
+      busRate: m[4],
+      focusRate: m[5],
+      deadAccuse: v[0],
+      doctorGuard: v[1],
+      detectiveFocus: v[2],
+      villageFocus: v[3],
+      sellRate: sellRate ?? this.sellRate,
+      carelessRate: carelessRate ?? this.carelessRate,
+      alwaysClaim: alwaysClaim ?? this.alwaysClaim,
+      members: members ?? this.members,
+    );
+  }
+
   /// The same settings with [sellRate] set.
-  CunningParams withSell(double rate) => CunningParams(
-    threat: threat,
-    nightTemp: nightTemp,
-    dayTemp: dayTemp,
-    claimCost: claimCost,
-    busRate: busRate,
-    focusRate: focusRate,
-    deadAccuse: deadAccuse,
-    doctorGuard: doctorGuard,
-    detectiveFocus: detectiveFocus,
-    villageFocus: villageFocus,
-    sellRate: rate,
+  CunningParams withSell(double rate) => _copy(sellRate: rate);
+
+  /// J5 gym: the same settings with the given gym behaviours.
+  CunningParams withGym({
+    double? carelessRate,
+    bool? alwaysClaim,
+    List<CunningParams>? members,
+  }) => _copy(
+    carelessRate: carelessRate,
+    alwaysClaim: alwaysClaim,
+    members: members,
   );
 
   static const villageNames = [
@@ -98,33 +143,9 @@ class CunningParams {
     villageFocus,
   ];
 
-  CunningParams withMafia(List<double> v) => CunningParams(
-    threat: v[0],
-    nightTemp: v[1],
-    dayTemp: v[2],
-    claimCost: v[3],
-    busRate: v[4],
-    focusRate: v[5],
-    deadAccuse: deadAccuse,
-    doctorGuard: doctorGuard,
-    detectiveFocus: detectiveFocus,
-    villageFocus: villageFocus,
-    sellRate: sellRate,
-  );
+  CunningParams withMafia(List<double> v) => _copy(mafia: v);
 
-  CunningParams withVillage(List<double> v) => CunningParams(
-    threat: threat,
-    nightTemp: nightTemp,
-    dayTemp: dayTemp,
-    claimCost: claimCost,
-    busRate: busRate,
-    focusRate: focusRate,
-    deadAccuse: v[0],
-    doctorGuard: v[1],
-    detectiveFocus: v[2],
-    villageFocus: v[3],
-    sellRate: sellRate,
-  );
+  CunningParams withVillage(List<double> v) => _copy(village: v);
 
   static const names = [
     'threat',
@@ -178,12 +199,28 @@ class Cunning {
   /// Tactic counts, for the report.
   final tactics = <String, int>{};
 
-  Cunning(this.p, int seed) : rng = Random(seed ^ 0x6a33);
+  /// J5 gym: each Mafia member's own style ([CunningParams.members]).
+  final _memberStyle = <int, CunningParams>{};
+  final int _seed;
+
+  Cunning(this.p, int seed) : rng = Random(seed ^ 0x6a33), _seed = seed;
+
+  /// The settings Mafia member [seat] plays its day with.
+  CunningParams of(int seat) => _memberStyle[seat] ?? p;
 
   void deal(Match game) {
     for (final s in game.roles.keys) {
       if (game.roles[s] != Role.mafia) {
         trust[s] = const [.5, 1.0, 2.0][rng.nextInt(3)];
+      }
+    }
+    final styles = p.members;
+    if (styles != null && styles.isNotEmpty) {
+      // A separate stream, so the other choices stay as without a mix.
+      final order = [...styles]..shuffle(Random(_seed ^ 0x5a17));
+      final mafia = game.members(Role.mafia).toList()..sort();
+      for (var i = 0; i < mafia.length; i++) {
+        _memberStyle[mafia[i]] = order[i % order.length];
       }
     }
   }
@@ -340,7 +377,8 @@ class Cunning {
     final public = game.publicEvents.toList();
     final mafia = game.members(Role.mafia).toSet();
     final living = game.alive.toList()..sort();
-    if (p.sellRate > 0 && rng.nextDouble() < p.sellRate) {
+    final q = of(seat);
+    if (q.sellRate > 0 && rng.nextDouble() < q.sellRate) {
       final mates = living.where((m) => m != seat && mafia.contains(m));
       if (mates.isNotEmpty) {
         _count('sell');
@@ -348,18 +386,26 @@ class Cunning {
         return MafiaMove('ACCUSE', list[rng.nextInt(list.length)], 'sell');
       }
     }
+    if (q.carelessRate > 0 && rng.nextDouble() < q.carelessRate) {
+      final others = living.where((m) => m != seat).toList();
+      _count('careless');
+      return MafiaMove('ACCUSE', others[rng.nextInt(others.length)], 'careless');
+    }
     final notes = village(public, game.round, living);
     final doomed = doomedTeammate(notes, mafia);
-    if (doomed != null && doomed != seat && rng.nextDouble() < p.busRate) {
+    if (doomed != null && doomed != seat && rng.nextDouble() < q.busRate) {
       _count('bus');
       return MafiaMove('ACCUSE', doomed, 'bus');
     }
     final base = risk(notes, mafia);
+    // J5 gym: the fake Detective of an always-claiming team never stays
+    // quiet (the first member to speak takes the persona).
+    final mustClaim = q.alwaysClaim && (persona == null || persona == seat);
     final options = <(MafiaMove, double)>[
-      (MafiaMove('ACCUSE', quietTarget, 'quiet'), base),
+      if (!mustClaim) (MafiaMove('ACCUSE', quietTarget, 'quiet'), base),
     ];
     final cost =
-        p.claimCost * (persona == seat ? .5 : (persona == null ? 1 : 3));
+        q.claimCost * (persona == seat ? .5 : (persona == null ? 1 : 3));
     double after(int target) => risk(
       village(
         [
@@ -398,7 +444,7 @@ class Cunning {
     for (final a in accusers) {
       options.add((MafiaMove('CLAIM_CHECK', a, 'counter'), after(a) + cost));
     }
-    final move = choose(options, p.dayTemp);
+    final move = choose(options, q.dayTemp);
     if (move.type == 'CLAIM_CHECK') persona ??= seat;
     _count(move.tactic);
     return move;
@@ -417,7 +463,7 @@ class Cunning {
     final innocents = (game.alive.toList()..sort())
         .where((s) => !mafia.contains(s))
         .toList();
-    if (rng.nextDouble() < p.focusRate) {
+    if (rng.nextDouble() < of(seat).focusRate) {
       return innocents.reduce((a, b) => notes[b]! > notes[a]! ? b : a);
     }
     return pickTop3(innocents, notes);

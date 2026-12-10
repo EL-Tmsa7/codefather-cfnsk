@@ -1,6 +1,7 @@
 import 'cunning.dart' show CunningParams;
 import 'easy.dart';
 import 'reverse_plan.dart' show ReverseParams;
+import 'style_mix.dart' show MixOptions;
 
 /// Task 2 experiment settings. Every default reproduces Task 1 exactly.
 
@@ -239,6 +240,11 @@ class Task2Options {
   /// Null keeps the level's value (0.5); the cunning Mafia never fake one.
   final double? assumedFakeClears;
 
+  /// J5: the judge keeps several Mafia styles at once (lib/style_mix.dart)
+  /// instead of [reverse]'s one; used where [reverse] would be (Codefather
+  /// in the Hard level, Informant's planner). Null keeps J4.
+  final MixOptions? mix;
+
   const Task2Options({
     this.mafiaFollowInnocent = 0,
     this.teammateAdvice = TeammateAdvice.random,
@@ -258,6 +264,7 @@ class Task2Options {
     this.reverse,
     this.reverseSpeech = 0,
     this.assumedFakeClears,
+    this.mix,
   });
 
   /// The reviewer's smart Mafia: follow all advice unless it names oneself.
@@ -284,6 +291,7 @@ class Task2Options {
     ReverseParams? reverse,
     double? reverseSpeech,
     double? assumedFakeClears,
+    MixOptions? mix,
   }) => Task2Options(
     mafiaFollowInnocent: mafiaFollowInnocent ?? this.mafiaFollowInnocent,
     teammateAdvice: teammateAdvice ?? this.teammateAdvice,
@@ -303,5 +311,6 @@ class Task2Options {
     reverse: reverse ?? this.reverse,
     reverseSpeech: reverseSpeech ?? this.reverseSpeech,
     assumedFakeClears: assumedFakeClears ?? this.assumedFakeClears,
+    mix: mix ?? this.mix,
   );
 }

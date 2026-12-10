@@ -46,6 +46,11 @@ class ReverseParams {
   /// Weights of the pieces (1 = on, 0 = off).
   final double night, day;
 
+  /// J5: the judge's guess of the chance that a Mafia member accuses a
+  /// living teammate in its day speech (its vote unchanged). 0 = the J4
+  /// playbook, where a Mafia member never names a teammate.
+  final double sellRate;
+
   const ReverseParams({
     this.threat = .5,
     this.nightTemp = .1,
@@ -58,6 +63,7 @@ class ReverseParams {
     this.noise = .0015,
     this.night = 1,
     this.day = 1,
+    this.sellRate = 0,
   });
 
   static const names = [
@@ -72,6 +78,7 @@ class ReverseParams {
     'noise',
     'night',
     'day',
+    'sellRate',
   ];
 
   List<double> get values => [
@@ -86,8 +93,10 @@ class ReverseParams {
     noise,
     night,
     day,
+    sellRate,
   ];
 
+  /// [v] has 11 values (J4) or 12 (with [sellRate]).
   factory ReverseParams.fromValues(List<double> v) => ReverseParams(
     threat: v[0],
     nightTemp: v[1],
@@ -100,6 +109,7 @@ class ReverseParams {
     noise: v[8],
     night: v[9],
     day: v[10],
+    sellRate: v.length > 11 ? v[11] : 0,
   );
 
   ReverseParams copyWith({double? night, double? day}) =>
@@ -181,7 +191,23 @@ class _Day {
   _Day(this.round, this.living);
 }
 
-class ReversePlanner {
+/// What a judge needs from a model of the Mafia's play (J4 single style,
+/// J5 a mix of styles).
+abstract class TeamModel {
+  /// Suspicion of every seat (index 1..15), summing to the team size.
+  List<double> scores(
+    List<Event> pub,
+    List<List<int>> teams, {
+    List<double>? extraLog,
+  });
+
+  /// Informant: call once per hint, then [dayScore] and [fitCounts].
+  void load(List<Event> pub);
+  double dayScore(List<int> team);
+  (int, int, int) fitCounts(List<int> team);
+}
+
+class ReversePlanner implements TeamModel {
   final ReverseParams p;
   final Cunning _brain;
 
@@ -191,7 +217,9 @@ class ReversePlanner {
   /// The room rules: the role of a night victim is revealed.
   final bool revealRoles;
 
-  final _notes = <String, Map<int, double>>{};
+  /// The village's notes; J5 shares them between the styles of a mix
+  /// (they do not depend on the Mafia's style).
+  final Map<String, Map<int, double>> _notes;
 
   // Probabilities of finished parts, kept for the whole match (a day's
   // speech and vote never change once logged).
@@ -209,7 +237,9 @@ class ReversePlanner {
     CunningParams village, {
     this.clearsThroughDay,
     this.revealRoles = false,
-  }) : _brain = Cunning(village, 0);
+    Map<String, Map<int, double>>? sharedNotes,
+  }) : _brain = Cunning(village, 0),
+       _notes = sharedNotes ?? {};
 
   static const _relevant = {
     'CLAIM_CHECK',
@@ -419,8 +449,30 @@ class ReversePlanner {
   }
 
   /// Probability that member [m] of [team] made its speech event at
-  /// [index] (and, on a free day, its [vote]).
+  /// [index] (and, on a free day, its [vote]). J5: with [ReverseParams.
+  /// sellRate] the member accuses a living teammate instead (its vote is
+  /// still its intention), else it plays the playbook.
   double _mafiaDay(_Day d, List<int> team, int m, int index, int? vote) {
+    final play = _mafiaPlaybook(d, team, m, index, vote);
+    if (p.sellRate == 0) return play;
+    final mates = [
+      for (final x in team)
+        if (x != m && d.living.contains(x)) x,
+    ];
+    if (mates.isEmpty) return play;
+    final e = _pub[index];
+    var sell = 0.0;
+    if (e.type == 'ACCUSE' && e.target != null && mates.contains(e.target)) {
+      final free = vote != null && !_guided.contains(d.round);
+      sell =
+          p.sellRate /
+          mates.length *
+          (free ? _intention(d, team, vote) : 1);
+    }
+    return sell + (1 - p.sellRate) * play;
+  }
+
+  double _mafiaPlaybook(_Day d, List<int> team, int m, int index, int? vote) {
     final e = _pub[index];
     final notes = _dayNotes(d, index);
     final alive = team.where(d.living.contains).toList();
@@ -629,8 +681,29 @@ class ReversePlanner {
     return l;
   }
 
+  // J5: the parts of [teamLogWeights], for a mix of styles (StyleMix).
+
+  /// Reads the public events; call before the parts below.
+  void prepare(List<Event> pub) {
+    _timeline(pub);
+    _loadedInnocent = null;
+  }
+
+  /// Log-likelihood of the night kills for [team] (this style).
+  double nightPart(List<int> team) => _nightLog(team);
+
+  /// Log-likelihood of member [m]'s days as Mafia of [team] (this style).
+  double memberPart(List<int> team, int m) => _memberLog(team, m);
+
+  /// Log-likelihood of every seat's days as an innocent.
+  Map<int, double> innocentPart() => _loadedInnocent ??= _innocentLogs();
+
+  /// The Detective part (style-free).
+  double detectivePart(List<int> team) => _detectiveLog(team);
+
   /// Informant's coarse use of the same model (J4): call [load] once per
   /// hint, then [fitCounts] per team.
+  @override
   void load(List<Event> pub) {
     _timeline(pub);
     _loadedInnocent = null;
@@ -641,6 +714,7 @@ class ReversePlanner {
   /// For [team] after [load]: the log-likelihood ratio of its members'
   /// day moves (accusations, claims, votes) under the playbook against the
   /// same moves made by innocents (the day part of [teamLogWeights]).
+  @override
   double dayScore(List<int> team) {
     final innocent = _loadedInnocent ??= _innocentLogs();
     return team.fold(0.0, (a, m) => a + _memberLog(team, m) - innocent[m]!);
@@ -650,6 +724,7 @@ class ReversePlanner {
   /// playbook (ties count), and the members' accusations that a Mafia
   /// member of this team could make (one of the three top innocents or the
   /// village's top innocent) and those it could not.
+  @override
   (int, int, int) fitCounts(List<int> team) {
     var best = 0, fit = 0, misfit = 0;
     for (final n in _nights) {
@@ -724,6 +799,47 @@ class ReversePlanner {
     return out;
   }
 
+  /// J5 style fit: for the real [team], every night kill and every member
+  /// day as (kind, probability under this style without stray, the uniform
+  /// share that [ReverseParams.stray] mixes in).
+  List<(String, double, double)> explainMafia(
+    List<Event> pub,
+    List<int> team,
+  ) {
+    _timeline(pub);
+    final out = <(String, double, double)>[];
+    for (final n in _nights) {
+      final v = n.victim;
+      final alive = team.where(n.living.contains).toList();
+      if (v == null || alive.isEmpty) continue;
+      final options = n.living.where((s) => !team.contains(s)).toList();
+      final pick = options.indexOf(v);
+      if (pick < 0) continue;
+      final scores = [
+        for (final u in options)
+          _risk(_nightNotes(n, u), alive) - p.threat * _threat(n, u, alive),
+      ];
+      out.add((
+        'night',
+        _softmaxShare(scores, pick, p.nightTemp),
+        1 / options.length,
+      ));
+    }
+    for (final d in _days) {
+      for (final i in d.speeches) {
+        final s = _pub[i].actor!;
+        if (!team.contains(s)) continue;
+        final vote = d.firstVote == null ? null : d.votes[s];
+        out.add((
+          'mafia',
+          _mafiaDay(d, team, s, i, vote),
+          _uniform(d, s, i, vote),
+        ));
+      }
+    }
+    return out;
+  }
+
   /// Log-weight of every team in [teams] given the public events [pub].
   List<double> teamLogWeights(List<Event> pub, List<List<int>> teams) {
     _timeline(pub);
@@ -745,6 +861,7 @@ class ReversePlanner {
 
   /// Suspicion of every seat (index 1..15), summing to the team size, from
   /// [teamLogWeights] plus optional [extraLog] per team.
+  @override
   List<double> scores(
     List<Event> pub,
     List<List<int>> teams, {

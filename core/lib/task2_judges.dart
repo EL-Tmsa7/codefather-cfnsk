@@ -4,9 +4,9 @@
 /// [HardParams] (see task2.dart).
 library;
 
-import 'hard_opening.dart' show teamPairs;
+import 'hard_opening.dart' show guidedDays, teamPairs;
 import 'judge.dart' show Event;
-import 'reverse_plan.dart' show ReversePlanner;
+import 'reverse_plan.dart' show TeamModel;
 
 /// What the public log proves, shared by both new judges.
 class PublicFacts {
@@ -48,6 +48,13 @@ class PublicFacts {
 ///    a teammate, so teammates stay silent about each other)
 ///  9 (J4, optional) per distinct player who accused or voted for him on a
 ///    free day (a Mafia member is never named by its two teammates)
+/// 10 (J5, optional; the room rules reveal the roles of the expelled and
+///    jailed) per accusation or free-day vote by a revealed Mafia member
+///    naming him
+/// 11 (J5, optional) per accusation or free-day vote of his naming a
+///    revealed Mafia member
+/// 12 (J5, optional) per free day on which he voted for the same player as
+///    a revealed Mafia member
 class Easy2Judge {
   final List<double> w;
   const Easy2Judge(this.w);
@@ -61,6 +68,16 @@ class Easy2Judge {
     'trueDetective',
     'namedByLiar',
     'votedForVictim',
+  ];
+
+  /// All weights with the optional J4 and J5 rules.
+  static const allNames = [
+    ...names,
+    'mutualSilence',
+    'namers',
+    'namedByRevealedMafia',
+    'namedRevealedMafia',
+    'coVoteRevealedMafia',
   ];
   static const defaults = [4.0, 4.0, 8.0, 8.0, 0.0, 0.0, 0.0, 1.0];
 
@@ -107,6 +124,29 @@ class Easy2Judge {
           (q) => q != s && !named.contains((s, q)) && !named.contains((q, s)),
         );
         add(s, w[8] * silent.length + w[9] * (namers[s]?.length ?? 0));
+      }
+    }
+    if (w.length > 10 && f.knownMafia.isNotEmpty) {
+      for (final (a, t) in teamPairs(events)) {
+        if (f.knownMafia.contains(a)) add(t, w[10]);
+        if (f.knownMafia.contains(t)) add(a, w[11]);
+      }
+      if (w.length > 12 && w[12] != 0) {
+        final guided = guidedDays(events.where((e) => e.visibility == 'ALL'));
+        final byRound = <int, Map<int, int>>{};
+        for (final v in f.votes) {
+          if (guided.contains(v.round)) continue;
+          (byRound[v.round] ??= {})[v.actor!] = v.target!;
+        }
+        for (final day in byRound.values) {
+          for (final m in f.knownMafia) {
+            final t = day[m];
+            if (t == null) continue;
+            day.forEach((voter, target) {
+              if (voter != m && target == t) add(voter, w[12]);
+            });
+          }
+        }
       }
     }
     return p;
@@ -167,7 +207,7 @@ class Medium2Judge {
     List<List<int>> feasibleTeams,
     List<double> ordinaryWeights, {
     Iterable<(int, int)> pairs = const [],
-    ReversePlanner? planner,
+    TeamModel? planner,
   }) {
     final f = PublicFacts(events);
     final j4 = w.length > 8;
@@ -233,7 +273,7 @@ class Medium2Judge {
     List<List<int>> feasibleTeams,
     List<double> ordinaryWeights, {
     Iterable<(int, int)> pairs = const [],
-    ReversePlanner? planner,
+    TeamModel? planner,
   }) {
     final s = scores(
       events,
