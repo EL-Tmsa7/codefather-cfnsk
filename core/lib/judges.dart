@@ -16,6 +16,7 @@ import 'judge.dart';
 import 'cunning.dart' show CunningParams;
 import 'medium.dart';
 import 'reverse_plan.dart';
+import 'style_mix.dart';
 import 'task2.dart';
 import 'task2_judges.dart';
 
@@ -174,6 +175,95 @@ const informantJ4Reverse = ReverseParams(
   noise: .0015,
 );
 
+/// Scout J5 (Goal J5, 13 weights: J4's ten plus named by a revealed Mafia
+/// member, named a revealed Mafia member, voted with one on a free day),
+/// tuned on the gym's seven styles under the room rules: 48.33% on T3
+/// (results/j5/hill_scoutJ5_best.txt).
+const scoutJ5Weights = [
+  4.0, 0.0, 8.0, 8.0, 12.0, 0.0, -4.0, 8.0, 0.5, -4.0, //
+  -8.0, -12.0, 4.0,
+];
+
+/// Informant J5 (Goal J5): J4's weights with the teammate-pair penalty
+/// dropped and the playbook day score at 7, read through Codefather J5's
+/// mix of styles: 63.90% on T3 (results/j5/hill_informantJ5_best.txt).
+const informantJ5Weights = [
+  9.0, -2.0, -6.0, -1.5, -3.5, -4.5, 1.0, 0.0, //
+  0.0, 0.0, 0.0, 0.0, 7.0,
+];
+
+/// The five Mafia styles Codefather J5 keeps (learned on T3,
+/// results/j5/mix_styles.txt), each keeping at least 1.25% of moves
+/// unexplained: trained, no sacrifice, noisy, accuses a teammate 20%, the
+/// J2 bots.
+const codefatherJ5Styles = [
+  ReverseParams(
+    threat: 2,
+    nightTemp: .05,
+    dayTemp: .04,
+    claimCost: .4,
+    busRate: .88,
+    focusRate: .1,
+    stray: .0125,
+    noise: .0015,
+  ),
+  ReverseParams(
+    threat: 2,
+    nightTemp: .05,
+    dayTemp: .04,
+    claimCost: .4,
+    busRate: .18,
+    focusRate: .1,
+    stray: .0125,
+    noise: .0015,
+  ),
+  ReverseParams(
+    threat: 1.2208,
+    nightTemp: .7813,
+    dayTemp: .4,
+    claimCost: .25,
+    busRate: .88,
+    focusRate: .1,
+    stray: .0125,
+    noise: .0015,
+  ),
+  ReverseParams(
+    threat: 2,
+    nightTemp: .025,
+    dayTemp: .08,
+    claimCost: .4,
+    busRate: .9,
+    focusRate: .1,
+    stray: .0125,
+    noise: .0015,
+    sellRate: .2,
+  ),
+  ReverseParams(
+    threat: .125,
+    nightTemp: 3.2,
+    dayTemp: .04,
+    claimCost: 1.6,
+    busRate: .18,
+    focusRate: 0,
+    stray: .3125,
+    noise: .0015,
+  ),
+];
+
+/// Codefather J5 (Goal J5): the five styles with equal trust, a quarter
+/// of the "each member its own style" reading, scale 2, tuned on the gym
+/// (results/j5/hill_codefatherJ5_best.txt; 74.61% on T3 1,000, 73.12% on
+/// 10,000, no wrong «مسكتكم» in 70,000). «مسكتكم» needs the mix at 99.99%,
+/// every style alone at 99% or more, and the J3 model at its top too.
+const codefatherJ5Mix = MixOptions(
+  styles: codefatherJ5Styles,
+  memberMix: .25,
+  scale: 2,
+  styleCheck: true,
+  oldModelCheck: true,
+  styleFloor: .99,
+);
+
 /// The village's notes the bots keep (the app's bots: no extra weight for
 /// a dead accuser, lib/room/bot_brain.dart).
 const _appVillage = CunningParams(deadAccuse: 1);
@@ -218,12 +308,16 @@ class JudgeAdvisor {
   /// [informantJ4Weights] with its own planner).
   final bool smartBots;
 
-  /// Codefather J4's planner, kept for the match (it caches the village's
-  /// notes of past days).
-  ReversePlanner? _planner;
+  /// Codefather J5's mix of styles, kept for the match (it caches the
+  /// village's notes of past days). J5 replaced J4's single planner.
+  StyleMix? _planner;
 
-  /// Informant J4's planner (its own settings), kept for the match.
-  ReversePlanner? _informantPlanner;
+  /// Informant J5's mix (the same styles), kept for the match.
+  StyleMix? _informantPlanner;
+
+  /// J5-4: the confirmations of the last Codefather advice, checked by
+  /// [_announce] ((b) each style alone, (c) the old J3 model).
+  bool Function(List<int> suspects, List<int> living)? _confirm;
 
   JudgeAdvisor(
     this.id, {
@@ -277,7 +371,7 @@ class JudgeAdvisor {
         });
         target = const EasyRules(0, 2, 8).recommend(public, order);
       case JudgeId.scout:
-        final judge = Easy2Judge(smartBots ? scoutJ4Weights : scoutWeights);
+        final judge = Easy2Judge(smartBots ? scoutJ5Weights : scoutWeights);
         suspicion = _relative(order, judge.points(public, order));
         target = judge.recommend(public, order);
       case JudgeId.mentor:
@@ -290,7 +384,7 @@ class JudgeAdvisor {
         suspicion = _teamShare(order, feasible);
         target =
             Medium2Judge(
-              smartBots ? informantJ4Weights : informantWeights,
+              smartBots ? informantJ5Weights : informantWeights,
               const Easy2Judge(Easy2Judge.defaults),
             ).recommend(
               public,
@@ -299,8 +393,8 @@ class JudgeAdvisor {
               weights,
               pairs: smartBots ? pairs : const [],
               planner: smartBots
-                  ? _informantPlanner ??= ReversePlanner(
-                      informantJ4Reverse,
+                  ? _informantPlanner ??= StyleMix(
+                      codefatherJ5Mix,
                       _appVillage,
                       clearsThroughDay: clearsThroughDay,
                       revealRoles: true,
@@ -313,14 +407,41 @@ class JudgeAdvisor {
         suspicion = {for (final s in order) s: p[s]};
         target = _best(order, suspicion);
       case JudgeId.codefather when smartBots:
-        // J4: reverse planning (results/j4). Room rules reveal roles.
+        // J5: a mix of five learned styles (results/j5). Room rules reveal
+        // roles.
         final feasible = _teams.feasible(public);
-        final raw = (_planner ??= ReversePlanner(
-          codefatherJ4Reverse,
+        final mix = _planner ??= StyleMix(
+          codefatherJ5Mix,
           _appVillage,
           clearsThroughDay: clearsThroughDay,
           revealRoles: true,
-        )).scores(public, feasible);
+        );
+        final raw = mix.scores(public, feasible);
+        _confirm = (suspects, living) {
+          for (final s in mix.componentScores) {
+            if (!topAre(suspects, living, s, floor: codefatherJ5Mix.styleFloor)) {
+              return false;
+            }
+          }
+          // The J3 model, as the simulator's Hard level reads it (no fake
+          // clears by the cunning Mafia).
+          final old = hardOpeningScores(
+            seats,
+            feasible,
+            public,
+            weights,
+            voteScale: codefatherJ3Params.openingVoteScale,
+            noise: codefatherJ3Params.openingNoise,
+            publishClearsThroughDay: clearsThroughDay,
+            fakeClearShare: 0,
+            pairs: pairs,
+            pairFactor: codefatherJ3Params.teammatePair,
+            mafiaClaimRate: codefatherJ3Params.mafiaClaimRate,
+            coVotes: coVotes,
+            coVoteFactor: codefatherJ3Params.coVoteFactor,
+          );
+          return topAre(suspects, living, old);
+        };
         if (raw.any((x) => x > 0)) {
           suspicion = {for (final s in order) s: min(1, raw[s])};
         } else {
@@ -384,6 +505,10 @@ class JudgeAdvisor {
         if (suspicion[s]! >= t - 1e-12) s,
     ];
     if (remaining <= 0 || suspects.length != remaining) return const [];
+    final confirm = _confirm;
+    if (id == JudgeId.codefather && smartBots && confirm != null) {
+      if (!confirm(suspects, order)) return const [];
+    }
     announced = true;
     return suspects;
   }

@@ -4,7 +4,10 @@ import 'package:codefather_core/medium.dart';
 import 'package:codefather_core/playable_levels.dart';
 import 'package:codefather_core/reverse_plan.dart';
 import 'package:codefather_core/style_mix.dart';
+import 'package:codefather_core/hard_opening.dart' show teamCoVotes, teamPairs;
 import 'package:codefather_core/judge.dart';
+import 'package:codefather_core/judges.dart';
+import 'package:codefather_core/room/bot_brain.dart' show appRotation;
 import 'package:codefather_core/task2.dart';
 import 'package:codefather_core/task2_judges.dart';
 import 'package:test/test.dart';
@@ -303,5 +306,54 @@ void main() {
         [for (final e in direct.narrator) '${e.type}${e.actor}${e.target}'],
       );
     }
+  });
+
+  test('the app Codefather J5 gives the simulator\'s hint (app bots, room '
+      'rules)', () {
+    const sim = Task2Options(
+      mafiaFollowInnocent: 1,
+      teammateAdvice: TeammateAdvice.sacrifice,
+      judge: codefatherJ3Params,
+      openingEveryHint: true,
+      openingAnnouncement: true,
+      smartVotes: true,
+      cunning: appRotation,
+      reverse: codefatherJ4Reverse,
+      assumedFakeClears: 0,
+      mix: codefatherJ5Mix,
+      newRules: NewRules(gotchaThreshold: codefatherRoomGotcha),
+    );
+    var compared = 0;
+    for (var seed = 1; seed <= 10; seed++) {
+      final app = <int, int?>{};
+      final m = playLevel(
+        seed,
+        PlayableLevel.hard,
+        task2: sim,
+        onHintState: (game, living, weights, first) {
+          final raw = game.narrator.toList();
+          app[game.round] = JudgeAdvisor(JudgeId.codefather, smartBots: true)
+              .advise(
+                raw,
+                living,
+                ordinaryWeights: weights,
+                pairs: teamPairs(raw),
+                coVotes: teamCoVotes(raw),
+              )
+              .target;
+        },
+      );
+      final pub = m.publicEvents.toList();
+      final announced = pub
+          .where((e) => e.type == 'CODEFATHER_ANNOUNCE')
+          .map((e) => e.round)
+          .firstOrNull;
+      for (final e in pub.where((e) => e.type == 'ASK_CODEFATHER')) {
+        if (announced != null && e.round >= announced) continue;
+        expect(app[e.round], e.target, reason: 'seed $seed round ${e.round}');
+        compared++;
+      }
+    }
+    expect(compared, greaterThan(10));
   });
 }

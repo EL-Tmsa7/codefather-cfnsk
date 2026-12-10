@@ -33,6 +33,78 @@ const appCunning = CunningParams(
   villageFocus: 0,
 );
 
+/// The other four human-like styles of the J5 gym (bin/j5_experiments.dart):
+/// never sacrificing a doomed teammate (J4 arms race round 1), ten times
+/// noisier choices, accusing a living teammate on 20% of its days, and a
+/// mixed team whose members play trained, sells 20% and no sacrifice.
+const appNoSacrifice = CunningParams(
+  threat: 2,
+  nightTemp: .1,
+  dayTemp: .05,
+  claimCost: .4,
+  busRate: .1,
+  focusRate: .1,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+);
+const appNoisy = CunningParams(
+  threat: 2,
+  nightTemp: 1,
+  dayTemp: .5,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+);
+const appSells20 = CunningParams(
+  threat: 2,
+  nightTemp: .1,
+  dayTemp: .05,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+  sellRate: .2,
+);
+const appMixedTeam = CunningParams(
+  threat: 2,
+  nightTemp: .1,
+  dayTemp: .05,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+  members: [appCunning, appSells20, appNoSacrifice],
+);
+
+/// The app's bot Mafia (Ahmed, 10 December, Goal J5: «تتغيّر كل ماتش»):
+/// each match they play one of five human-like styles, picked from the
+/// match seed, so a player cannot learn one fixed pattern.
+const appRotation = CunningParams(
+  threat: 2,
+  nightTemp: .1,
+  dayTemp: .05,
+  claimCost: .4,
+  busRate: .9,
+  focusRate: .1,
+  deadAccuse: 1,
+  doctorGuard: 1,
+  detectiveFocus: 1,
+  villageFocus: 0,
+  rotation: [appCunning, appNoSacrifice, appNoisy, appSells20, appMixedTeam],
+);
+
 class BotBrain {
   /// Share used by Codefather's ordinary-vote model (the simulator's Hard
   /// level value).
@@ -58,10 +130,10 @@ class BotBrain {
   /// Today's intended target of every living bot.
   final intention = <int, int>{};
 
-  BotBrain(int seed, {CunningParams params = appCunning})
+  BotBrain(int seed, {CunningParams params = appRotation})
     : votes = Random(seed ^ 130363),
       talk = Random(seed ^ 0x74616c),
-      cunning = Cunning(params, seed);
+      cunning = Cunning(params.forMatch(seed), seed);
 
   void deal(Match game) => cunning.deal(game);
 

@@ -111,8 +111,8 @@ void main() {
     expect(j4, old);
   });
 
-  test('the app J4 judges (smarter bots) read the room view as the full '
-      'log, and Scout names a seat with the most J4 points', () {
+  test('the app judges (smarter bots, J5 since 10 December) read the room '
+      'view as the full log, and Scout names a seat with the most points', () {
     var states = 0;
     for (final (id, level) in [
       (JudgeId.scout, PlayableLevel.easy),
@@ -151,7 +151,7 @@ void main() {
             }
             if (id == JudgeId.scout) {
               final p = const Easy2Judge(
-                scoutJ4Weights,
+                scoutJ5Weights,
               ).points(raw.where((e) => e.visibility == 'ALL'), living);
               expect(p[a.target], p.values.reduce(max));
             }
