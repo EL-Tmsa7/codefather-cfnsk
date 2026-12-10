@@ -1,0 +1,5 @@
+style,hidden,judge,matches,village_pct,margin95,hint_pct,first_hint_pct,gotcha_pct,wrong_matches,innocents_jailed,accused,jailed,sell,bus,careless,mafia_claims,seconds
+sells_20,0,codefather_J5,1000,61.20,3.02,87.51,84.48,12.80,0,0,153,143,2664,421,0,3,48
+sells_20,0,cfJ5:strayFloor=0.0125:memberMix=0.25,1000,65.00,2.96,90.67,88.99,13.50,0,0,158,148,2619,430,0,3,45
+#average_tuning,,codefather_J5,1 styles,61.20
+#average_tuning,,cfJ5:strayFloor=0.0125:memberMix=0.25,1 styles,65.00
