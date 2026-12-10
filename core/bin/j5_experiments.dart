@@ -62,6 +62,10 @@ class GymStyle {
   /// The Mafia never claim and never sacrifice (MafiaSpeech.silent).
   final bool quiet;
 
+  /// Not one of the 13 gym styles (the app's rotation, made of tuning
+  /// styles): runs only when asked by name, never in an average.
+  final bool extra;
+
   const GymStyle(
     this.name,
     this.about, {
@@ -69,6 +73,7 @@ class GymStyle {
     this.mafia,
     this.smartMafia = true,
     this.quiet = false,
+    this.extra = false,
   });
 }
 
@@ -89,6 +94,18 @@ CunningParams herd() {
   final v = trained().values;
   return trained().withMafia([v[0], v[1], v[2], v[3], v[4], .9]);
 }
+
+CunningParams appRotation() => trained().withGym(
+  rotation: [
+    trained(),
+    noSacrifice(),
+    noisy(),
+    trained().withSell(.2),
+    trained().withGym(
+      members: [trained(), trained().withSell(.2), noSacrifice()],
+    ),
+  ],
+);
 
 final gym = <GymStyle>[
   GymStyle('trained', 'the trained cunning Mafia (J3, J4)', mafia: trained),
@@ -120,6 +137,14 @@ final gym = <GymStyle>[
     mafia: () => trained().withGym(
       members: [trained(), trained().withSell(.2), noSacrifice()],
     ),
+  ),
+  // The app's bot Mafia (Ahmed, 10 December): each match one of five
+  // human-like styles (all five are tuning styles above).
+  GymStyle(
+    'app_rotation',
+    'the app: each match one of trained, no sacrifice, noisy, sells 20%, mix',
+    mafia: appRotation,
+    extra: true,
   ),
   // Hidden from all tuning (J5-6 only).
   GymStyle(
@@ -503,11 +528,14 @@ Future<void> gymTable(
   for (final st in gym) {
     if (st.hidden && !finalTest) continue;
     if (only.isNotEmpty && !only.contains(st.name)) continue;
+    if (st.extra && !only.contains(st.name)) continue;
     for (final n in judgeNames) {
       final (row, v) = await gymRow(st, n, judgeNamed(n), seeds);
       rows.add(row);
       print(row);
-      (st.hidden ? avgHidden : avg).putIfAbsent(n, () => []).add(v);
+      if (!st.extra) {
+        (st.hidden ? avgHidden : avg).putIfAbsent(n, () => []).add(v);
+      }
       save(file, rows);
     }
   }
@@ -816,7 +844,7 @@ Future<List<double>> coordClimb(
 Future<double> gymScore(List<int> seeds, GymJudge j, {String? log}) async {
   var sum = 0.0, wrong = 0, n = 0;
   final parts = <String>[];
-  for (final st in gym.where((s) => !s.hidden)) {
+  for (final st in gym.where((s) => !s.hidden && !s.extra)) {
     final r = await parallel(
       seeds,
       _width,
@@ -1046,6 +1074,109 @@ Future<void> wrong(String style, String set, int count, String judge) async {
   }
 }
 
+/// J5-6: the final test on [set] with the stopping rule Ahmed chose
+/// («نشغل الماتشات لحد ما يبدا الرقم يثبت ونوقف»): every row (style ×
+/// judge) plays batches of 1,000 starts (the same starts for every row)
+/// and stops when it has at least [minRun] matches and its 95% margin is
+/// at most [margin] points, or at [maxRun]. Codefather J5's rows need at
+/// least [minGotcha] matches, so «no innocent accused» rests on enough
+/// matches. The rule looks only at the margin, never at the value.
+Future<void> runFinal(
+  String set, {
+  List<String> judgeNames = const [
+    'blind',
+    'scout_J4',
+    'scout_J5',
+    'informant_J4',
+    'informant_J5',
+    'codefather_J4',
+    'codefather_J5',
+    'codefather_J5_hints',
+  ],
+  List<String> only = const [],
+  int batch = 1000,
+  int minRun = 2000,
+  int minGotcha = 5000,
+  int maxRun = 10000,
+  double margin = 1.5,
+}) async {
+  final seeds = startSet(set, maxRun);
+  final rows = ['$gymHeader,stopped_because'];
+  final avg = <String, List<double>>{};
+  final avgHidden = <String, List<double>>{};
+  final file = 'final_$set.csv';
+  for (final st in gym) {
+    if (only.isNotEmpty && !only.contains(st.name)) continue;
+    if (st.extra) continue;
+    for (final n in judgeNames) {
+      final j = judgeNamed(n);
+      final need = n == 'codefather_J5' ? minGotcha : minRun;
+      final w = Stopwatch()..start();
+      final r = List.filled(_width, 0);
+      var reason = 'max';
+      for (var at = 0; at < maxRun; at += batch) {
+        final part = seeds.sublist(at, at + batch);
+        final b = await parallel(
+          part,
+          _width,
+          (x) => measure(x, j.level, optionsFor(j, st)),
+        );
+        for (var i = 0; i < _width; i++) {
+          r[i] += b[i];
+        }
+        final m = double.parse(j4.margin(r[1], r[0]));
+        if (r[0] >= need && m <= margin) {
+          reason = 'margin';
+          break;
+        }
+      }
+      final v = 100 * r[1] / r[0];
+      rows.add(
+        [
+          st.name,
+          st.hidden ? 1 : 0,
+          n,
+          r[0],
+          pct(r[1], r[0]),
+          j4.margin(r[1], r[0]),
+          pct(r[3], r[2]),
+          pct(r[5], r[4]),
+          pct(r[6], r[0]),
+          r[7],
+          r[9] - r[10],
+          r[8],
+          r[9],
+          r[11],
+          r[12],
+          r[13],
+          r[14],
+          w.elapsed.inSeconds,
+          reason,
+        ].join(','),
+      );
+      print(rows.last);
+      (st.hidden ? avgHidden : avg).putIfAbsent(n, () => []).add(v);
+      save(file, rows);
+    }
+  }
+  for (final n in judgeNames) {
+    for (final (label, m) in [('tuning', avg), ('hidden', avgHidden)]) {
+      final v = m[n];
+      if (v == null || v.isEmpty) continue;
+      final a = v.reduce((x, y) => x + y) / v.length;
+      rows.add('#average_$label,,$n,${v.length} styles,${a.toStringAsFixed(2)}');
+      print(rows.last);
+    }
+    final all = [...?avg[n], ...?avgHidden[n]];
+    if (all.isNotEmpty) {
+      final a = all.reduce((x, y) => x + y) / all.length;
+      rows.add('#average_all,,$n,${all.length} styles,${a.toStringAsFixed(2)}');
+      print(rows.last);
+    }
+  }
+  save(file, rows);
+}
+
 Future<void> main(List<String> args) async {
   final finalTest = args.contains('--final');
   final a = args.where((x) => !x.startsWith('--')).toList();
@@ -1063,6 +1194,9 @@ Future<void> main(List<String> args) async {
                 .lastOrNull ??
             '',
       );
+    case 'final':
+      if (!finalTest) throw StateError('the final test needs --final');
+      return runFinal(a[1], only: a.length > 2 ? a[2].split(',') : const []);
     case 'hill-codefather':
       return hillCodefather(
         a[1],

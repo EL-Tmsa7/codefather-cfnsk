@@ -278,4 +278,30 @@ void main() {
     expect(on[6]! - off[6]!, 0);
     expect(on[7]! - off[7]!, 0);
   });
+
+  test('rotation: each match the Mafia play one style, picked by the seed', () {
+    final a = j3Mafia.withSell(.2), b = j3Mafia.withGym(carelessRate: 1);
+    final cp = j3Mafia.withGym(rotation: [a, b]);
+    final picks = {
+      for (var seed = 1; seed <= 40; seed++) identical(cp.forMatch(seed), a),
+    };
+    expect(picks, {true, false});
+    expect(identical(j3Mafia.forMatch(7), j3Mafia), isTrue);
+    for (final seed in [3, 9]) {
+      final rotated = playLevel(
+        seed,
+        PlayableLevel.dumb,
+        task2: smartJ3.copyWith(cunning: cp),
+      );
+      final direct = playLevel(
+        seed,
+        PlayableLevel.dumb,
+        task2: smartJ3.copyWith(cunning: cp.forMatch(seed)),
+      );
+      expect(
+        [for (final e in rotated.narrator) '${e.type}${e.actor}${e.target}'],
+        [for (final e in direct.narrator) '${e.type}${e.actor}${e.target}'],
+      );
+    }
+  });
 }

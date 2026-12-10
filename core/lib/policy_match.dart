@@ -135,7 +135,7 @@ Match runPolicyMatch(
   // J3 cunning Mafia and doubting village (needs smartVotes).
   final cunning = task2.cunning == null || !task2.smartVotes
       ? null
-      : (Cunning(task2.cunning!, seed)..deal(game));
+      : (Cunning(task2.cunning!.forMatch(seed), seed)..deal(game));
   // J4: Codefather reads the Mafia's planning in reverse (Hard level);
   // null keeps the J1 speech model exactly.
   // J5: with [Task2Options.mix] it keeps several Mafia styles at once.

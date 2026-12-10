@@ -71,6 +71,11 @@ class CunningParams {
   /// Null = every member plays this object's settings.
   final List<CunningParams>? members;
 
+  /// Goal J5 (Ahmed, 10 December: the app's bot Mafia change their way of
+  /// playing every match): the team plays one of these styles, picked per
+  /// match by [forMatch]. Null = always this object's settings.
+  final List<CunningParams>? rotation;
+
   const CunningParams({
     this.threat = .5,
     this.nightTemp = .1,
@@ -86,7 +91,17 @@ class CunningParams {
     this.carelessRate = 0,
     this.alwaysClaim = false,
     this.members,
+    this.rotation,
   });
+
+  /// The settings the Mafia play match [seed] with: one style of
+  /// [rotation] (a separate random stream, so nothing else changes), or
+  /// this object.
+  CunningParams forMatch(int seed) {
+    final r = rotation;
+    if (r == null || r.isEmpty) return this;
+    return r[Random(seed ^ 0x7a11).nextInt(r.length)];
+  }
 
   CunningParams _copy({
     List<double>? mafia,
@@ -95,6 +110,7 @@ class CunningParams {
     double? carelessRate,
     bool? alwaysClaim,
     List<CunningParams>? members,
+    List<CunningParams>? rotation,
   }) {
     final m = mafia ?? values;
     final v = village ?? villageValues;
@@ -113,6 +129,7 @@ class CunningParams {
       carelessRate: carelessRate ?? this.carelessRate,
       alwaysClaim: alwaysClaim ?? this.alwaysClaim,
       members: members ?? this.members,
+      rotation: rotation ?? this.rotation,
     );
   }
 
@@ -124,10 +141,12 @@ class CunningParams {
     double? carelessRate,
     bool? alwaysClaim,
     List<CunningParams>? members,
+    List<CunningParams>? rotation,
   }) => _copy(
     carelessRate: carelessRate,
     alwaysClaim: alwaysClaim,
     members: members,
+    rotation: rotation,
   );
 
   static const villageNames = [
