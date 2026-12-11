@@ -32,6 +32,10 @@ class VillageBoard extends StatelessWidget {
   /// The last speaker glows.
   final int? speaker;
 
+  /// The last line said, shown in a bubble above (or under) the
+  /// speaker's chair until the next one (Ahmed, 12 December, T2-F45).
+  final FeedEntry? bubble;
+
   /// Drawn on top of the selected chair (the knife, the shield).
   final Widget? selectedEffect;
 
@@ -51,6 +55,7 @@ class VillageBoard extends StatelessWidget {
     this.redNames = const {},
     this.badges = const {},
     this.speaker,
+    this.bubble,
     this.selectedEffect,
     this.top,
     this.bottom,
@@ -160,6 +165,8 @@ class VillageBoard extends StatelessWidget {
               width: cell,
               child: _Seat(board: this, seat: s, portrait: portrait),
             ),
+          if (bubble?.speaker != null)
+            _bubble(bubble!, left, scale, portrait, w, h),
           if (top != null)
             Positioned(
               left: 0,
@@ -178,6 +185,85 @@ class VillageBoard extends StatelessWidget {
       );
     },
   );
+}
+
+/// The speech bubble of [VillageBoard.bubble]: above the chair for the
+/// lower chairs, under it for the top ones, kept inside the screen.
+Widget _bubble(
+  FeedEntry e,
+  double left,
+  double scale,
+  double portrait,
+  double w,
+  double h,
+) {
+  final chair = VillageBoard.chairs[e.speaker! - 1];
+  const width = 230.0;
+  final cx = left + chair.dx * scale;
+  final x = (cx - width / 2).clamp(8.0, max(8.0, w - width - 8)).toDouble();
+  final top = chair.dy < 700;
+  final card = TweenAnimationBuilder<double>(
+    key: ValueKey(e),
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOutBack,
+    builder: (_, t, child) => Transform.scale(
+      scale: .6 + .4 * t,
+      alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+      child: Opacity(opacity: t.clamp(0, 1), child: child),
+    ),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xf2fff4e0),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: CfColors.gold, width: 1.5),
+        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 10)],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            e.text,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xff2a1414),
+              fontSize: 15,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (e.catchphrase != null)
+            Text(
+              '«${e.catchphrase}»',
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xff7a4a2a),
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+  return top
+      ? Positioned(
+          left: x,
+          width: width,
+          top: chair.dy * scale + portrait * .55,
+          child: IgnorePointer(key: const ValueKey('bubble'), child: card),
+        )
+      : Positioned(
+          left: x,
+          width: width,
+          bottom: h - (chair.dy * scale - portrait * .9),
+          child: IgnorePointer(key: const ValueKey('bubble'), child: card),
+        );
 }
 
 class _Seat extends StatelessWidget {

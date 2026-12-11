@@ -742,6 +742,7 @@ class _MatchScreenState extends State<MatchScreen> {
       body: VillageBoard(
         m,
         speaker: speaker,
+        bubble: speaker == null ? null : statements.last,
         badges: {if (m.hintTarget != null) m.hintTarget!: '☝️'},
         top: _topBar(
           start: Pill(child: Text('اليوم ${m.game.round}')),

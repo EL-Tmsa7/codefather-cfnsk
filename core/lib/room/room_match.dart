@@ -52,7 +52,7 @@ class RoomSettings {
   /// rule 6; a missed choice is an abstention (د-9).
   final double turnSeconds;
 
-  /// The open discussion (د-7).
+  /// The open discussion (د-7; 5 minutes since 12 December).
   final double discussionSeconds;
 
   /// When the bots start talking, the gap between them, and the delay of
@@ -64,9 +64,11 @@ class RoomSettings {
     this.judge = JudgeId.codefather,
     this.story = StorySetting.short,
     this.turnSeconds = 60,
-    this.discussionSeconds = 120,
+    // 5 minutes and a bot about every 5 seconds: Ahmed could not follow
+    // the bots at 120 seconds and 2.5 seconds (12 December, T2-F45).
+    this.discussionSeconds = 300,
     this.botTalkStart = 2,
-    this.botTalkGap = 2.5,
+    this.botTalkGap = 5,
     this.botReplyDelay = 3,
   });
 }

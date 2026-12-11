@@ -128,8 +128,8 @@ void main() {
     await tester.tap(find.text('دوس هنا عشان تشوف كل الكلام'));
     await tester.pumpAndSettle();
     expect(find.textContaining('كلام اليوم'), findsOneWidget);
-    // The real clock runs: 120 seconds of discussion end the day.
-    for (var i = 0; i < 130; i++) {
+    // The real clock runs: the 5-minute discussion ends the day.
+    for (var i = 0; i < 310; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
     await tester.pumpAndSettle();
@@ -137,6 +137,38 @@ void main() {
     expect(find.textContaining('كلام اليوم'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'bots talk every 5 seconds; the last line shows above the chair',
+    (tester) async {
+      phone(tester);
+      final m = advance(
+        RoomMatch(const [HumanPlayer('أحمد', 4)], seed: 3),
+        (m) => m.phase == RoomPhase.discussion,
+      );
+      expect(m.settings.discussionSeconds, 300);
+      int said() => m.feed
+          .skip(m.phaseFeed)
+          .where(
+            (f) => f.kind == FeedKind.statement && m.seats[f.speaker!]!.isBot,
+          )
+          .length;
+      expect(m.settings.botTalkGap, 5);
+      expect(said(), 0);
+      m.tick(2.5); // the first bot speaks 2 seconds in
+      expect(said(), 1);
+      await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+      await tester.pumpAndSettle();
+      final last = m.feed.lastWhere((f) => f.kind == FeedKind.statement);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('bubble')),
+          matching: find.text(last.text),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('the sound button mutes everything and is remembered', (
     tester,
