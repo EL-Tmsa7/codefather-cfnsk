@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../theme.dart';
+import '../ui/kit.dart';
 import 'compose_sheet.dart';
+import 'scenes.dart';
 import 'setup_screen.dart';
+import 'village_board.dart';
 import 'widgets.dart';
 
-/// Plays a [RoomMatch] on one phone (G2, plain screens). Anything secret
-/// happens on a "give the phone to X" screen followed by X's own turn.
+/// Plays a [RoomMatch] on one phone. G2 built the logic; G3 gives every
+/// step its screen from app_inputs/screens, the scenes and the sound.
+/// Anything secret happens on a "give the phone to X" screen followed by
+/// X's own turn; secret turns make no sound, so nobody near the phone
+/// learns a role from it.
 class MatchScreen extends StatefulWidget {
   final RoomMatch match;
 
@@ -25,10 +32,16 @@ class _MatchScreenState extends State<MatchScreen> {
   static const step = .25;
   Timer? clock;
   int? gotchaSeenRound;
+  Verdict? sceneSeen;
   int? selected;
   final prison = <int, bool>{};
 
+  // Sound: how much of the feed was voiced, and the last phase heard.
+  int voiced = 0;
+  RoomPhase? heardPhase;
+
   RoomMatch get m => widget.match;
+  Sound get sound => Sound.instance;
 
   @override
   void initState() {
@@ -39,11 +52,14 @@ class _MatchScreenState extends State<MatchScreen> {
         (_) => act(() => m.tick(step)),
       );
     }
+    _soundtrack();
   }
 
   @override
   void dispose() {
     clock?.cancel();
+    sound.hush();
+    sound.background(Sound.village, volume: Sound.volumeOf(Sound.village));
     super.dispose();
   }
 
@@ -55,63 +71,95 @@ class _MatchScreenState extends State<MatchScreen> {
       selected = null;
       prison.clear();
     }
+    _soundtrack();
     if (mounted) setState(() {});
+  }
+
+  /// Voices new narrator and judge lines (sentence + name joined) and
+  /// changes the background when the phase changes.
+  void _soundtrack() {
+    for (; voiced < m.feed.length; voiced++) {
+      final e = m.feed[voiced];
+      if (e.kind == FeedKind.narrator || e.kind == FeedKind.judge) {
+        sound.say(e.clips);
+      }
+    }
+    if (m.phase == heardPhase) return;
+    heardPhase = m.phase;
+    switch (m.phase) {
+      case RoomPhase.night:
+        final loop = sound.nightLoop();
+        sound.background(loop, volume: Sound.volumeOf(loop));
+      case RoomPhase.morning:
+        sound.background(Sound.village, volume: Sound.volumeOf(Sound.village));
+        sound.effect(Sound.rooster, volume: .7);
+      case RoomPhase.verdict:
+        sound.effect(Sound.voteReveal, volume: .8);
+      case RoomPhase.roleReveal:
+      case RoomPhase.discussion:
+      case RoomPhase.vote:
+      case RoomPhase.prisonBallot:
+      case RoomPhase.ended:
+        sound.background(Sound.village, volume: Sound.volumeOf(Sound.village));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget body;
     final t = m.currentTurn;
-    if (m.ended) {
-      body = _end();
-    } else if (m.phase == RoomPhase.prisonBallot &&
-        gotchaSeenRound != m.game.round) {
-      body = _gotcha();
-    } else if (t != null && !m.turnStarted) {
-      body = _passPhone(t);
-    } else if (t != null) {
-      body = _turn(t);
-    } else {
-      body = switch (m.phase) {
-        RoomPhase.morning => _morning(),
-        RoomPhase.discussion => _discussion(),
-        RoomPhase.verdict => _verdict(),
-        _ => const Center(child: CircularProgressIndicator()),
-      };
+    final v = m.verdict;
+    if (m.ended && v != null && v.out.isNotEmpty && sceneSeen != v) {
+      return _gate(v);
     }
-    return Scaffold(body: SafeArea(child: body));
+    if (m.ended) return _end();
+    if (m.phase == RoomPhase.prisonBallot && gotchaSeenRound != m.game.round) {
+      return _gotcha();
+    }
+    if (t != null && !m.turnStarted) return _passPhone(t);
+    if (t != null) return _turn(t);
+    return switch (m.phase) {
+      RoomPhase.morning => _morning(),
+      RoomPhase.discussion => _discussion(),
+      RoomPhase.verdict =>
+        v != null && v.out.isNotEmpty && sceneSeen != v ? _gate(v) : _verdict(),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
   }
 
   String n(int seat) => m.name(seat);
 
   // ------------------------------------------------------------ shared
 
-  Widget _page(String title, List<Widget> children, {Widget? footer}) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.all(12),
-        child: Text(
-          title,
-          style: const TextStyle(fontSize: 22, color: CfColors.gold),
-        ),
-      ),
-      Expanded(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          children: children,
-        ),
-      ),
-      if (footer != null)
-        Padding(padding: const EdgeInsets.all(12), child: footer),
-    ],
+  List<FeedEntry> get _phaseEntries => m.feed.skip(m.phaseFeed).toList();
+
+  /// The dark panel at the bottom of the village board.
+  Widget _bottomPanel(List<Widget> children) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+    child: Column(mainAxisSize: MainAxisSize.min, children: children),
   );
 
-  List<Widget> _phaseLines() => [
-    for (final e in m.feed.skip(m.phaseFeed)) FeedLine(m, e),
-  ];
+  Widget _topBar({required Widget start, Widget? end}) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: start,
+          ),
+        ),
+        const SizedBox(width: 6),
+        ?end,
+        const SizedBox(width: 6),
+        const MuteButton(),
+      ],
+    ),
+  );
 
   // ------------------------------------------------------- pass phone
 
+  /// C17: no game information, the gate stays clearly visible.
   Widget _passPhone(PrivateTurn t) {
     final c = m.seats[t.seat]!.character;
     final what = switch (t.kind) {
@@ -120,30 +168,51 @@ class _MatchScreenState extends State<MatchScreen> {
       TurnKind.vote => 'دورك في التصويت',
       TurnKind.prison => 'دورك في صندوق السجن',
     };
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset('assets/images/gate.jpg', fit: BoxFit.cover),
-        Container(color: CfColors.black.withValues(alpha: .8)),
-        Padding(
-          padding: const EdgeInsets.all(24),
+    return Scaffold(
+      body: Backdrop(
+        image: Art.gate,
+        dim: .45,
+        child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.visibility_off, size: 48, color: CfColors.muted),
-              const SizedBox(height: 16),
-              const Text('ادّي الموبايل لـ', style: TextStyle(fontSize: 18)),
-              const SizedBox(height: 12),
-              Portrait(c, size: 96),
-              const SizedBox(height: 8),
-              Text(c.name, style: const TextStyle(fontSize: 26)),
-              Text(what, style: const TextStyle(color: CfColors.muted)),
-              const SizedBox(height: 24),
-              BigButton('أنا ${c.name}', () => act(m.startTurn)),
+              const Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: Padding(padding: EdgeInsets.all(8), child: MuteButton()),
+              ),
+              const Spacer(),
+              Panel(
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.visibility_off,
+                      size: 44,
+                      color: CfColors.softGold,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'ادّي الموبايل لـ',
+                      style: TextStyle(fontSize: 18),
+                    ),
+                    const SizedBox(height: 8),
+                    Image.asset(c.portrait, height: 120),
+                    Text(c.name, style: titleStyle(size: 40)),
+                    Text(what, style: const TextStyle(color: CfColors.muted)),
+                    const SizedBox(height: 16),
+                    CfButton('أنا ${c.name}', () => act(m.startTurn)),
+                    const Text(
+                      'محدش يبص غير صاحب الدور',
+                      style: TextStyle(fontSize: 12, color: CfColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(flex: 2),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -152,101 +221,175 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget _turn(PrivateTurn t) {
     final me = t.seat;
     final role = m.roleOf(me);
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Portrait(m.seats[me]!.character, size: 36),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  n(me),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-              TimeLeft(m.turnLeft),
-            ],
-          ),
-          if (t.kind != TurnKind.roleCard)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: HoldToSeeRole(role),
-            ),
-        ],
-      ),
-    );
-    final body = switch (t.kind) {
+    return switch (t.kind) {
       TurnKind.roleCard => _roleCard(me, role),
       TurnKind.night => _night(me, role),
-      TurnKind.vote => _vote(me),
-      TurnKind.prison => _prison(me),
+      TurnKind.vote => _vote(me, role),
+      TurnKind.prison => _prison(me, role),
     };
-    return Column(
-      children: [
-        header,
-        Expanded(child: body),
-      ],
-    );
   }
 
-  Widget _roleCard(int me, Role role) => _page('دورك', [
-    Card(
-      color: CfColors.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+  Widget _who(int me) => Pill(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(m.seats[me]!.character.portrait, height: 26),
+        const SizedBox(width: 6),
+        Flexible(child: Text(n(me), overflow: TextOverflow.ellipsis)),
+      ],
+    ),
+  );
+
+  /// C07: the card flips, Mafia see their teammates in red.
+  Widget _roleCard(int me, Role role) => Scaffold(
+    body: Backdrop(
+      image: Art.villageNight,
+      dim: .55,
+      child: SafeArea(
         child: Column(
           children: [
-            Text(
-              roleName(role),
-              style: TextStyle(fontSize: 34, color: roleColor(role)),
+            _topBar(
+              start: _who(me),
+              end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
             ),
-            const SizedBox(height: 12),
-            Text(roleHelp(role), textAlign: TextAlign.center),
+            Text('دورك', style: titleStyle(size: 38)),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                children: [
+                  RoleFlipCard(role),
+                  if (role == Role.mafia) ...[
+                    const SizedBox(height: 14),
+                    Panel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const PanelTitle(
+                            'زمايلك في المافيا:',
+                            color: CfColors.text,
+                          ),
+                          for (final s in m.mafiaTeammates(me))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Image.asset(
+                                    m.seats[s]!.character.portrait,
+                                    height: 40,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    n(s),
+                                    style: const TextStyle(
+                                      color: CfColors.brightRed,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Text(
+              'خلّي الشاشة بعيد عن العيون',
+              style: TextStyle(color: CfColors.muted),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: CfButton('تمام', () => act(m.endTurn)),
+            ),
           ],
         ),
       ),
     ),
-    if (role == Role.mafia) ...[
-      const SizedBox(height: 16),
-      const Text('زمايلك في المافيا:'),
-      for (final s in m.mafiaTeammates(me))
-        ListTile(
-          leading: Portrait(m.seats[s]!.character, size: 36),
-          title: Text(n(s), style: const TextStyle(color: CfColors.red)),
-        ),
-    ],
-  ], footer: BigButton('تمام', () => act(m.endTurn)));
+  );
 
+  Widget _turnTop(int me, Role role, String title) => Column(
+    children: [
+      _topBar(
+        start: _who(me),
+        end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
+      ),
+      const SizedBox(height: 6),
+      Pill(child: Text(title, style: const TextStyle(fontSize: 19))),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 10, top: 6),
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: HoldToSeeRole(role),
+        ),
+      ),
+    ],
+  );
+
+  /// C08: night choices by tapping a player on his chair.
   Widget _night(int me, Role role) {
     if (role == Role.citizen) {
-      return _page('الليل', const [
-        SizedBox(height: 40),
-        Icon(Icons.nightlight_round, size: 64, color: CfColors.muted),
-        SizedBox(height: 16),
-        Text('القرية نايمة… استنى الصبح.', textAlign: TextAlign.center),
-      ], footer: BigButton('تمام', () => act(m.endTurn)));
+      return Scaffold(
+        body: VillageBoard(
+          m,
+          night: true,
+          top: _turnTop(me, role, 'الليل'),
+          bottom: _bottomPanel([
+            Panel(
+              child: Column(
+                children: [
+                  const Text('🌙', style: TextStyle(fontSize: 40)),
+                  const Text(
+                    'القرية نايمة… استنى الصبح.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18),
+                  ),
+                  const SizedBox(height: 8),
+                  CfButton('تمام', () => act(m.endTurn)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      );
     }
-    final options = m.nightOptions(me);
+    final options = m.nightOptions(me).toSet();
     if (role == Role.detective && m.detectiveSawMafia != null) {
       final target = selected!;
-      return _page('نتيجة الكشف', [
-        const SizedBox(height: 32),
-        Center(child: Portrait(m.seats[target]!.character, size: 96)),
-        const SizedBox(height: 12),
-        Text(
-          m.detectiveSawMafia!
-              ? '${n(target)}: مافيا'
-              : '${n(target)}: مش مافيا',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 26,
-            color: m.detectiveSawMafia! ? CfColors.red : CfColors.gold,
-          ),
+      final mafia = m.detectiveSawMafia!;
+      return Scaffold(
+        body: VillageBoard(
+          m,
+          night: true,
+          selected: target,
+          selectedEffect: LensPop(target),
+          top: _turnTop(me, role, 'نتيجة الكشف'),
+          bottom: _bottomPanel([
+            Panel(
+              border: mafia ? CfColors.red : CfColors.gold,
+              child: Column(
+                children: [
+                  Image.asset(m.seats[target]!.character.portrait, height: 80),
+                  Text(
+                    mafia ? '${n(target)}: مافيا' : '${n(target)}: مش مافيا',
+                    textAlign: TextAlign.center,
+                    style: titleStyle(
+                      size: 32,
+                      color: mafia ? CfColors.brightRed : CfColors.gold,
+                    ),
+                  ),
+                  CfButton('تمام', () => act(m.endTurn)),
+                ],
+              ),
+            ),
+          ]),
         ),
-      ], footer: BigButton('تمام', () => act(m.endTurn)));
+      );
     }
     final title = switch (role) {
       Role.mafia => 'اختاروا الضحية',
@@ -257,253 +400,435 @@ class _MatchScreenState extends State<MatchScreen> {
     final botMates = m
         .mafiaTeammates(me)
         .where((s) => m.seats[s]!.isBot && m.game.alive.contains(s));
-    return _page(
-      title,
-      [
-        if (role == Role.mafia && m.game.targetless == 2)
-          const Text(
-            'تحذير: ليلتين من غير قتل. لو الليلة دي كمان من غير قتل، المافيا تخسر.',
-            style: TextStyle(color: CfColors.red),
-          ),
-        if (role == Role.mafia)
-          for (final e in mates.entries)
-            Text(
-              '${n(e.key)}${m.seats[e.key]!.isBot ? ' (بوت)' : ''}: '
-              '${e.value == 0 ? 'من غير قتل' : n(e.value)}',
-              style: const TextStyle(color: CfColors.red),
+    final picked = <int, String>{
+      for (final e in mates.entries)
+        if (e.value != 0) e.value: '🔪',
+    };
+    final sel = selected;
+    return Scaffold(
+      body: VillageBoard(
+        m,
+        night: true,
+        choices: options,
+        selected: sel,
+        onTap: (s) => setState(() => selected = s),
+        redNames: role == Role.mafia ? m.mafiaTeammates(me).toSet() : const {},
+        badges: picked,
+        selectedEffect: sel == null
+            ? null
+            : switch (role) {
+                Role.mafia => KnifeFlight(sel),
+                Role.doctor => ShieldPop(sel),
+                _ => LensPop(sel),
+              },
+        top: _turnTop(me, role, title),
+        bottom: _bottomPanel([
+          Panel(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (role == Role.mafia && m.game.targetless == 2)
+                  const Text(
+                    'تحذير: ليلتين من غير قتل. لو الليلة دي كمان من غير قتل، المافيا تخسر.',
+                    style: TextStyle(color: CfColors.brightRed),
+                  ),
+                if (role == Role.mafia)
+                  for (final e in mates.entries)
+                    Text(
+                      '${n(e.key)}${m.seats[e.key]!.isBot ? ' (بوت)' : ''}: '
+                      '${e.value == 0 ? 'من غير قتل' : n(e.value)}',
+                      style: const TextStyle(color: CfColors.brightRed),
+                    ),
+                if (role == Role.doctor && m.game.previousProtection != null)
+                  Text(
+                    'مينفعش ${n(m.game.previousProtection!)} تاني الليلة دي.',
+                    style: const TextStyle(color: CfColors.muted),
+                  ),
+                Text(
+                  sel == null
+                      ? 'دوس على حد على كرسيه'
+                      : 'اختيارك: ${n(sel)} (دوس على حد تاني عشان تغيّر)',
+                  textAlign: TextAlign.center,
+                ),
+                if (role == Role.mafia && sel != null && botMates.isNotEmpty)
+                  Text(
+                    m.botsAgreeWith(sel)
+                        ? 'زمايلك البوتات موافقين على ${n(sel)}.'
+                        : 'زمايلك البوتات شايفين حد أخطر من ${n(sel)}.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: CfColors.softGold),
+                  ),
+                CfButton(
+                  role == Role.detective ? 'اكشف' : 'تأكيد',
+                  sel == null
+                      ? null
+                      : () => act(() {
+                          m.confirmNight(sel);
+                          if (role != Role.detective) m.endTurn();
+                          if (role == Role.detective) selected = sel;
+                        }),
+                ),
+                if (role == Role.mafia)
+                  TextButton(
+                    onPressed: () => act(() {
+                      m.confirmNight(0);
+                      m.endTurn();
+                    }),
+                    child: const Text('من غير قتل الليلة دي'),
+                  ),
+              ],
             ),
-        if (role == Role.doctor && m.game.previousProtection != null)
-          Text(
-            'مينفعش ${n(m.game.previousProtection!)} تاني الليلة دي.',
-            style: const TextStyle(color: CfColors.muted),
           ),
-        const SizedBox(height: 8),
-        PlayerGrid(
-          m,
-          options,
-          selected: selected,
-          onTap: (s) => setState(() => selected = s),
-        ),
-        if (role == Role.mafia && selected != null && botMates.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
+        ]),
+      ),
+    );
+  }
+
+  /// C13: vote by tapping the player on his chair; no self-vote.
+  Widget _vote(int me, Role role) {
+    final others = m.living.where((s) => s != me).toSet();
+    final sel = selected;
+    return Scaffold(
+      body: VillageBoard(
+        m,
+        choices: others,
+        selected: sel,
+        onTap: (s) => setState(() => selected = s),
+        badges: {if (m.hintTarget != null) m.hintTarget!: '☝️'},
+        top: _turnTop(me, role, 'هتصوّت ضد مين؟'),
+        bottom: _bottomPanel([
+          if (m.hintTarget != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Pill(
+                child: Text(
+                  '☝️ القاضي شاور النهارده على ${n(m.hintTarget!)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: CfColors.softGold,
+                  ),
+                ),
+              ),
+            ),
+          Panel(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             child: Text(
-              m.botsAgreeWith(selected!)
-                  ? 'زمايلك البوتات موافقين على ${n(selected!)}.'
-                  : 'زمايلك البوتات شايفين حد أخطر من ${n(selected!)}.',
-              style: const TextStyle(color: CfColors.gold),
+              sel == null
+                  ? 'دوس على اللي هتصوّت ضده'
+                  : 'صوتك: ${n(sel)} (دوس على حد تاني عشان تغيّر)',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16),
             ),
           ),
-      ],
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          BigButton(
-            role == Role.detective ? 'اكشف' : 'تأكيد',
-            selected == null
-                ? null
-                : () => act(() {
-                    final s = selected!;
-                    m.confirmNight(s);
-                    if (role != Role.detective) m.endTurn();
-                    if (role == Role.detective) selected = s;
-                  }),
-          ),
-          if (role == Role.mafia)
-            TextButton(
-              onPressed: () => act(() {
-                m.confirmNight(0);
-                m.endTurn();
-              }),
-              child: const Text('من غير قتل الليلة دي'),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _vote(int me) {
-    final others = m.living.where((s) => s != me).toList();
-    return _page(
-      'هتصوّت ضد مين؟',
-      [
-        if (m.hintTarget != null)
-          Text(
-            'القاضي شاور النهارده على ${n(m.hintTarget!)}.',
-            style: const TextStyle(color: CfColors.muted),
-          ),
-        PlayerGrid(
-          m,
-          others,
-          selected: selected,
-          onTap: (s) => setState(() => selected = s),
-        ),
-      ],
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          BigButton(
+          CfButton(
             'صوّت',
-            selected == null ? null : () => act(() => m.castVote(selected)),
+            sel == null ? null : () => act(() => m.castVote(sel)),
           ),
-          TextButton(
-            onPressed: () => act(() => m.castVote(null)),
-            child: const Text('امتناع'),
+          CfButton(
+            'امتناع',
+            () => act(() => m.castVote(null)),
+            outlined: true,
+            height: 44,
           ),
-        ],
+        ]),
       ),
     );
   }
 
-  Widget _prison(int me) => _page(
-    'صندوق السجن',
-    [
-      const Text(
-        'كل متهم لوحده: موافق على سجنه ولا لأ؟ لازم 55% من اللي بيصوّتوا.',
-        style: TextStyle(color: CfColors.muted),
-      ),
-      for (final a in m.accused)
-        SwitchListTile(
-          secondary: Portrait(m.seats[a]!.character, size: 40),
-          title: Text(n(a)),
-          subtitle: Text(prison[a] == true ? 'موافق' : 'مش موافق'),
-          value: prison[a] ?? false,
-          onChanged: (v) => setState(() => prison[a] = v),
+  /// C15 ballot: a separate approve toggle per accused (V06).
+  Widget _prison(int me, Role role) {
+    final eligible = m.living.where((s) => !m.accused.contains(s)).length;
+    final need = (eligible * .55 - 1e-9).ceil();
+    return Scaffold(
+      body: Backdrop(
+        image: Art.villageNight,
+        dim: .7,
+        child: SafeArea(
+          child: Column(
+            children: [
+              _topBar(
+                start: _who(me),
+                end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
+              ),
+              Text(
+                'صندوق السجن',
+                style: titleStyle(size: 42, color: CfColors.brightRed),
+              ),
+              const Text('وافق على سجن مين', style: TextStyle(fontSize: 17)),
+              Text(
+                'بيتسجن بـ55% أو أكتر: $need من $eligible',
+                style: const TextStyle(color: CfColors.softGold),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    for (final a in m.accused)
+                      Panel(
+                        color: CfColors.card,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Image.asset(
+                              m.seats[a]!.character.portrait,
+                              height: 84,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    n(a),
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: prison[a] == true
+                                        ? FilledButton(
+                                            key: ValueKey('approve$a'),
+                                            onPressed: () => setState(
+                                              () => prison[a] = false,
+                                            ),
+                                            child: const Text('موافق ✔'),
+                                          )
+                                        : FilledButton(
+                                            key: ValueKey('approve$a'),
+                                            style: FilledButton.styleFrom(
+                                              backgroundColor: const Color(
+                                                0xff4a3030,
+                                              ),
+                                            ),
+                                            onPressed: () => setState(
+                                              () => prison[a] = true,
+                                            ),
+                                            child: const Text('دوس عشان توافق'),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Text(
+                      'القاضي بيخمّن وممكن يغلط.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: CfColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: CfButton(
+                  'تأكيد',
+                  () => act(
+                    () => m.castPrison({
+                      for (final a in m.accused) a: prison[a] ?? false,
+                    }),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-    ],
-    footer: BigButton(
-      'تأكيد',
-      () => act(
-        () => m.castPrison({for (final a in m.accused) a: prison[a] ?? false}),
       ),
-    ),
-  );
+    );
+  }
 
   // ------------------------------------------------------------ public
 
-  Widget _morning() => _page(
-    'الصبح · اليوم ${m.game.round}',
-    _phaseLines(),
-    footer: BigButton('يلا نتناقش', () => act(m.continueGame)),
-  );
-
-  Widget _gotcha() => _page(
-    'مسكتكم',
-    [
-      Center(
-        child: Image.asset(
-          'assets/images/codefather_announce.png',
-          height: 200,
-        ),
+  /// C09: the village wakes, a death starts at the victim's chair.
+  Widget _morning() {
+    final death = m.game.narrator.lastWhere(
+      (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
+    );
+    final victim = death.type == 'DEATH_ANNOUNCE' ? death.target : null;
+    return Scaffold(
+      body: VillageBoard(
+        m,
+        selected: victim,
+        selectedEffect: victim == null ? null : BloodSplash(victim),
+        top: _topBar(start: Pill(child: Text('الصبح · اليوم ${m.game.round}'))),
+        bottom: _bottomPanel([
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final e in _phaseEntries) FeedLine(m, e),
+                if (victim != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '${n(victim)} كان ${roleName(m.roleOf(victim))}',
+                      textAlign: TextAlign.center,
+                      style: titleStyle(
+                        size: 24,
+                        color: roleColor(m.roleOf(victim)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          CfButton('يلا نتناقش', () => act(m.continueGame)),
+        ]),
       ),
-      Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          for (final a in m.accused)
-            Padding(
-              padding: const EdgeInsets.all(6),
+    );
+  }
+
+  /// C10: the village by day, the public log under the chairs.
+  Widget _discussion() {
+    final humans = m.livingHumans;
+    final statements = m.feed.where((f) => f.kind == FeedKind.statement);
+    final speaker = statements.isEmpty || statements.last.round != m.game.round
+        ? null
+        : statements.last.speaker;
+    final recent = m.feed
+        .skip(m.phaseFeed)
+        .toList()
+        .reversed
+        .take(3)
+        .toList()
+        .reversed;
+    return Scaffold(
+      body: VillageBoard(
+        m,
+        speaker: speaker,
+        badges: {if (m.hintTarget != null) m.hintTarget!: '☝️'},
+        top: _topBar(
+          start: Pill(child: Text('اليوم ${m.game.round}')),
+          end: SunTimer(
+            left: m.discussionLeft,
+            total: m.settings.discussionSeconds,
+          ),
+        ),
+        bottom: _bottomPanel([
+          GestureDetector(
+            onTap: _openLog,
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Portrait(m.seats[a]!.character, size: 64),
-                  Text(n(a), style: const TextStyle(color: CfColors.red)),
+                  if (recent.isEmpty)
+                    const Text(
+                      'القرية بتتكلم…',
+                      style: TextStyle(color: CfColors.muted),
+                    ),
+                  for (final e in recent) _logLine(e),
+                  const Text(
+                    'دوس هنا عشان تشوف كل الكلام',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: CfColors.muted),
+                  ),
                 ],
               ),
             ),
-        ],
-      ),
-      ..._phaseLines(),
-    ],
-    footer: BigButton(
-      'يلا على صندوق السجن',
-      () => act(() => gotchaSeenRound = m.game.round),
-    ),
-  );
-
-  Widget _discussion() {
-    final humans = m.livingHumans;
-    final feed = m.feed.reversed.toList();
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Row(
+          ),
+          if (m.hintAvailable && !m.askedToday)
+            Text(
+              m.botsDone
+                  ? 'القاضي بيخمّن وممكن يغلط.'
+                  : 'اسأل القاضي هيفتح بعد كلام البوتات.',
+              style: const TextStyle(fontSize: 12, color: CfColors.muted),
+            ),
+          CfButton('اتكلم', humans.isEmpty ? null : _compose),
+          Row(
             children: [
               Expanded(
-                child: Text(
-                  'النقاش · اليوم ${m.game.round}',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, color: CfColors.gold),
+                child: CfButton(
+                  'كلنا جاهزين للتصويت',
+                  () => act(m.endDiscussion),
+                  outlined: true,
+                  height: 46,
                 ),
               ),
-              TimeLeft(m.discussionLeft),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 64,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            children: [
-              for (var s = 1; s <= 15; s++)
-                Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: Tooltip(
-                    message: n(s),
-                    child: Portrait(
-                      m.seats[s]!.character,
-                      size: 44,
-                      dimmed: !m.game.alive.contains(s),
-                    ),
-                  ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: CfButton(
+                  'اسأل القاضي',
+                  m.canAsk ? _ask : null,
+                  outlined: true,
+                  height: 46,
                 ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            reverse: true,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: feed.length,
-            itemBuilder: (_, i) => FeedLine(m, feed[i]),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (m.hintAvailable && !m.askedToday)
-                Text(
-                  m.botsDone
-                      ? 'القاضي بيخمّن وممكن يغلط.'
-                      : 'اسأل القاضي هيفتح بعد كلام البوتات.',
-                  style: const TextStyle(fontSize: 12, color: CfColors.muted),
-                ),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: humans.isEmpty ? null : _compose,
-                      child: const Text('اتكلم'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: m.canAsk ? _ask : null,
-                      child: const Text('اسأل القاضي'),
-                    ),
-                  ),
-                ],
               ),
-              BigButton('كلنا جاهزين للتصويت', () => act(m.endDiscussion)),
             ],
           ),
-        ),
-      ],
+        ]),
+      ),
     );
   }
+
+  /// One short line of the log: "name: sentence".
+  Widget _logLine(FeedEntry e) {
+    final who = switch (e.kind) {
+      FeedKind.statement => n(e.speaker!),
+      FeedKind.narrator => 'الراوي',
+      FeedKind.judge => 'القاضي',
+      FeedKind.system => null,
+    };
+    final color = e.kind == FeedKind.judge
+        ? CfColors.brightRed
+        : CfColors.softGold;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (who != null)
+              TextSpan(
+                text: '$who: ',
+                style: TextStyle(color: color, fontWeight: FontWeight.w700),
+              ),
+            TextSpan(text: e.text),
+          ],
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 14),
+      ),
+    );
+  }
+
+  void _openLog() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: CfColors.black,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * .75,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                'كلام اليوم ${m.game.round}',
+                style: titleStyle(size: 26),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                reverse: true,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [for (final e in m.feed.reversed) FeedLine(m, e)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Future<int?> _whichHuman(String title) async {
     final humans = m.livingHumans;
@@ -511,6 +836,7 @@ class _MatchScreenState extends State<MatchScreen> {
     return showDialog<int>(
       context: context,
       builder: (ctx) => SimpleDialog(
+        backgroundColor: CfColors.surface,
         title: Text(title),
         children: [
           for (final h in humans)
@@ -518,9 +844,9 @@ class _MatchScreenState extends State<MatchScreen> {
               onPressed: () => Navigator.of(ctx).pop(h),
               child: Row(
                 children: [
-                  Portrait(m.seats[h]!.character, size: 32),
-                  const SizedBox(width: 8),
-                  Text(n(h)),
+                  Portrait(m.seats[h]!.character, size: 36),
+                  const SizedBox(width: 10),
+                  Text(n(h), style: const TextStyle(fontSize: 16)),
                 ],
               ),
             ),
@@ -535,7 +861,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final st = await showModalBottomSheet<Statement>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: CfColors.black,
+      backgroundColor: Colors.transparent,
       builder: (_) => ComposeSheet(m, speaker),
     );
     if (st != null && m.phase == RoomPhase.discussion) {
@@ -543,65 +869,300 @@ class _MatchScreenState extends State<MatchScreen> {
     }
   }
 
+  /// C12: the judge answers with his pointing pose and the percentage.
   Future<void> _ask() async {
     final who = await _whichHuman('مين بيسأل القاضي؟');
-    if (who == null || !m.canAsk) return;
+    if (who == null || !m.canAsk || !mounted) return;
     act(() => m.askJudge(who));
+    final target = m.hintTarget!;
+    final line = m.feed.lastWhere((e) => e.kind == FeedKind.judge).text;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(18),
+        child: Panel(
+          color: const Color(0xf0140e0e),
+          border: CfColors.gold,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'القاضي بيقول',
+                style: titleStyle(size: 30, color: CfColors.softGold),
+              ),
+              Image.asset(Art.judgeAnswer, height: 200),
+              Text(
+                line,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 17),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(m.seats[target]!.character.portrait, height: 56),
+                  const SizedBox(width: 8),
+                  Text('☝️ ${n(target)}', style: titleStyle(size: 28)),
+                ],
+              ),
+              const Text(
+                'القاضي بيخمّن وممكن يغلط.',
+                style: TextStyle(fontSize: 12, color: CfColors.muted),
+              ),
+              const SizedBox(height: 6),
+              CfButton('تمام', () => Navigator.of(ctx).pop()),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
+  /// C15: the judge stands and shows the accused with his reason.
+  Widget _gotcha() {
+    final judgeText = _phaseEntries
+        .where((e) => e.kind == FeedKind.judge)
+        .map((e) => e.text)
+        .join(' ');
+    return Scaffold(
+      body: Backdrop(
+        image: Art.villageNight,
+        dim: .78,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: MuteButton(),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    const GotchaHeader(),
+                    if (judgeText.isNotEmpty)
+                      Text(
+                        '«$judgeText»',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: CfColors.softGold,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    for (final a in m.accused)
+                      Panel(
+                        color: CfColors.card,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            Image.asset(
+                              m.seats[a]!.character.portrait,
+                              height: 72,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    n(a),
+                                    style: const TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    m.gotchaReasons[a] ??
+                                        'القاضي شايفه من طريقة لعبه',
+                                    style: const TextStyle(
+                                      color: CfColors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Text(
+                      'القاضي بيخمّن وممكن يغلط.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: CfColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: CfButton(
+                  'يلا على صندوق السجن',
+                  () => act(() => gotchaSeenRound = m.game.round),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// C14: the walk to the gate before the numbers.
+  Widget _gate(Verdict v) => GateScene(
+    key: ValueKey(v),
+    people: [for (final s in v.out) m.seats[s]!.character],
+    roles: [for (final s in v.out) m.roleOf(s)],
+    jailed: v.prison,
+    onDone: () => setState(() => sceneSeen = v),
+  );
+
+  /// C13 result: who leaves, the count, who voted for whom (A07, د-8).
   Widget _verdict() {
     final v = m.verdict!;
-    final lines = <Widget>[];
+    final rows = <Widget>[];
     if (v.prison) {
       for (final e in v.approvals.entries) {
-        lines.add(
-          Text(
-            '${n(e.key)}: ${e.value} موافق من ${v.eligible}',
-            style: TextStyle(
-              color: v.out.contains(e.key) ? CfColors.red : CfColors.text,
-            ),
+        rows.add(
+          _resultRow(
+            n(e.key),
+            '${e.value} موافق من ${v.eligible}',
+            v.out.contains(e.key),
           ),
         );
       }
     } else {
       final byTarget = <int, List<int>>{};
-      v.ballots.forEach((voter, target) {
-        (byTarget[target] ??= []).add(voter);
-      });
+      v.ballots.forEach(
+        (voter, target) => (byTarget[target] ??= []).add(voter),
+      );
       final order = byTarget.keys.toList()
-        ..sort((a, b) => byTarget[b]!.length.compareTo(byTarget[a]!.length));
+        ..sort((a, b) {
+          if (a == 0) return 1;
+          if (b == 0) return -1;
+          return byTarget[b]!.length.compareTo(byTarget[a]!.length);
+        });
       for (final target in order) {
         final voters = byTarget[target]!..sort();
-        lines.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
-              '${target == 0 ? 'امتناع' : 'ضد ${n(target)}'} '
-              '(${voters.length}): ${voters.map(n).join('، ')}',
-              style: TextStyle(
-                color: v.out.contains(target) ? CfColors.red : CfColors.text,
-              ),
-            ),
+        rows.add(
+          _resultRow(
+            '${target == 0 ? 'امتناع' : n(target)} (${voters.length})',
+            voters.map(n).join('، '),
+            v.out.contains(target),
           ),
         );
       }
     }
-    return _page(v.prison ? 'نتيجة صندوق السجن' : 'نتيجة التصويت', [
-      ..._phaseLines(),
-      for (final s in v.out)
-        ListTile(
-          leading: Portrait(m.seats[s]!.character, size: 40),
-          title: Text(n(s)),
-          trailing: Text(
-            roleName(m.roleOf(s)),
-            style: TextStyle(color: roleColor(m.roleOf(s))),
+    final title = v.out.isEmpty
+        ? (v.prison ? 'محدش اتسجن' : 'محدش اتطرد')
+        : '${v.out.map(n).join(' و')} ${v.prison ? 'اتسجن' : 'اتطرد'}';
+    final votes = !v.prison && v.out.isNotEmpty
+        ? v.ballots.values.where((t) => t == v.out.single).length
+        : null;
+    return Scaffold(
+      body: Backdrop(
+        image: Art.villageDay,
+        dim: .35,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: MuteButton(),
+                ),
+              ),
+              Expanded(
+                child: Panel(
+                  margin: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                  color: const Color(0xf0120c0c),
+                  child: Column(
+                    children: [
+                      Text(
+                        v.prison ? 'نتيجة صندوق السجن' : 'نتيجة التصويت',
+                        style: const TextStyle(color: CfColors.muted),
+                      ),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: titleStyle(size: 36, color: CfColors.brightRed),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          children: [
+                            for (final s in v.out)
+                              Column(
+                                children: [
+                                  Image.asset(
+                                    m.seats[s]!.character.portrait,
+                                    height: 110,
+                                  ),
+                                  Text(
+                                    '${roleEmoji(m.roleOf(s))} ${roleName(m.roleOf(s))}',
+                                    style: titleStyle(
+                                      size: 24,
+                                      color: roleColor(m.roleOf(s)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            if (votes != null)
+                              Text(
+                                '$votes صوت',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            for (final e in _phaseEntries)
+                              if (e.kind != FeedKind.system) FeedLine(m, e),
+                            const SizedBox(height: 8),
+                            PanelTitle(
+                              v.prison ? 'الموافقات' : 'مين صوّت لمين',
+                            ),
+                            ...rows,
+                          ],
+                        ),
+                      ),
+                      CfButton('كمّل', () => act(m.continueGame)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      const Divider(),
-      ...lines,
-    ], footer: BigButton('كمّل', () => act(m.continueGame)));
+      ),
+    );
   }
 
+  Widget _resultRow(String head, String body, bool out) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          head,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: out ? CfColors.brightRed : CfColors.text,
+          ),
+        ),
+        if (body.isNotEmpty)
+          Text(body, style: const TextStyle(color: CfColors.muted)),
+      ],
+    ),
+  );
+
+  /// C16: the outcome, the narrator's story, the judge (only after a
+  /// «مسكتكم» moment), every role and the real names behind them.
   Widget _end() {
     final s = m.summary!;
     final title = switch (s.outcome) {
@@ -611,51 +1172,181 @@ class _MatchScreenState extends State<MatchScreen> {
     };
     final endEvent = m.game.narrator.lastWhere((e) => e.type == 'GAME_END');
     final why = eventLabel(endEvent, n);
-    return _page(
-      title,
-      [
-        if (why != title)
-          Text(
-            why,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: CfColors.muted),
-          ),
-        FeedLine(m, m.feed.last),
-        for (final l in s.story)
-          FeedLine(m, FeedEntry(m.game.round, FeedKind.narrator, l.text)),
-        for (final l in s.judge)
-          FeedLine(m, FeedEntry(m.game.round, FeedKind.judge, l.text)),
-        const Divider(),
-        for (final x in s.seats)
-          ListTile(
-            dense: true,
-            leading: Portrait(x.info.character, size: 36, dimmed: !x.alive),
-            title: Text(x.info.character.name),
-            subtitle: Text(x.info.isBot ? 'بوت' : x.info.realName!),
-            trailing: Text(
-              roleName(x.role),
-              style: TextStyle(color: roleColor(x.role)),
-            ),
-          ),
-      ],
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const SetupScreen()),
+    return Scaffold(
+      body: Backdrop(
+        image: s.outcome == Outcome.village ? Art.villageDay : Art.villageNight,
+        dim: .55,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: MuteButton(),
+                ),
               ),
-              child: const Text('ماتش جديد'),
-            ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  children: [
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: titleStyle(
+                        size: 48,
+                        color: s.outcome == Outcome.mafia
+                            ? CfColors.brightRed
+                            : CfColors.text,
+                      ),
+                    ),
+                    if (why != title)
+                      Text(
+                        why,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: CfColors.muted),
+                      ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Container(
+                        width: 140,
+                        height: 140,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: CfColors.black,
+                          border: Border.all(color: CfColors.red, width: 3),
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(Art.judgeCalm, fit: BoxFit.cover),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Panel(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const PanelTitle('حكاية الراوي'),
+                          Text(
+                            m.feed.last.text,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          for (final l in s.story)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                l.text,
+                                style: const TextStyle(height: 1.5),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (s.judge.isNotEmpty)
+                      Panel(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const PanelTitle('كلمة القاضي'),
+                            for (final l in s.judge)
+                              Text(
+                                '«${l.text}»',
+                                style: const TextStyle(
+                                  fontStyle: FontStyle.italic,
+                                  height: 1.5,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Panel(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const PanelTitle('مين كان مين'),
+                          for (final x in s.seats)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 3),
+                              child: Row(
+                                children: [
+                                  Opacity(
+                                    opacity: x.alive ? 1 : .5,
+                                    child: Image.asset(
+                                      x.info.character.portrait,
+                                      height: 40,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          x.info.character.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          x.info.isBot
+                                              ? 'بوت'
+                                              : x.info.realName!,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: x.info.isBot
+                                                ? CfColors.muted
+                                                : CfColors.softGold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    '${roleEmoji(x.role)} ${roleName(x.role)}',
+                                    style: TextStyle(color: roleColor(x.role)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CfButton(
+                        'ماتش جديد',
+                        () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const SetupScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: CfButton(
+                        'الرئيسية',
+                        () => Navigator.of(context).pop(),
+                        outlined: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('الرئيسية'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

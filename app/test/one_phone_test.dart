@@ -1,8 +1,9 @@
 import 'package:codefather_core/room.dart';
+import 'package:codefather_demo/audio/sound.dart';
 import 'package:codefather_demo/one_phone/match_screen.dart';
 import 'package:codefather_demo/one_phone/setup_screen.dart';
-import 'package:codefather_demo/one_phone/widgets.dart';
 import 'package:codefather_demo/theme.dart';
+import 'package:codefather_demo/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,14 +28,33 @@ void phone(WidgetTester tester) {
 
 Future<void> tapText(WidgetTester tester, String text) async {
   final f = find.text(text);
+  if (f.evaluate().isEmpty) {
+    // Lists build only what is near the screen: scroll to it first.
+    await tester.scrollUntilVisible(
+      f,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(f.first);
+  await tester.pumpAndSettle();
   await tester.tap(f.first);
   await tester.pumpAndSettle();
 }
 
-Future<void> tapFirstPlayer(WidgetTester tester) async {
-  await tester.tap(find.byType(PlayerTile).first);
+/// Taps the first player that can be chosen on the village chairs.
+Future<void> tapFirstChoice(WidgetTester tester, RoomMatch m) async {
+  final seat = m.nightOptions(m.currentTurn!.seat).first;
+  await tester.tap(find.byKey(ValueKey('seat$seat')));
   await tester.pumpAndSettle();
+}
+
+/// The walk to the gate: tap to hurry it, then go on.
+Future<void> passGate(WidgetTester tester) async {
+  if (find.text('دوس عشان تسرّع').evaluate().isEmpty) return;
+  await tester.tap(find.text('دوس عشان تسرّع'));
+  await tester.pumpAndSettle();
+  await tapText(tester, 'كمّل');
 }
 
 /// One step of a match through the screens only, like a player would.
@@ -54,13 +74,13 @@ Future<void> uiStep(WidgetTester tester, RoomMatch m) async {
           case Role.citizen:
             await tapText(tester, 'تمام');
           case Role.mafia:
-            await tapFirstPlayer(tester);
+            await tapFirstChoice(tester, m);
             await tapText(tester, 'تأكيد');
           case Role.doctor:
-            await tapFirstPlayer(tester);
+            await tapFirstChoice(tester, m);
             await tapText(tester, 'تأكيد');
           case Role.detective:
-            await tapFirstPlayer(tester);
+            await tapFirstChoice(tester, m);
             await tapText(tester, 'اكشف');
             expect(find.textContaining('مافيا'), findsWidgets);
             await tapText(tester, 'تمام');
@@ -89,7 +109,11 @@ Future<void> uiStep(WidgetTester tester, RoomMatch m) async {
         }
         await tapText(tester, 'كلنا جاهزين للتصويت');
       case RoomPhase.verdict:
-        await tapText(tester, 'كمّل');
+        if (find.text('دوس عشان تسرّع').evaluate().isNotEmpty) {
+          await passGate(tester);
+        } else {
+          await tapText(tester, 'كمّل');
+        }
       default:
         fail('unexpected ${m.phase}');
     }
@@ -97,6 +121,11 @@ Future<void> uiStep(WidgetTester tester, RoomMatch m) async {
 }
 
 void main() {
+  setUp(() {
+    Sound.instance = Sound.silent();
+    Pulse.loops = false;
+  });
+
   testWidgets('setup asks for a name and a character, then starts', (
     tester,
   ) async {
@@ -104,12 +133,15 @@ void main() {
     await tester.pumpWidget(wrap(const SetupScreen()));
     await tapText(tester, 'ابدأ الماتش');
     expect(find.text('اكتب اسم كل لاعب.'), findsOneWidget);
+    // Let the warning go away: it sits over the start button.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('name0')), 'أحمد');
     await tester.tap(find.byKey(const ValueKey('pick0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('char4')));
     await tester.pumpAndSettle();
-    expect(find.text('شيكو'), findsWidgets);
+    expect(find.textContaining('شيكو'), findsWidgets);
     await tapText(tester, 'ابدأ الماتش');
     // The first private turn: give the phone to the chosen character.
     expect(find.text('ادّي الموبايل لـ'), findsOneWidget);
@@ -133,6 +165,7 @@ void main() {
     }
     expect(m.ended, isTrue);
     await tester.pumpAndSettle();
+    await passGate(tester);
     final title = switch (m.summary!.outcome) {
       Outcome.village => 'القرية كسبت',
       Outcome.mafia => 'المافيا كسبت',
@@ -163,17 +196,28 @@ void main() {
     await tapText(tester, 'تمام');
     await tapText(tester, 'أنا شيكو');
     expect(find.text('اختاروا الضحية'), findsOneWidget);
-    await tapFirstPlayer(tester);
+    await tapFirstChoice(tester, match);
     expect(find.textContaining('زمايلك البوتات'), findsOneWidget);
+    // Teammates' names are red on their chairs (د-2).
+    for (final s in match.mafiaTeammates(match.humanSeats.single)) {
+      final name = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(ValueKey('seat$s')),
+          matching: find.text(match.name(s)),
+        ),
+      );
+      expect(name.style!.color, CfColors.brightRed);
+    }
     // The corner button shows the role only while held (FU-03).
-    expect(find.text('دوسة مطوّلة: دورك'), findsOneWidget);
+    const hidden = '👁️ دوسة مطوّلة: دورك';
+    expect(find.text(hidden), findsOneWidget);
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('دوسة مطوّلة: دورك')),
+      tester.getCenter(find.text(hidden)),
     );
     await tester.pump();
-    expect(find.text('مافيا'), findsWidgets);
+    expect(find.text('🔪 مافيا'), findsWidgets);
     await gesture.up();
     await tester.pump();
-    expect(find.text('دوسة مطوّلة: دورك'), findsOneWidget);
+    expect(find.text(hidden), findsOneWidget);
   });
 }

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'audio/sound.dart';
 import 'screens/home.dart';
 import 'theme.dart';
 
-void main() => runApp(const CodefatherApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Sound.instance.init();
+  runApp(const CodefatherApp());
+}
 
 class CodefatherApp extends StatelessWidget {
   const CodefatherApp({super.key});

@@ -2,9 +2,10 @@ import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../ui/kit.dart';
 
-/// Plain building blocks of the one-phone match (G2). The final look of
-/// every screen comes in G3 from app_inputs/screens.
+/// Building blocks of the one-phone match (G2, restyled in G3 after
+/// app_inputs/screens).
 
 String roleName(Role r) => roleLabel(r.name.toUpperCase());
 
@@ -17,7 +18,16 @@ String roleHelp(Role r) => switch (r) {
   Role.citizen => 'ملكش دور بالليل. سلاحك الكلام والصوت بالنهار.',
 };
 
-Color roleColor(Role r) => r == Role.mafia ? CfColors.red : CfColors.gold;
+Color roleColor(Role r) => r == Role.mafia ? CfColors.brightRed : CfColors.gold;
+
+/// The sign of each role on its card (the three role emojis are reserved,
+/// د-2).
+String roleEmoji(Role r) => switch (r) {
+  Role.mafia => '🔪',
+  Role.doctor => '🛡️',
+  Role.detective => '🔍',
+  Role.citizen => '🏠',
+};
 
 class Portrait extends StatelessWidget {
   final Character character;
@@ -160,16 +170,20 @@ class _HoldToSeeRoleState extends State<HoldToSeeRole> {
     onTapUp: (_) => setState(() => showing = false),
     onTapCancel: () => setState(() => showing = false),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: CfColors.muted),
+        color: const Color(0xd90e0a0a),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: CfColors.red, width: 1.4),
       ),
       child: Text(
-        showing ? roleName(widget.role) : 'دوسة مطوّلة: دورك',
+        showing
+            ? '${roleEmoji(widget.role)} ${roleName(widget.role)}'
+            : '👁️ دوسة مطوّلة: دورك',
         style: TextStyle(
-          fontSize: 12,
-          color: showing ? roleColor(widget.role) : CfColors.muted,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: showing ? roleColor(widget.role) : CfColors.text,
         ),
       ),
     ),
@@ -196,17 +210,7 @@ class BigButton extends StatelessWidget {
   const BigButton(this.label, this.onPressed, {super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: FilledButton(
-        onPressed: onPressed,
-        child: Text(label, style: const TextStyle(fontSize: 17)),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => CfButton(label, onPressed);
 }
 
 /// One line of the public feed.
@@ -235,8 +239,9 @@ class FeedLine extends StatelessWidget {
                     Text(
                       c.name,
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: CfColors.gold,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: CfColors.softGold,
                       ),
                     ),
                     Text(e.text),
@@ -256,7 +261,7 @@ class FeedLine extends StatelessWidget {
           ),
         );
       case FeedKind.narrator:
-        return _box('الراوي', e.text, CfColors.muted);
+        return _box('الراوي', e.text, CfColors.softGold);
       case FeedKind.judge:
         return _box('القاضي', e.text, CfColors.red);
       case FeedKind.system:
@@ -274,9 +279,9 @@ class FeedLine extends StatelessWidget {
     margin: const EdgeInsets.symmetric(vertical: 4),
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: CfColors.surface,
+      color: const Color(0xcc1a1212),
       borderRadius: BorderRadius.circular(10),
-      border: Border(right: BorderSide(color: color, width: 3)),
+      border: BorderDirectional(start: BorderSide(color: color, width: 3)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

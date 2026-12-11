@@ -209,6 +209,10 @@ class RoomMatch {
   final _approvals = <int, Map<int, bool>>{};
   List<int> accused = const [];
   final gotchaAccused = <int>[];
+
+  /// The first public fact against each accused of the latest «مسكتكم»
+  /// (shown on the accused's card, screen C15); null when there is none.
+  final gotchaReasons = <int, String?>{};
   Verdict? verdict;
   MatchSummary? summary;
 
@@ -807,8 +811,10 @@ class RoomMatch {
     _judgeSays('pre_claim');
     _judgeSays('claim');
     _judgeSays('after');
+    gotchaReasons.clear();
     for (final a in accused) {
       final facts = factsAbout(game.narrator, a, name, against: true);
+      gotchaReasons[a] = facts.isEmpty ? null : facts.first.text;
       feed.add(
         FeedEntry(
           game.round,

@@ -4,11 +4,12 @@ import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../ui/kit.dart';
 import 'match_screen.dart';
-import 'widgets.dart';
 
-/// One-phone setup (G2): each human's real name and character, and the
-/// room settings (judge on/off, which judge, ending story).
+/// One-phone setup (G2, styled in G3): each human's real name and
+/// character, and the room settings (judge off, Scout, Informant or
+/// Codefather; ending story).
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
 
@@ -33,20 +34,6 @@ class _SetupScreenState extends State<SetupScreen> {
       h.name.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> pickCharacter(_Human h) async {
-    final taken = {
-      for (final o in humans)
-        if (o != h && o.character != null) o.character!,
-    };
-    final id = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: CfColors.black,
-      builder: (_) => CharacterPicker(taken: taken),
-    );
-    if (id != null) setState(() => h.character = id);
   }
 
   String? problem() {
@@ -74,114 +61,221 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('موبايل واحد')),
-    body: ListView(
+  Widget build(BuildContext context) => CfPage(
+    title: 'موبايل واحد',
+    child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'اللاعيبة',
-          style: TextStyle(fontSize: 18, color: CfColors.gold),
-        ),
-        for (var i = 0; i < humans.length; i++)
-          Card(
-            color: CfColors.surface,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () => pickCharacter(humans[i]),
-                    child: humans[i].character == null
-                        ? const CircleAvatar(
-                            radius: 26,
-                            child: Icon(Icons.person_add),
-                          )
-                        : Portrait(
-                            characterById(humans[i].character!),
-                            size: 52,
-                          ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          key: ValueKey('name$i'),
-                          controller: humans[i].name,
-                          decoration: const InputDecoration(
-                            labelText: 'الاسم الحقيقي (بيظهر في الآخر)',
-                          ),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PanelTitle('اللاعيبة'),
+              for (var i = 0; i < humans.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              key: ValueKey('name$i'),
+                              controller: humans[i].name,
+                              decoration: const InputDecoration(
+                                labelText: 'الاسم الحقيقي (بيظهر في الآخر)',
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            CharacterButton(
+                              key: ValueKey('pick$i'),
+                              character: humans[i].character,
+                              taken: {
+                                for (final o in humans)
+                                  if (o != humans[i] && o.character != null)
+                                    o.character!,
+                              },
+                              onPicked: (id) =>
+                                  setState(() => humans[i].character = id),
+                            ),
+                          ],
                         ),
-                        TextButton(
-                          key: ValueKey('pick$i'),
-                          onPressed: () => pickCharacter(humans[i]),
-                          child: Text(
-                            humans[i].character == null
-                                ? 'اختار شخصية'
-                                : characterById(humans[i].character!).name,
-                          ),
+                      ),
+                      if (humans.length > 1)
+                        IconButton(
+                          tooltip: 'شيل اللاعب',
+                          onPressed: () => setState(() {
+                            humans.removeAt(i).name.dispose();
+                          }),
+                          icon: const Icon(Icons.close),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                  if (humans.length > 1)
-                    IconButton(
-                      onPressed: () => setState(() {
-                        humans.removeAt(i).name.dispose();
-                      }),
-                      icon: const Icon(Icons.close),
-                    ),
-                ],
+                ),
+              if (humans.length < 15)
+                TextButton.icon(
+                  onPressed: () => setState(() => humans.add(_Human())),
+                  icon: const Icon(Icons.add),
+                  label: const Text('لاعب كمان'),
+                ),
+              Text(
+                'البوتات بتكمّل لحد 15 (${15 - humans.length} بوت).',
+                style: const TextStyle(color: CfColors.muted),
               ),
-            ),
-          ),
-        if (humans.length < 15)
-          TextButton.icon(
-            onPressed: () => setState(() => humans.add(_Human())),
-            icon: const Icon(Icons.add),
-            label: const Text('لاعب كمان'),
-          ),
-        Text(
-          'البوتات بتكمّل لحد 15 (${15 - humans.length} بوت).',
-          style: const TextStyle(color: CfColors.muted),
-        ),
-        const Divider(height: 32),
-        SwitchListTile(
-          title: const Text('القاضي'),
-          subtitle: const Text('من غيره: مفيش تلميح ولا «مسكتكم»'),
-          value: judgeOn,
-          onChanged: (v) => setState(() => judgeOn = v),
-        ),
-        if (judgeOn)
-          ListTile(
-            title: const Text('مين القاضي'),
-            trailing: DropdownButton<JudgeId>(
-              value: judge,
-              items: [
-                for (final j in JudgeId.playable)
-                  DropdownMenuItem(value: j, child: Text(j.arabic)),
-              ],
-              onChanged: (v) => setState(() => judge = v!),
-            ),
-          ),
-        ListTile(
-          title: const Text('حكاية الآخر'),
-          trailing: DropdownButton<StorySetting>(
-            value: story,
-            items: [
-              for (final s in StorySetting.values)
-                DropdownMenuItem(value: s, child: Text(s.arabic)),
             ],
-            onChanged: (v) => setState(() => story = v!),
           ),
         ),
-        const SizedBox(height: 16),
-        BigButton('ابدأ الماتش', start),
+        const SizedBox(height: 12),
+        RoomSettingsPanel(
+          judgeOn: judgeOn,
+          judge: judge,
+          story: story,
+          onJudgeOn: (v) => setState(() => judgeOn = v),
+          onJudge: (v) => setState(() => judge = v),
+          onStory: (v) => setState(() => story = v),
+        ),
+        const SizedBox(height: 12),
+        CfButton('ابدأ الماتش', start),
       ],
     ),
   );
+}
+
+/// The judge (off or one of the playable judges) and the ending story.
+class RoomSettingsPanel extends StatelessWidget {
+  final bool judgeOn;
+  final JudgeId judge;
+  final StorySetting story;
+  final ValueChanged<bool> onJudgeOn;
+  final ValueChanged<JudgeId> onJudge;
+  final ValueChanged<StorySetting> onStory;
+  const RoomSettingsPanel({
+    super.key,
+    required this.judgeOn,
+    required this.judge,
+    required this.story,
+    required this.onJudgeOn,
+    required this.onJudge,
+    required this.onStory,
+  });
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelTitle('إعدادات الروم'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('القاضي'),
+          subtitle: const Text(
+            'من غيره: مفيش تلميح ولا «مسكتكم»',
+            style: TextStyle(color: CfColors.muted),
+          ),
+          value: judgeOn,
+          onChanged: onJudgeOn,
+        ),
+        if (judgeOn) ...[
+          const Text('مين القاضي'),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final j in JudgeId.playable)
+                ChoiceChip(
+                  label: Text(j.arabic),
+                  selected: judge == j,
+                  selectedColor: CfColors.red,
+                  backgroundColor: CfColors.card,
+                  showCheckmark: false,
+                  onSelected: (_) => onJudge(j),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        const Text('حكاية الآخر'),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final s in StorySetting.values)
+              ChoiceChip(
+                label: Text(s.arabic),
+                selected: story == s,
+                selectedColor: CfColors.red,
+                backgroundColor: CfColors.card,
+                showCheckmark: false,
+                onSelected: (_) => onStory(s),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Shows the chosen character, or asks to pick one from the 60.
+class CharacterButton extends StatelessWidget {
+  final int? character;
+  final Set<int> taken;
+  final ValueChanged<int> onPicked;
+  const CharacterButton({
+    super.key,
+    required this.character,
+    required this.onPicked,
+    this.taken = const {},
+  });
+
+  Future<void> _pick(BuildContext context) async {
+    final id = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CfColors.black,
+      builder: (_) => CharacterPicker(taken: taken),
+    );
+    if (id != null) onPicked(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = character == null ? null : characterById(character!);
+    return Material(
+      color: CfColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: CfColors.edge),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _pick(context),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              if (c == null)
+                const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.person_add, color: CfColors.softGold),
+                )
+              else
+                Image.asset(c.portrait, width: 48, height: 48),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  c == null ? 'اختار شخصية' : '${c.name} · ${c.trade}',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+              const Icon(Icons.chevron_left, color: CfColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The 60 characters; a character taken by another human is not offered.
@@ -193,37 +287,51 @@ class CharacterPicker extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     child: SizedBox(
       height: MediaQuery.of(context).size.height * .8,
-      child: GridView.count(
-        crossAxisCount: 4,
-        childAspectRatio: .7,
-        padding: const EdgeInsets.all(12),
+      child: Column(
         children: [
-          for (final c in characters)
-            if (!taken.contains(c.id))
-              InkWell(
-                key: ValueKey('char${c.id}'),
-                onTap: () => Navigator.of(context).pop(c.id),
-                child: Column(
-                  children: [
-                    Portrait(c, size: 54),
-                    Text(
-                      c.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    Text(
-                      c.trade,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: CfColors.muted,
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Text('اختار شخصيتك', style: titleStyle(size: 28)),
+          ),
+          Expanded(
+            child: GridView.count(
+              crossAxisCount: 4,
+              childAspectRatio: .68,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              children: [
+                for (final c in characters)
+                  if (!taken.contains(c.id))
+                    InkWell(
+                      key: ValueKey('char${c.id}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(context).pop(c.id),
+                      child: Column(
+                        children: [
+                          Image.asset(c.portrait, height: 64),
+                          Text(
+                            c.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            c.trade,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: CfColors.muted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
+              ],
+            ),
+          ),
         ],
       ),
     ),

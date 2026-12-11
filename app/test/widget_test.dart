@@ -1,12 +1,15 @@
+import 'package:codefather_demo/audio/sound.dart';
 import 'package:codefather_demo/main.dart';
 import 'package:codefather_demo/screens/experiments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() => Sound.instance = Sound.silent());
+
   testWidgets('home opens in Arabic, right to left', (tester) async {
     await tester.pumpWidget(const CodefatherApp());
-    expect(find.text('Codefather'), findsOneWidget);
+    expect(find.text('CODEFATHER'), findsOneWidget);
     expect(find.text('التجارب'), findsOneWidget);
     final dir = Directionality.of(tester.element(find.text('التجارب')));
     expect(dir, TextDirection.rtl);

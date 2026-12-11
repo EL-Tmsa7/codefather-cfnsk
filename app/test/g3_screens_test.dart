@@ -1,0 +1,207 @@
+// Goal G3: the screens, scenes and sound (DECISIONS "Goal G3 questions").
+import 'package:codefather_core/room.dart';
+import 'package:codefather_demo/audio/sound.dart';
+import 'package:codefather_demo/one_phone/match_screen.dart';
+import 'package:codefather_demo/screens/home.dart';
+import 'package:codefather_demo/ui/kit.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'one_phone_test.dart' show phone, tapText, wrap;
+
+/// Plays the match through the engine with a quiet human (no night
+/// choice, abstains, never speaks) until [stop] holds or the match ends.
+RoomMatch advance(RoomMatch m, bool Function(RoomMatch) stop) {
+  var guard = 0;
+  while (!m.ended && !stop(m) && guard++ < 3000) {
+    final t = m.currentTurn;
+    if (t != null) {
+      m.startTurn();
+      switch (t.kind) {
+        case TurnKind.vote:
+          m.castVote(null);
+        case TurnKind.prison:
+          m.castPrison({for (final a in m.accused) a: false});
+        default:
+          m.endTurn();
+      }
+    } else if (m.phase == RoomPhase.morning || m.phase == RoomPhase.verdict) {
+      m.continueGame();
+    } else if (m.phase == RoomPhase.discussion) {
+      m.tick(1);
+    }
+  }
+  return m;
+}
+
+void main() {
+  late Sound sound;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    sound = Sound.instance = Sound.silent();
+    Pulse.loops = false;
+  });
+
+  testWidgets('a morning death: rooster, knife, vibration, line + name', (
+    tester,
+  ) async {
+    phone(tester);
+    RoomMatch? found;
+    for (var seed = 1; found == null; seed++) {
+      final m = advance(
+        RoomMatch(const [HumanPlayer('أحمد', 4)], seed: seed),
+        (m) => m.phase == RoomPhase.morning,
+      );
+      final death = m.game.narrator.lastWhere(
+        (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
+        orElse: () => m.game.narrator.first,
+      );
+      if (!m.ended && death.type == 'DEATH_ANNOUNCE') found = m;
+    }
+    final m = found;
+    await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('يلا نتناقش'), findsOneWidget);
+    expect(sound.effects, contains(Sound.rooster));
+    expect(sound.effects.any(Sound.knives.contains), isTrue);
+    expect(sound.vibrations, 1);
+    // The death line is followed by the victim's name clip (D2).
+    final victim = m.game.narrator
+        .lastWhere((e) => e.type == 'DEATH_ANNOUNCE')
+        .target!;
+    final nameClip = m.seats[victim]!.character.nameClip;
+    final i = sound.said.indexOf(nameClip);
+    expect(i, greaterThan(0));
+    expect(sound.said[i - 1], contains('/death_'));
+    // The victim's role shows on the morning panel.
+    expect(find.textContaining('${m.name(victim)} كان'), findsOneWidget);
+  });
+
+  testWidgets('«مسكتكم»: sting, vibration, reasons, then the prison ballot', (
+    tester,
+  ) async {
+    phone(tester);
+    RoomMatch? found;
+    for (var seed = 1; found == null && seed < 400; seed++) {
+      final m = advance(
+        RoomMatch(const [HumanPlayer('أحمد', 4)], seed: seed),
+        (m) => m.phase == RoomPhase.prisonBallot,
+      );
+      if (m.phase == RoomPhase.prisonBallot && m.currentTurn != null) {
+        found = m;
+      }
+    }
+    expect(found, isNotNull, reason: 'no seed with a human prison ballot');
+    final m = found!;
+    await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('مسكتكم'), findsOneWidget);
+    expect(sound.effects, contains(Sound.gotcha));
+    expect(sound.vibrations, greaterThanOrEqualTo(1));
+    for (final a in m.accused) {
+      await tester.scrollUntilVisible(find.text(m.name(a)), 200);
+      expect(find.text(m.name(a)), findsOneWidget);
+    }
+    await tapText(tester, 'يلا على صندوق السجن');
+    await tapText(tester, 'أنا ${m.name(m.currentTurn!.seat)}');
+    expect(find.text('صندوق السجن'), findsOneWidget);
+    final first = m.accused.first;
+    await tester.tap(find.byKey(ValueKey('approve$first')));
+    await tester.pumpAndSettle();
+    expect(find.text('موافق ✔'), findsOneWidget);
+    await tapText(tester, 'تأكيد');
+    expect(m.phase, isNot(RoomPhase.prisonBallot));
+  });
+
+  testWidgets('the sound button mutes everything and is remembered', (
+    tester,
+  ) async {
+    await sound.init();
+    await tester.pumpWidget(wrap(const HomeScreen()));
+    await tester.pumpAndSettle();
+    expect(sound.muted, isFalse);
+    await tester.tap(find.byKey(const ValueKey('mute')));
+    await tester.pumpAndSettle();
+    expect(sound.muted, isTrue);
+    expect(find.byIcon(Icons.volume_off), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('muted'), isTrue);
+    // A new start of the app reads the saved choice.
+    final again = Sound.silent();
+    await again.init();
+    expect(again.muted, isTrue);
+  });
+
+  testWidgets('every screen can be reached from the home screen', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(wrap(const HomeScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('CODEFATHER'), findsOneWidget);
+
+    Future<void> back() async {
+      await tester.tap(find.byTooltip('رجوع').last);
+      await tester.pumpAndSettle();
+    }
+
+    // Create room → consent → lobby (host).
+    await tapText(tester, 'اعمل روم');
+    expect(find.text('إعدادات الروم'), findsOneWidget);
+    await tapText(tester, 'اعمل الروم');
+    expect(find.text('الماتش ده بيتسجل'), findsOneWidget);
+    await tapText(tester, 'موافق');
+    expect(find.text('كود الروم'), findsOneWidget);
+    expect(find.text('ابدأ الماتش'), findsOneWidget);
+    await back();
+    await back();
+
+    // Join with a code → consent → lobby (guest).
+    await tapText(tester, 'ادخل روم');
+    await tester.enterText(find.byKey(const ValueKey('roomCode')), 'kxqmtr');
+    await tester.pumpAndSettle();
+    expect(find.text('K'), findsOneWidget);
+    await tapText(tester, 'ادخل');
+    await tapText(tester, 'موافق');
+    expect(find.text('KXQMTR'), findsOneWidget);
+    expect(find.text('مستني المضيف يبدأ…'), findsOneWidget);
+    await back();
+    await back();
+
+    // One phone setup.
+    await tapText(tester, 'العب على موبايل واحد');
+    expect(find.text('اللاعيبة'), findsOneWidget);
+    await back();
+
+    // Experiments.
+    await tapText(tester, 'التجارب');
+    expect(find.text('شغّل ماتش'), findsOneWidget);
+    await back();
+
+    // Settings → spectator and the connection screens.
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'المتفرج');
+    expect(find.text('👁️ بتتفرج'), findsOneWidget);
+    await tester.tap(find.text('😂'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('😂'), findsNWidgets(2));
+    await tester.pumpAndSettle();
+    await back();
+    await tester.ensureVisible(find.text('النت فصل'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('النت فصل'));
+    // A spinner turns forever on this screen: pump, do not settle.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('النت فصل'), findsWidgets);
+    expect(find.text('ارجع للرئيسية'), findsOneWidget);
+    await tester.tap(find.text('ارجع للرئيسية'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('CODEFATHER'), findsOneWidget);
+  });
+}

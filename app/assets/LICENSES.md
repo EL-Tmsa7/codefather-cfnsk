@@ -18,3 +18,10 @@ Made by the project owner with AI image tools (ChatGPT and Gemini) for this proj
 
 ## Voices (`sounds/narrator/`, `sounds/judge/`)
 Generated with the voice tool "instinct" (Google voices "Algenib" for the narrator and "Schedar" for the judge). Terms as reported by the tool, not independently verified: allowed for a university project or app, not exclusive, not to be used to train a competing voice model.
+
+## Fonts (`fonts/`), SIL Open Font License 1.1, from Google Fonts (github.com/google/fonts)
+| File | Font | License text |
+|---|---|---|
+| Cairo.ttf | Cairo (text and buttons) | OFL_Cairo.txt |
+| ArefRuqaa-Regular.ttf, ArefRuqaa-Bold.ttf | Aref Ruqaa (big Arabic titles) | OFL_ArefRuqaa.txt |
+| Cinzel.ttf | Cinzel (the name "Codefather") | OFL_Cinzel.txt |

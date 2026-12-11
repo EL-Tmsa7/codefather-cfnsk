@@ -10,12 +10,27 @@ dependencies:
     sdk: flutter
   codefather_core:
     path: ../core
+  audioplayers: ^6.8.1
+  shared_preferences: ^2.5.6
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  # Fonts from Google Fonts, SIL Open Font License (assets/fonts/OFL_*.txt).
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
+    - family: Ruqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Regular.ttf
+        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+          weight: 700
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel.ttf
   assets:
     - assets/images/
     - assets/portraits/
