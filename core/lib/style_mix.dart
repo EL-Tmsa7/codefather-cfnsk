@@ -3,7 +3,7 @@
 ///
 /// J4's Codefather read the match with one playbook, so one move the
 /// playbook forbids (a Mafia member accusing a teammate) ruled the real
-/// team out and made it 99.99% sure of innocents (T2-F36). Here the judge
+/// team out and made it 99.99% sure of innocents. Here the judge
 /// keeps several styles at once, each one a [ReverseParams] learned from
 /// training matches of one gym style, and trusts each by how well it
 /// explains the match so far: the likelihood of a team is the mix
@@ -151,7 +151,9 @@ class StyleMix implements TeamModel {
     final k = o.styles.length;
     final raw = o.prior.length == k ? o.prior : List.filled(k, 1.0);
     final total = raw.fold(0.0, (a, b) => a + b);
-    return [for (final x in raw) x > 0 ? log(x / total) : double.negativeInfinity];
+    return [
+      for (final x in raw) x > 0 ? log(x / total) : double.negativeInfinity,
+    ];
   }
 
   Map<int, double> _innocent = const {};
@@ -169,7 +171,9 @@ class StyleMix implements TeamModel {
     for (final q in parts)
       [
         for (final m in team)
-          q.p.day == 0 ? 0.0 : q.p.day * (q.memberPart(team, m) - _innocent[m]!),
+          q.p.day == 0
+              ? 0.0
+              : q.p.day * (q.memberPart(team, m) - _innocent[m]!),
       ],
   ];
 
@@ -203,7 +207,8 @@ class StyleMix implements TeamModel {
     for (final team in teams) {
       final det = parts.first.detectivePart(team);
       final night = [
-        for (final q in parts) q.p.night == 0 ? 0.0 : q.p.night * q.nightPart(team),
+        for (final q in parts)
+          q.p.night == 0 ? 0.0 : q.p.night * q.nightPart(team),
       ];
       final llr = _llr(team);
       mixed.add(o.scale * (det + _mix(night, llr)));
@@ -241,10 +246,8 @@ class StyleMix implements TeamModel {
 
   /// Informant: the day part only, mixed over the styles.
   @override
-  double dayScore(List<int> team) => _mix(
-    List.filled(parts.length, 0.0),
-    _llr(team),
-  );
+  double dayScore(List<int> team) =>
+      _mix(List.filled(parts.length, 0.0), _llr(team));
 
   @override
   (int, int, int) fitCounts(List<int> team) => parts.first.fitCounts(team);

@@ -265,7 +265,7 @@ Map<String, double> cfKnobs() => knobs('codefatherJ5', cfKnobDefaults);
 
 /// The mix Informant J5 was tuned and finally measured with: the five
 /// styles with the knobs before Codefather's tuning (minimum stray 0.05,
-/// whole-team reading; TEST_REPORT J5-6, T2-F39).
+/// whole-team reading; see results/j5/final_F5.csv).
 MixOptions informantMix() => mixFrom(cfKnobDefaults);
 
 const cfKnobDefaults = {
@@ -347,7 +347,7 @@ Task2Options scoutJ5(CunningParams cp, bool smart, {List<double>? w}) =>
 /// Informant J5: everything Codefather J5 gets (the same five styles and
 /// trust; Ahmed: «اللي هيتعمل للكود فاذر هوا اللي هيتعمل لل المخبر»),
 /// used through its playbook day score; no «مسكتكم». It keeps the mix it
-/// was tuned with ([informantMix]; Ahmed's choice of 11 December, OQ-20).
+/// was tuned with ([informantMix], chosen on 11 December).
 Task2Options informantJ5(
   CunningParams cp,
   bool smart, {
