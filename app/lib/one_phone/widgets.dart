@@ -20,6 +20,33 @@ String roleHelp(Role r) => switch (r) {
 
 Color roleColor(Role r) => r == Role.mafia ? CfColors.brightRed : CfColors.gold;
 
+/// "was the Doctor" with the verb and the noun matching the character:
+/// characters can be women (as in the narrator lines).
+String wasRole(Role r, bool female) {
+  final noun = switch (r) {
+    Role.mafia => 'من المافيا',
+    Role.doctor => female ? 'الدكتورة' : 'الدكتور',
+    Role.detective => female ? 'المحققة' : 'المحقق',
+    Role.citizen => female ? 'مواطنة' : 'مواطن',
+  };
+  return '${female ? 'كانت' : 'كان'} $noun';
+}
+
+/// "was expelled" / "was jailed" for one or more characters.
+String leftVerb(List<Character> who, {required bool jailed}) {
+  final base = jailed ? 'اتسجن' : 'اتطرد';
+  if (who.length > 1) return '$baseوا';
+  return who.single.female ? '$baseت' : base;
+}
+
+/// A vote count in Arabic: صوت واحد، صوتين، 3 أصوات، 11 صوت.
+String votesText(int n) => switch (n) {
+  1 => 'صوت واحد',
+  2 => 'صوتين',
+  >= 3 && <= 10 => '$n أصوات',
+  _ => '$n صوت',
+};
+
 /// The sign of each role on its card (the three role emojis are reserved,
 /// د-2).
 String roleEmoji(Role r) => switch (r) {

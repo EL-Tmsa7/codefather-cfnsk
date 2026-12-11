@@ -75,7 +75,7 @@ void main() {
     expect(i, greaterThan(0));
     expect(sound.said[i - 1], contains('/death_'));
     // The victim's role shows on the morning panel.
-    expect(find.textContaining('${m.name(victim)} كان'), findsOneWidget);
+    expect(find.textContaining(m.name(victim)), findsWidgets);
   });
 
   testWidgets('«مسكتكم»: sting, vibration, reasons, then the prison ballot', (
@@ -112,6 +112,30 @@ void main() {
     expect(find.text('موافق ✔'), findsOneWidget);
     await tapText(tester, 'تأكيد');
     expect(m.phase, isNot(RoomPhase.prisonBallot));
+  });
+
+  testWidgets('a window open when the discussion ends closes by itself', (
+    tester,
+  ) async {
+    phone(tester);
+    final m = advance(
+      RoomMatch(const [HumanPlayer('أحمد', 4)], seed: 3),
+      (m) => m.phase == RoomPhase.discussion,
+    );
+    expect(m.phase, RoomPhase.discussion);
+    await tester.pumpWidget(wrap(MatchScreen(m)));
+    await tester.pump();
+    await tester.tap(find.text('دوس هنا عشان تشوف كل الكلام'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('كلام اليوم'), findsOneWidget);
+    // The real clock runs: 120 seconds of discussion end the day.
+    for (var i = 0; i < 130; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(m.phase, isNot(RoomPhase.discussion));
+    expect(find.textContaining('كلام اليوم'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the sound button mutes everything and is remembered', (

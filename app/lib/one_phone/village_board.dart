@@ -4,6 +4,7 @@ import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../ui/kit.dart';
 import 'widgets.dart';
 
@@ -37,6 +38,9 @@ class VillageBoard extends StatelessWidget {
   final Widget? top;
   final Widget? bottom;
 
+  /// Fades from the other time of day: night falling, the village waking.
+  final bool dayChange;
+
   const VillageBoard(
     this.match, {
     super.key,
@@ -50,7 +54,11 @@ class VillageBoard extends StatelessWidget {
     this.selectedEffect,
     this.top,
     this.bottom,
+    this.dayChange = false,
   });
+
+  /// The bonfire in the middle of the village images.
+  static const bonfire = Offset(457, 812);
 
   /// Chair centres in the 916 x 1717 village images, clockwise from the
   /// top, measured on the image. Seat 1 sits on the top chair.
@@ -96,6 +104,38 @@ class VillageBoard extends StatelessWidget {
               fit: BoxFit.fill,
             ),
           ),
+          if (dayChange)
+            Positioned(
+              left: left,
+              top: 0,
+              width: imgW,
+              height: imgH,
+              child: DayChange(
+                fromImage: night ? Art.villageDay : Art.villageNight,
+              ),
+            ),
+          // At night the bonfire lives: embers, breathing light, a flame.
+          if (night) ...[
+            Positioned(
+              left: left + bonfire.dx * scale - 150 * scale,
+              top: bonfire.dy * scale - 400 * scale,
+              child: Embers(size: 300 * scale),
+            ),
+            // The ready-made flame is flat drawing: kept small, warm and
+            // half transparent so the painted fire stays the main one.
+            Positioned(
+              left: left + bonfire.dx * scale - 40 * scale,
+              top: bonfire.dy * scale - 95 * scale,
+              child: LottieFx(
+                Fx.flame,
+                repeat: true,
+                opacity: .45,
+                tint: const Color(0xffffb347),
+                width: 80 * scale,
+                height: 80 * scale,
+              ),
+            ),
+          ],
           // The ground under the image fades into black for the controls.
           Positioned(
             left: 0,

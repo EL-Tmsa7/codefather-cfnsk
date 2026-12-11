@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/sound.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../ui/kit.dart';
 import 'compose_sheet.dart';
 import 'scenes.dart';
@@ -72,7 +73,31 @@ class _MatchScreenState extends State<MatchScreen> {
       prison.clear();
     }
     _soundtrack();
+    _closeStaleWindows();
     if (mounted) setState(() {});
+  }
+
+  /// Windows opened during the discussion (who speaks, the sentence, the
+  /// judge's answer, the log). Seen on the emulator: when the 120 seconds
+  /// ended with the judge's answer open, it stayed over the next private
+  /// turn. They close by themselves when the discussion ends.
+  int openWindows = 0;
+
+  Future<T?> _window<T>(Future<T?> Function() open) async {
+    openWindows++;
+    try {
+      return await open();
+    } finally {
+      openWindows--;
+    }
+  }
+
+  void _closeStaleWindows() {
+    if (openWindows == 0 || m.phase == RoomPhase.discussion || !mounted) {
+      return;
+    }
+    final page = ModalRoute.of(context);
+    Navigator.of(context).popUntil((r) => r == page);
   }
 
   /// Voices new narrator and judge lines (sentence + name joined) and
@@ -313,19 +338,30 @@ class _MatchScreenState extends State<MatchScreen> {
     ),
   );
 
+  /// The turn's header: who, time, then the title and the hold-to-see
+  /// button on one row, so neither covers the top chairs.
   Widget _turnTop(int me, Role role, String title) => Column(
     children: [
       _topBar(
         start: _who(me),
         end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
       ),
-      const SizedBox(height: 6),
-      Pill(child: Text(title, style: const TextStyle(fontSize: 19))),
       Padding(
-        padding: const EdgeInsetsDirectional.only(end: 10, top: 6),
-        child: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: HoldToSeeRole(role),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+        child: Row(
+          children: [
+            Flexible(
+              child: Pill(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17),
+                ),
+              ),
+            ),
+            const Spacer(),
+            HoldToSeeRole(role),
+          ],
         ),
       ),
     ],
@@ -338,6 +374,7 @@ class _MatchScreenState extends State<MatchScreen> {
         body: VillageBoard(
           m,
           night: true,
+          dayChange: true,
           top: _turnTop(me, role, 'الليل'),
           bottom: _bottomPanel([
             Panel(
@@ -409,6 +446,7 @@ class _MatchScreenState extends State<MatchScreen> {
       body: VillageBoard(
         m,
         night: true,
+        dayChange: true,
         choices: options,
         selected: sel,
         onTap: (s) => setState(() => selected = s),
@@ -654,6 +692,7 @@ class _MatchScreenState extends State<MatchScreen> {
     return Scaffold(
       body: VillageBoard(
         m,
+        dayChange: true,
         selected: victim,
         selectedEffect: victim == null ? null : BloodSplash(victim),
         top: _topBar(start: Pill(child: Text('الصبح · اليوم ${m.game.round}'))),
@@ -667,7 +706,7 @@ class _MatchScreenState extends State<MatchScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '${n(victim)} كان ${roleName(m.roleOf(victim))}',
+                      '${n(victim)} ${wasRole(m.roleOf(victim), m.seats[victim]!.character.female)}',
                       textAlign: TextAlign.center,
                       style: titleStyle(
                         size: 24,
@@ -798,33 +837,35 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
-  void _openLog() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: CfColors.black,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (_) => SafeArea(
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * .75,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                'كلام اليوم ${m.game.round}',
-                style: titleStyle(size: 26),
+  void _openLog() => _window(
+    () => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CfColors.black,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * .75,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  'كلام اليوم ${m.game.round}',
+                  style: titleStyle(size: 26),
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                reverse: true,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [for (final e in m.feed.reversed) FeedLine(m, e)],
+              Expanded(
+                child: ListView(
+                  reverse: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [for (final e in m.feed.reversed) FeedLine(m, e)],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -833,24 +874,26 @@ class _MatchScreenState extends State<MatchScreen> {
   Future<int?> _whichHuman(String title) async {
     final humans = m.livingHumans;
     if (humans.length == 1) return humans.single;
-    return showDialog<int>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: CfColors.surface,
-        title: Text(title),
-        children: [
-          for (final h in humans)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop(h),
-              child: Row(
-                children: [
-                  Portrait(m.seats[h]!.character, size: 36),
-                  const SizedBox(width: 10),
-                  Text(n(h), style: const TextStyle(fontSize: 16)),
-                ],
+    return _window(
+      () => showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          backgroundColor: CfColors.surface,
+          title: Text(title),
+          children: [
+            for (final h in humans)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(ctx).pop(h),
+                child: Row(
+                  children: [
+                    Portrait(m.seats[h]!.character, size: 36),
+                    const SizedBox(width: 10),
+                    Text(n(h), style: const TextStyle(fontSize: 16)),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -858,11 +901,13 @@ class _MatchScreenState extends State<MatchScreen> {
   Future<void> _compose() async {
     final speaker = await _whichHuman('مين بيتكلم؟');
     if (speaker == null || !mounted) return;
-    final st = await showModalBottomSheet<Statement>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ComposeSheet(m, speaker),
+    final st = await _window(
+      () => showModalBottomSheet<Statement>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ComposeSheet(m, speaker),
+      ),
     );
     if (st != null && m.phase == RoomPhase.discussion) {
       act(() => m.speak(st));
@@ -876,43 +921,57 @@ class _MatchScreenState extends State<MatchScreen> {
     act(() => m.askJudge(who));
     final target = m.hintTarget!;
     final line = m.feed.lastWhere((e) => e.kind == FeedKind.judge).text;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(18),
-        child: Panel(
-          color: const Color(0xf0140e0e),
-          border: CfColors.gold,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'القاضي بيقول',
-                style: titleStyle(size: 30, color: CfColors.softGold),
-              ),
-              Image.asset(Art.judgeAnswer, height: 200),
-              Text(
-                line,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset(m.seats[target]!.character.portrait, height: 56),
-                  const SizedBox(width: 8),
-                  Text('☝️ ${n(target)}', style: titleStyle(size: 28)),
-                ],
-              ),
-              const Text(
-                'القاضي بيخمّن وممكن يغلط.',
-                style: TextStyle(fontSize: 12, color: CfColors.muted),
-              ),
-              const SizedBox(height: 6),
-              CfButton('تمام', () => Navigator.of(ctx).pop()),
-            ],
+    await _window(
+      () => showDialog<void>(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(18),
+          child: Panel(
+            color: const Color(0xf0140e0e),
+            border: CfColors.gold,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'القاضي بيقول',
+                  style: titleStyle(size: 30, color: CfColors.softGold),
+                ),
+                SizedBox(
+                  height: 210,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const LightRays(size: 300),
+                      Image.asset(Art.judgeAnswer, height: 200),
+                    ],
+                  ),
+                ),
+                Text(
+                  line,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 17),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      m.seats[target]!.character.portrait,
+                      height: 56,
+                    ),
+                    const SizedBox(width: 8),
+                    Text('☝️ ${n(target)}', style: titleStyle(size: 28)),
+                  ],
+                ),
+                const Text(
+                  'القاضي بيخمّن وممكن يغلط.',
+                  style: TextStyle(fontSize: 12, color: CfColors.muted),
+                ),
+                const SizedBox(height: 6),
+                CfButton('تمام', () => Navigator.of(ctx).pop()),
+              ],
+            ),
           ),
         ),
       ),
@@ -1059,7 +1118,8 @@ class _MatchScreenState extends State<MatchScreen> {
     }
     final title = v.out.isEmpty
         ? (v.prison ? 'محدش اتسجن' : 'محدش اتطرد')
-        : '${v.out.map(n).join(' و')} ${v.prison ? 'اتسجن' : 'اتطرد'}';
+        : '${v.out.map(n).join(' و')} '
+              '${leftVerb([for (final s in v.out) m.seats[s]!.character], jailed: v.prison)}';
     final votes = !v.prison && v.out.isNotEmpty
         ? v.ballots.values.where((t) => t == v.out.single).length
         : null;
@@ -1087,10 +1147,25 @@ class _MatchScreenState extends State<MatchScreen> {
                         v.prison ? 'نتيجة صندوق السجن' : 'نتيجة التصويت',
                         style: const TextStyle(color: CfColors.muted),
                       ),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: titleStyle(size: 36, color: CfColors.brightRed),
+                      Stack(
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (v.out.isNotEmpty)
+                            const Positioned(
+                              width: 260,
+                              height: 160,
+                              child: LottieFx(Fx.redSparks),
+                            ),
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: titleStyle(
+                              size: 36,
+                              color: CfColors.brightRed,
+                            ),
+                          ),
+                        ],
                       ),
                       Expanded(
                         child: ListView(
@@ -1113,7 +1188,7 @@ class _MatchScreenState extends State<MatchScreen> {
                               ),
                             if (votes != null)
                               Text(
-                                '$votes صوت',
+                                votesText(votes),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 22,
@@ -1176,176 +1251,195 @@ class _MatchScreenState extends State<MatchScreen> {
       body: Backdrop(
         image: s.outcome == Outcome.village ? Art.villageDay : Art.villageNight,
         dim: .55,
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Align(
-                alignment: AlignmentDirectional.topEnd,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
-                  child: MuteButton(),
-                ),
+        child: Stack(
+          children: [
+            if (s.outcome == Outcome.village)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 20,
+                height: 300,
+                child: LottieFx(Fx.fireworks, repeat: true),
               ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: titleStyle(
-                        size: 48,
-                        color: s.outcome == Outcome.mafia
-                            ? CfColors.brightRed
-                            : CfColors.text,
-                      ),
+            SafeArea(
+              child: Column(
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.topEnd,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
+                      child: MuteButton(),
                     ),
-                    if (why != title)
-                      Text(
-                        why,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: CfColors.muted),
-                      ),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: CfColors.black,
-                          border: Border.all(color: CfColors.red, width: 3),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      children: [
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: titleStyle(
+                            size: 48,
+                            color: s.outcome == Outcome.mafia
+                                ? CfColors.brightRed
+                                : CfColors.text,
+                          ),
                         ),
-                        child: ClipOval(
-                          child: Image.asset(Art.judgeCalm, fit: BoxFit.cover),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Panel(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const PanelTitle('حكاية الراوي'),
+                        if (why != title)
                           Text(
-                            m.feed.last.text,
-                            style: const TextStyle(fontSize: 16),
+                            why,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: CfColors.muted),
                           ),
-                          for (final l in s.story)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                l.text,
-                                style: const TextStyle(height: 1.5),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: Container(
+                            width: 140,
+                            height: 140,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: CfColors.black,
+                              border: Border.all(color: CfColors.red, width: 3),
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                Art.judgeCalm,
+                                fit: BoxFit.cover,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    if (s.judge.isNotEmpty)
-                      Panel(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const PanelTitle('كلمة القاضي'),
-                            for (final l in s.judge)
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Panel(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const PanelTitle('حكاية الراوي'),
                               Text(
-                                '«${l.text}»',
-                                style: const TextStyle(
-                                  fontStyle: FontStyle.italic,
-                                  height: 1.5,
+                                m.feed.last.text,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                              for (final l in s.story)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    l.text,
+                                    style: const TextStyle(height: 1.5),
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    Panel(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const PanelTitle('مين كان مين'),
-                          for (final x in s.seats)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3),
-                              child: Row(
-                                children: [
-                                  Opacity(
-                                    opacity: x.alive ? 1 : .5,
-                                    child: Image.asset(
-                                      x.info.character.portrait,
-                                      height: 40,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          x.info.character.name,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        Text(
-                                          x.info.isBot
-                                              ? 'بوت'
-                                              : x.info.realName!,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: x.info.isBot
-                                                ? CfColors.muted
-                                                : CfColors.softGold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    '${roleEmoji(x.role)} ${roleName(x.role)}',
-                                    style: TextStyle(color: roleColor(x.role)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: CfButton(
-                        'ماتش جديد',
-                        () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => const SetupScreen(),
+                            ],
                           ),
                         ),
-                      ),
+                        if (s.judge.isNotEmpty)
+                          Panel(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const PanelTitle('كلمة القاضي'),
+                                for (final l in s.judge)
+                                  Text(
+                                    '«${l.text}»',
+                                    style: const TextStyle(
+                                      fontStyle: FontStyle.italic,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        Panel(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const PanelTitle('مين كان مين'),
+                              for (final x in s.seats)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Opacity(
+                                        opacity: x.alive ? 1 : .5,
+                                        child: Image.asset(
+                                          x.info.character.portrait,
+                                          height: 40,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              x.info.character.name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            Text(
+                                              x.info.isBot
+                                                  ? 'بوت'
+                                                  : x.info.realName!,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: x.info.isBot
+                                                    ? CfColors.muted
+                                                    : CfColors.softGold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        '${roleEmoji(x.role)} ${roleName(x.role)}',
+                                        style: TextStyle(
+                                          color: roleColor(x.role),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: CfButton(
-                        'الرئيسية',
-                        () => Navigator.of(context).pop(),
-                        outlined: true,
-                      ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: CfButton(
+                            'ماتش جديد',
+                            () => Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => const SetupScreen(),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: CfButton(
+                            'الرئيسية',
+                            () => Navigator.of(context).pop(),
+                            outlined: true,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

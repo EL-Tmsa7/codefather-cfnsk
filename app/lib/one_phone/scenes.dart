@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/sound.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../ui/kit.dart';
 import 'widgets.dart';
 
@@ -204,12 +205,13 @@ class _BloodSplashState extends State<BloodSplash> {
         clipBehavior: Clip.none,
         children: [
           if (hit > 0)
-            Transform.scale(
-              scale: Curves.easeOutBack.transform(hit) * 1.2,
-              child: CustomPaint(
-                size: const Size(70, 70),
-                painter: _SplashPainter(),
-              ),
+            const LottieFx(
+              Fx.blood,
+              width: 84,
+              height: 84,
+              until: .3,
+              round: true,
+              tint: Color(0xffa01018),
             ),
           if (t < .55)
             Transform.translate(
@@ -220,28 +222,6 @@ class _BloodSplashState extends State<BloodSplash> {
       );
     },
   );
-}
-
-class _SplashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final p = Paint()..color = const Color(0xd9a3060c);
-    final rng = Random(7);
-    canvas.drawCircle(c, size.width * .22, p);
-    for (var i = 0; i < 9; i++) {
-      final a = i / 9 * 2 * pi + rng.nextDouble() * .4;
-      final d = size.width * (.25 + rng.nextDouble() * .25);
-      canvas.drawCircle(
-        c + Offset(cos(a) * d, sin(a) * d),
-        size.width * (.04 + rng.nextDouble() * .07),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SplashPainter old) => false;
 }
 
 /// The expelled or jailed player walks to the two-lantern gate, the doors
@@ -349,6 +329,20 @@ class _GateSceneState extends State<GateScene>
                             ),
                           ),
                         ),
+                      // Dust rises when the doors slam.
+                      if (doors >= 1)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: h * .45,
+                          height: h * .3,
+                          child: const LottieFx(
+                            Fx.gateDust,
+                            tint: Color(0xffc8a27a),
+                            opacity: .85,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                       if (reveal > 0)
                         Positioned.fill(
                           child: Center(
@@ -389,7 +383,7 @@ class _GateSceneState extends State<GateScene>
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          widget.jailed ? 'اتسجن' : 'اتطرد',
+          leftVerb(widget.people, jailed: widget.jailed),
           style: titleStyle(size: 44, color: CfColors.brightRed),
         ),
         const SizedBox(height: 8),
@@ -411,11 +405,12 @@ class _RoleStamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final was = wasRole(role, who.female);
     final line = switch (role) {
-      Role.mafia => 'كان من المافيا!',
-      Role.doctor => 'كان الدكتور… القرية خسرت حمايتها',
-      Role.detective => 'كان المحقق… القرية خسرت عينها',
-      Role.citizen => 'كان مواطن بريء',
+      Role.mafia => '$was!',
+      Role.doctor => '$was… القرية خسرت حمايتها',
+      Role.detective => '$was… القرية خسرت عينها',
+      Role.citizen => '$was ${who.female ? 'بريئة' : 'بريء'}',
     };
     final color = roleColor(role);
     return Panel(
@@ -495,23 +490,61 @@ class _GotchaHeaderState extends State<GotchaHeader>
       );
       return Column(
         children: [
-          Transform.scale(
-            scale: .4 + .6 * title,
-            child: Text(
-              'مسكتكم',
-              style: titleStyle(size: 64, color: CfColors.brightRed).copyWith(
-                shadows: const [
-                  Shadow(blurRadius: 18, color: Color(0xaaff0000)),
-                  Shadow(blurRadius: 4, color: Colors.black),
-                ],
+          Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              const Positioned(
+                width: 320,
+                height: 240,
+                child: LottieFx(Fx.redSparks),
               ),
-            ),
+              Transform.scale(
+                scale: .4 + .6 * title,
+                child: Text(
+                  'مسكتكم',
+                  style: titleStyle(size: 64, color: CfColors.brightRed)
+                      .copyWith(
+                        shadows: const [
+                          Shadow(blurRadius: 18, color: Color(0xaaff0000)),
+                          Shadow(blurRadius: 4, color: Colors.black),
+                        ],
+                      ),
+                ),
+              ),
+            ],
           ),
-          Transform.translate(
-            offset: Offset(0, (1 - rise) * 80),
-            child: Opacity(
-              opacity: rise,
-              child: Image.asset(Art.judgeAnnounce, height: 250),
+          SizedBox(
+            height: 270,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Opacity(opacity: rise, child: const LightRays(size: 360)),
+                Positioned(
+                  left: -40,
+                  right: -40,
+                  bottom: -20,
+                  height: 200,
+                  child: Opacity(
+                    opacity: rise,
+                    child: const LottieFx(
+                      Fx.fog,
+                      repeat: true,
+                      tint: Color(0xff8a2a2a),
+                      opacity: .7,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                Transform.translate(
+                  offset: Offset(0, (1 - rise) * 80),
+                  child: Opacity(
+                    opacity: rise,
+                    child: Image.asset(Art.judgeAnnounce, height: 250),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
