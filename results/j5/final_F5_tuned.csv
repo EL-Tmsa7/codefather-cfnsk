@@ -1,0 +1,33 @@
+style,hidden,judge,matches,village_pct,margin95,hint_pct,first_hint_pct,gotcha_pct,wrong_matches,innocents_jailed,accused,jailed,sell,bus,careless,mafia_claims,seconds,stopped_because
+trained,0,codefather_J5,5000,56.78,1.37,74.85,68.99,26.22,0,0,1873,1701,0,2670,0,9,210,margin
+trained,0,codefather_J5_hints,5000,43.16,1.37,76.41,69.34,0.00,0,0,0,0,0,2712,0,9,212,margin
+no_sacrifice,0,codefather_J5,5000,59.14,1.36,76.58,70.03,27.48,0,0,1944,1739,0,313,0,9,209,margin
+no_sacrifice,0,codefather_J5_hints,5000,44.98,1.38,78.15,70.38,0.00,0,0,0,0,0,316,0,9,209,margin
+noisy,0,codefather_J5,5000,90.08,0.83,91.98,93.12,26.00,0,0,2061,1651,0,9590,0,9074,162,margin
+noisy,0,codefather_J5_hints,2000,87.30,1.46,92.57,93.90,0.00,0,0,0,0,0,3900,0,3718,65,margin
+sells_20,0,codefather_J5,5000,65.56,1.32,91.58,90.42,13.38,0,0,755,657,13502,2269,0,8,200,margin
+sells_20,0,codefather_J5_hints,5000,59.50,1.36,91.79,90.44,0.00,0,0,0,0,13515,2271,0,8,202,margin
+random_votes,0,codefather_J5,5000,98.94,0.28,77.88,68.99,65.14,0,0,4945,3254,0,3104,0,15,193,margin
+random_votes,0,codefather_J5_hints,2000,93.40,1.09,81.85,70.40,0.00,0,0,0,0,0,1269,0,6,78,margin
+j2_bots,0,codefather_J5,5000,91.88,0.76,91.84,92.25,35.40,0,0,2715,2181,0,0,0,0,164,margin
+j2_bots,0,codefather_J5_hints,2000,89.90,1.32,93.24,93.05,0.00,0,0,0,0,0,0,0,0,67,margin
+mix,0,codefather_J5,5000,59.08,1.36,81.47,78.74,22.46,0,0,1466,1314,4532,1800,0,7,203,margin
+mix,0,codefather_J5_hints,5000,47.42,1.38,82.35,78.88,0.00,0,0,0,0,4541,1816,0,7,205,margin
+sells_50,1,codefather_J5,5000,68.92,1.28,99.13,99.22,1.48,0,0,76,62,32489,1532,0,1,198,margin
+sells_50,1,codefather_J5_hints,4000,68.08,1.44,99.17,99.25,0.00,0,0,0,0,26010,1225,0,1,168,margin
+always_claims,1,codefather_J5,5000,93.00,0.71,93.91,95.73,10.52,0,0,612,334,0,10584,0,8757,144,margin
+always_claims,1,codefather_J5_hints,2000,90.80,1.27,93.87,95.45,0.00,0,0,0,0,0,4225,0,3510,58,margin
+quiet,1,codefather_J5,5000,60.82,1.35,77.73,70.63,28.94,0,0,2024,1797,0,0,0,0,202,margin
+quiet,1,codefather_J5_hints,5000,46.04,1.38,79.28,70.92,0.00,0,0,0,0,0,0,0,0,203,margin
+two_cunning_one_noisy,1,codefather_J5,5000,74.14,1.21,82.50,80.08,23.78,0,0,1765,1410,0,6945,0,5329,189,margin
+two_cunning_one_noisy,1,codefather_J5_hints,4000,66.00,1.47,83.34,80.50,0.00,0,0,0,0,0,5680,0,4331,152,margin
+herd,1,codefather_J5,5000,60.34,1.36,99.81,99.70,15.62,0,0,997,862,0,2811,0,6,193,margin
+herd,1,codefather_J5_hints,5000,52.86,1.38,99.81,99.70,0.00,0,0,0,0,0,2873,0,6,193,margin
+careless,1,codefather_J5,5000,69.16,1.28,95.61,96.09,13.56,0,0,735,630,0,1487,37878,1,197,margin
+careless,1,codefather_J5_hints,4000,62.75,1.50,95.64,95.95,0.00,0,0,0,0,0,1194,30347,1,156,margin
+#average_tuning,,codefather_J5,7 styles,74.49
+#average_hidden,,codefather_J5,6 styles,71.06
+#average_all,,codefather_J5,13 styles,72.91
+#average_tuning,,codefather_J5_hints,7 styles,66.52
+#average_hidden,,codefather_J5_hints,6 styles,64.42
+#average_all,,codefather_J5_hints,13 styles,65.55

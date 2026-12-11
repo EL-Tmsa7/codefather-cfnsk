@@ -1,0 +1,9 @@
+style,hidden,judge,matches,village_pct,margin95,hint_pct,first_hint_pct,gotcha_pct,wrong_matches,innocents_jailed,accused,jailed,sell,bus,careless,mafia_claims,seconds
+trained,0,codefather_J5,10000,56.58,0.97,74.09,68.17,27.15,0,0,3844,3482,0,5342,0,14,474
+no_sacrifice,0,codefather_J5,10000,58.76,0.96,75.95,69.35,28.18,0,0,3945,3542,0,635,0,14,436
+noisy,0,codefather_J5,10000,90.63,0.57,92.32,92.96,26.01,0,0,4090,3240,0,19316,0,18304,369
+sells_20,0,codefather_J5,10000,64.66,0.94,91.46,90.19,12.95,0,0,1474,1305,26669,4577,0,16,480
+random_votes,0,codefather_J5,10000,98.49,0.24,77.13,68.17,66.16,0,0,10038,6592,0,6233,0,28,454
+j2_bots,0,codefather_J5,10000,92.18,0.53,91.75,91.82,35.40,0,0,5547,4460,0,0,0,0,368
+mix,0,codefather_J5,10000,59.54,0.96,80.85,78.31,23.70,0,0,3069,2758,8902,3447,0,9,413
+#average_tuning,,codefather_J5,7 styles,74.41

@@ -1,0 +1,11 @@
+== core tests 04:02
+00:47 +115: All tests passed!
+== app analyze and tests 04:03
+00:04 +5: All tests passed!
+== knob check 04:03
+sells_20 codefather_J5 = 65.00 (tuned should be 65.00)
+== safety T3 10000 04:04
+safety wrong matches = 0
+== final F5 tuned 04:54
+== app row 06:08
+== done 06:40
