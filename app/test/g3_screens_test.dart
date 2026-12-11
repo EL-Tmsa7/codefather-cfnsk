@@ -3,12 +3,13 @@ import 'package:codefather_core/room.dart';
 import 'package:codefather_demo/audio/sound.dart';
 import 'package:codefather_demo/one_phone/match_screen.dart';
 import 'package:codefather_demo/screens/home.dart';
+import 'package:codefather_demo/ui/fx.dart';
 import 'package:codefather_demo/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'one_phone_test.dart' show phone, tapText, wrap;
+import 'one_phone_test.dart' show phone, tapText, uiStep, wrap;
 
 /// Plays the match through the engine with a quiet human (no night
 /// choice, abstains, never speaks) until [stop] holds or the match ends.
@@ -169,6 +170,31 @@ void main() {
       );
     },
   );
+
+  testWidgets('night falls on the first night turn only, then it is dark', (
+    tester,
+  ) async {
+    phone(tester);
+    final m = RoomMatch(const [
+      HumanPlayer('أحمد', 4),
+      HumanPlayer('سلمى', 2),
+    ], seed: 5);
+    while (m.phase == RoomPhase.roleReveal) {
+      m.startTurn();
+      m.endTurn();
+    }
+    expect(m.phase, RoomPhase.night);
+    await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+    await tester.pumpAndSettle();
+    final first = m.currentTurn!;
+    await tapText(tester, 'أنا ${m.name(first.seat)}');
+    // pumpAndSettle in tapText lets the fade end; it was there on the way.
+    expect(find.byType(DayChange), findsOneWidget);
+    await uiStep(tester, m); // the first human plays the night
+    expect(m.currentTurn!.seat, isNot(first.seat));
+    await tapText(tester, 'أنا ${m.name(m.currentTurn!.seat)}');
+    expect(find.byType(DayChange), findsNothing);
+  });
 
   testWidgets('the sound button mutes everything and is remembered', (
     tester,

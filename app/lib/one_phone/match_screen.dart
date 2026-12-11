@@ -243,6 +243,20 @@ class _MatchScreenState extends State<MatchScreen> {
 
   // ----------------------------------------------------- private turns
 
+  /// Night falls (the day picture fading into the night one) only on the
+  /// first night turn of a round. Ahmed saw the Mafia's kill screen look
+  /// like morning (12 December): the fade started from the day picture on
+  /// every player's turn.
+  int? nightFadeRound;
+  PrivateTurn? nightFadeTurn;
+  bool _nightFalls(PrivateTurn t) {
+    if (nightFadeRound != m.game.round) {
+      nightFadeRound = m.game.round;
+      nightFadeTurn = t;
+    }
+    return identical(nightFadeTurn, t);
+  }
+
   Widget _turn(PrivateTurn t) {
     final me = t.seat;
     final role = m.roleOf(me);
@@ -375,7 +389,7 @@ class _MatchScreenState extends State<MatchScreen> {
         body: VillageBoard(
           m,
           night: true,
-          dayChange: true,
+          dayChange: _nightFalls(m.currentTurn!),
           top: _turnTop(me, role, 'الليل'),
           bottom: _bottomPanel([
             Panel(
@@ -447,7 +461,7 @@ class _MatchScreenState extends State<MatchScreen> {
       body: VillageBoard(
         m,
         night: true,
-        dayChange: true,
+        dayChange: _nightFalls(m.currentTurn!),
         choices: options,
         selected: sel,
         onTap: (s) => setState(() => selected = s),
