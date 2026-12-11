@@ -96,8 +96,12 @@ void main() {
   group('seven judges', () {
     test('names and levels', () {
       expect(JudgeId.values.length, 7);
-      expect(JudgeId.playable.length, 6);
-      expect(JudgeId.playable.contains(JudgeId.blind), isFalse);
+      // In the game: Scout, Informant, Codefather (10 and 11 December).
+      expect(JudgeId.playable, [
+        JudgeId.scout,
+        JudgeId.informant,
+        JudgeId.codefather,
+      ]);
       expect(JudgeId.codefather.arabic, 'الكود فاذر');
       expect(JudgeAdvisor(JudgeId.codefather).threshold, .74);
       expect(JudgeAdvisor(JudgeId.boss).threshold, .95);

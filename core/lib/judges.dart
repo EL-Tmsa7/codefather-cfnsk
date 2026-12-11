@@ -41,9 +41,12 @@ enum JudgeId {
   final bool baseline;
   const JudgeId(this.english, this.arabic, this.level, {this.baseline = false});
 
-  /// Judges a host may pick in a room (the baseline is not in the game).
-  static List<JudgeId> get playable =>
-      values.where((j) => !j.baseline).toList();
+  /// Judges a host may pick in a room: the three judges tuned against the
+  /// cunning Mafia (Informant and Codefather since 10 December, Scout added
+  /// on 11 December after Goal J5). Blind and the frozen Task 1 judges stay
+  /// for the experiments screen only.
+  static const inGame = [scout, informant, codefather];
+  static List<JudgeId> get playable => inGame;
 }
 
 /// Tuned weights from `results/task2/hill_*_best.txt` (T2-RUN-02).
