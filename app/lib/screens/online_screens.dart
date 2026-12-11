@@ -458,6 +458,7 @@ class _SpectatorScreenState extends State<SpectatorScreen> {
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: const Icon(Icons.arrow_forward),
                 ),
+                const SizedBox(width: 6),
                 const Pill(child: Text('👁️ بتتفرج')),
                 const Spacer(),
                 const MuteButton(),

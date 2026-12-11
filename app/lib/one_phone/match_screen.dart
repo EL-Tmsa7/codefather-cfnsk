@@ -349,6 +349,7 @@ class _MatchScreenState extends State<MatchScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
               child: Pill(
@@ -359,7 +360,7 @@ class _MatchScreenState extends State<MatchScreen> {
                 ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             HoldToSeeRole(role),
           ],
         ),
