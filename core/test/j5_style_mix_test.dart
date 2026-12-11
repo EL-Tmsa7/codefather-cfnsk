@@ -233,7 +233,10 @@ void main() {
       openingAnnouncement: true,
     );
     final mix = MixOptions(
-      styles: [style, ReverseParams.fromValues([...style.values]..[11] = .2)],
+      styles: [
+        style,
+        ReverseParams.fromValues([...style.values]..[11] = .2),
+      ],
       scale: 2,
     );
     final open = base.copyWith(mix: mix);
@@ -355,5 +358,23 @@ void main() {
       }
     }
     expect(compared, greaterThan(10));
+  });
+
+  test('the app Informant J5 reads the mix it was tuned and measured with '
+      '(each style keeps at least 5% unexplained, whole-team reading)', () {
+    expect(informantJ5Mix.memberMix, 0);
+    expect(informantJ5Mix.scale, 2);
+    expect(informantJ5Mix.styles.length, codefatherJ5Styles.length);
+    for (var i = 0; i < codefatherJ5Styles.length; i++) {
+      final cf = codefatherJ5Styles[i].values;
+      final inf = informantJ5Mix.styles[i].values;
+      for (var k = 0; k < cf.length; k++) {
+        expect(
+          inf[k],
+          k == 6 ? (cf[6] < .05 ? .05 : cf[6]) : cf[k],
+          reason: 'style $i value $k',
+        );
+      }
+    }
   });
 }

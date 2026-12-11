@@ -185,8 +185,9 @@ const scoutJ5Weights = [
 ];
 
 /// Informant J5 (Goal J5): J4's weights with the teammate-pair penalty
-/// dropped and the playbook day score at 7, read through Codefather J5's
-/// mix of styles: 63.90% on T3 (results/j5/hill_informantJ5_best.txt).
+/// dropped and the playbook day score at 7, read through [informantJ5Mix]:
+/// 63.90% on T3 (results/j5/hill_informantJ5_best.txt), 63.61% over the 13
+/// styles of the final set F5.
 const informantJ5Weights = [
   9.0, -2.0, -6.0, -1.5, -3.5, -4.5, 1.0, 0.0, //
   0.0, 0.0, 0.0, 0.0, 7.0,
@@ -252,9 +253,9 @@ const codefatherJ5Styles = [
 
 /// Codefather J5 (Goal J5): the five styles with equal trust, a quarter
 /// of the "each member its own style" reading, scale 2, tuned on the gym
-/// (results/j5/hill_codefatherJ5_best.txt; 74.61% on T3 1,000, 73.12% on
-/// 10,000, no wrong «مسكتكم» in 70,000). «مسكتكم» needs the mix at 99.99%,
-/// every style alone at 99% or more, and the J3 model at its top too.
+/// (results/j5/hill_codefatherJ5_best.txt; 74.61% on T3 1,000 per style).
+/// «مسكتكم» needs the mix at 99.99%, every style alone at 99% or more, and
+/// the J3 model at its top too.
 const codefatherJ5Mix = MixOptions(
   styles: codefatherJ5Styles,
   memberMix: .25,
@@ -262,6 +263,17 @@ const codefatherJ5Mix = MixOptions(
   styleCheck: true,
   oldModelCheck: true,
   styleFloor: .99,
+);
+
+/// The mix Informant J5 was tuned and measured with: the same five styles
+/// before Codefather's tuning (each keeps at least 5% of moves unexplained,
+/// the whole team reads one style).
+final informantJ5Mix = MixOptions(
+  styles: [
+    for (final s in codefatherJ5Styles)
+      ReverseParams.fromValues([...s.values]..[6] = max(s.stray, .05)),
+  ],
+  scale: 2,
 );
 
 /// The village's notes the bots keep (the app's bots: no extra weight for
@@ -394,7 +406,7 @@ class JudgeAdvisor {
               pairs: smartBots ? pairs : const [],
               planner: smartBots
                   ? _informantPlanner ??= StyleMix(
-                      codefatherJ5Mix,
+                      informantJ5Mix,
                       _appVillage,
                       clearsThroughDay: clearsThroughDay,
                       revealRoles: true,
@@ -419,7 +431,12 @@ class JudgeAdvisor {
         final raw = mix.scores(public, feasible);
         _confirm = (suspects, living) {
           for (final s in mix.componentScores) {
-            if (!topAre(suspects, living, s, floor: codefatherJ5Mix.styleFloor)) {
+            if (!topAre(
+              suspects,
+              living,
+              s,
+              floor: codefatherJ5Mix.styleFloor,
+            )) {
               return false;
             }
           }

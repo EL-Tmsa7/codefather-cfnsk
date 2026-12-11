@@ -242,11 +242,31 @@ List<(String, ReverseParams)> mixStyles([String file = 'mix_styles.txt']) {
   ];
 }
 
-/// Knobs of a J5 judge (results/j5/<name>_best.txt), with defaults.
-Map<String, double> knobs(String name, Map<String, double> defaults) => {
-  ...defaults,
-  ...readBest('${name}_best.txt'),
-};
+/// Knobs of a J5 judge (results/j5/hill_<name>_best.txt, the file its
+/// climb writes), with defaults. Until 11 December this read
+/// `<name>_best.txt`, a file nobody wrote, so every run after the climb
+/// quietly used the defaults; now a missing file is an error unless
+/// [mustExist] is false (only the climb itself, which may start fresh).
+Map<String, double> knobs(
+  String name,
+  Map<String, double> defaults, {
+  bool mustExist = true,
+}) {
+  final file = 'hill_${name}_best.txt';
+  final best = readBest(file);
+  if (best.isEmpty && mustExist) {
+    throw StateError('results/j5/$file is missing: run the climb first');
+  }
+  return {...defaults, ...best};
+}
+
+/// Codefather J5's tuned knobs (J5-5).
+Map<String, double> cfKnobs() => knobs('codefatherJ5', cfKnobDefaults);
+
+/// The mix Informant J5 was tuned and finally measured with: the five
+/// styles with the knobs before Codefather's tuning (minimum stray 0.05,
+/// whole-team reading; TEST_REPORT J5-6, T2-F39).
+MixOptions informantMix() => mixFrom(cfKnobDefaults);
 
 const cfKnobDefaults = {
   'scale': 2.0,
@@ -295,10 +315,10 @@ Task2Options codefatherJ4(CunningParams cp, bool smart) {
 }
 
 Task2Options codefatherJ5(CunningParams cp, bool smart, {MixOptions? mix}) =>
-    codefatherJ4(cp, smart).copyWith(
-      reverseSpeech: 0,
-      mix: mix ?? mixFrom(knobs('codefatherJ5', cfKnobDefaults)),
-    );
+    codefatherJ4(
+      cp,
+      smart,
+    ).copyWith(reverseSpeech: 0, mix: mix ?? mixFrom(cfKnobs()));
 
 /// Weights from results/j5/<file>, else [fallback] (a weight added later
 /// than the file takes the fallback's value).
@@ -324,9 +344,10 @@ List<double> informantJ5Weights() =>
 Task2Options scoutJ5(CunningParams cp, bool smart, {List<double>? w}) =>
     j3.alt(smart, JudgeAlgo.easy2, w ?? scoutJ5Weights(), cp);
 
-/// Informant J5: everything Codefather J5 gets (the same styles, trust and
-/// member mix; Ahmed: «اللي هيتعمل للكود فاذر هوا اللي هيتعمل لل المخبر»),
-/// used through its playbook day score; no «مسكتكم».
+/// Informant J5: everything Codefather J5 gets (the same five styles and
+/// trust; Ahmed: «اللي هيتعمل للكود فاذر هوا اللي هيتعمل لل المخبر»),
+/// used through its playbook day score; no «مسكتكم». It keeps the mix it
+/// was tuned with ([informantMix]; Ahmed's choice of 11 December, OQ-20).
 Task2Options informantJ5(
   CunningParams cp,
   bool smart, {
@@ -334,10 +355,7 @@ Task2Options informantJ5(
   MixOptions? mix,
 }) => j3
     .alt(smart, JudgeAlgo.medium2, w ?? informantJ5Weights(), cp)
-    .copyWith(
-      reverse: infReverseJ4(),
-      mix: mix ?? mixFrom(knobs('codefatherJ5', cfKnobDefaults)),
-    );
+    .copyWith(reverse: infReverseJ4(), mix: mix ?? informantMix());
 
 Map<String, GymJudge> judges() => {
   'scout_J5': GymJudge(PlayableLevel.easy, scoutJ5),
@@ -376,10 +394,7 @@ Map<String, GymJudge> judges() => {
     (cp, s) => codefatherJ5(
       cp,
       s,
-      mix: mixFrom(knobs('codefatherJ5', cfKnobDefaults)).copyWith(
-        styleCheck: false,
-        oldModelCheck: false,
-      ),
+      mix: mixFrom(cfKnobs()).copyWith(styleCheck: false, oldModelCheck: false),
     ),
   ),
 };
@@ -394,7 +409,7 @@ GymJudge judgeNamed(String name) {
     throw ArgumentError('unknown judge $name');
   }
   final k = {
-    ...knobs('codefatherJ5', cfKnobDefaults),
+    ...cfKnobs(),
     for (final kv in parts.skip(1))
       kv.split('=')[0]: double.parse(kv.split('=')[1]),
   };
@@ -544,7 +559,9 @@ Future<void> gymTable(
       final v = m[n];
       if (v == null || v.isEmpty) continue;
       final a = v.reduce((x, y) => x + y) / v.length;
-      rows.add('#average_$label,,$n,${v.length} styles,${a.toStringAsFixed(2)}');
+      rows.add(
+        '#average_$label,,$n,${v.length} styles,${a.toStringAsFixed(2)}',
+      );
       print(rows.last);
     }
   }
@@ -700,7 +717,9 @@ Future<List<double>> fitStyle(String style, int matches) async {
   double score(List<double> r, int i) =>
       i < 2 ? r[0] : (i < 7 ? r[1] : r[0] + r[1]);
   final rows = ['step,param,value,night_ll,day_ll'];
-  rows.add('0,start,,${cur[0].toStringAsFixed(1)},${cur[1].toStringAsFixed(1)}');
+  rows.add(
+    '0,start,,${cur[0].toStringAsFixed(1)},${cur[1].toStringAsFixed(1)}',
+  );
   print('$style: ${rows.last}');
   var step = 0;
   for (final fine in [false, true]) {
@@ -711,8 +730,12 @@ Future<List<double>> fitStyle(String style, int matches) async {
       for (var i = 0; i < fitNames.length; i++) {
         final rate = i >= 4 && i <= 6;
         final moves = rate
-            ? [for (final d in fine ? [.02, -.02] : [.1, -.1]) v[i] + d]
-            : [for (final f in fine ? [1.25, .8] : [2.0, .5]) v[i] * f];
+            ? [
+                for (final d in fine ? [.02, -.02] : [.1, -.1]) v[i] + d,
+              ]
+            : [
+                for (final f in fine ? [1.25, .8] : [2.0, .5]) v[i] * f,
+              ];
         for (final raw in moves) {
           final x = rate
               ? raw.clamp(0.0, i == 6 ? .9 : 1.0)
@@ -777,7 +800,6 @@ Future<void> fitAll(List<String> styles, int matches) async {
     print('saved $s: ${p.values}');
   }
 }
-
 
 // ------------------------------------------------------ J5-5 tuning
 
@@ -854,7 +876,9 @@ Future<double> gymScore(List<int> seeds, GymJudge j, {String? log}) async {
     sum += v;
     wrong += r[7];
     n++;
-    parts.add('${st.name} ${v.toStringAsFixed(1)}${r[7] > 0 ? ' wrong ${r[7]}' : ''}');
+    parts.add(
+      '${st.name} ${v.toStringAsFixed(1)}${r[7] > 0 ? ' wrong ${r[7]}' : ''}',
+    );
   }
   final avg = sum / n;
   print('    ${parts.join(' | ')} -> avg ${avg.toStringAsFixed(2)}');
@@ -874,7 +898,11 @@ List<double> add(double v, double d, {double lo = 0, double hi = 1}) => [
 
 /// J5-5: Codefather J5's knobs (scale, member mix, trust in each style)
 /// on the average over the tuning styles.
-Future<void> hillCodefather(String set, int count, {bool priors = false}) async {
+Future<void> hillCodefather(
+  String set,
+  int count, {
+  bool priors = false,
+}) async {
   final seeds = startSet(set, count);
   final styles = [for (final (n, _) in mixStyles()) n];
   final names = [
@@ -885,7 +913,7 @@ Future<void> hillCodefather(String set, int count, {bool priors = false}) async 
     if (priors)
       for (final n in styles) 'prior_$n',
   ];
-  final k = knobs('codefatherJ5', cfKnobDefaults);
+  final k = knobs('codefatherJ5', cfKnobDefaults, mustExist: false);
   final start = [for (final n in names) k[n] ?? 1.0];
   Map<String, double> toKnobs(List<double> v) => {
     ...k,
@@ -1003,18 +1031,19 @@ Future<void> wrong(String style, String set, int count, String judge) async {
     final before = pub.sublist(0, at);
     final round = pub[at].round;
     print('seed $s (#$i) round $round mafia $mafia ${pub[at].note}');
-    final living = m.roles.keys
-        .where(
-          (x) => !before.any(
-            (e) =>
-                e.target == x &&
-                (e.type == 'DEATH_ANNOUNCE' ||
-                    e.type == 'ELIMINATE' ||
-                    e.type == 'JAIL'),
-          ),
-        )
-        .toList()
-      ..sort();
+    final living =
+        m.roles.keys
+            .where(
+              (x) => !before.any(
+                (e) =>
+                    e.target == x &&
+                    (e.type == 'DEATH_ANNOUNCE' ||
+                        e.type == 'ELIMINATE' ||
+                        e.type == 'JAIL'),
+              ),
+            )
+            .toList()
+          ..sort();
     final feasible = MediumJudge(15, 3).feasible(before);
     final mix = StyleMix(
       o.mix!,
@@ -1036,24 +1065,35 @@ Future<void> wrong(String style, String set, int count, String judge) async {
     final (logs, _) = mix.teamLogs(before, feasible);
     final order = [for (var t = 0; t < feasible.length; t++) t]
       ..sort((x, y) => logs[y].compareTo(logs[x]));
-    final show2 = {...order.take(3), feasible.indexWhere((t) => (t..sort()).join() == mafia.join())};
+    final show2 = {
+      ...order.take(3),
+      feasible.indexWhere((t) => (t..sort()).join() == mafia.join()),
+    };
     final innocent = mix.parts.first.innocentPart();
     for (final t in show2) {
       if (t < 0) continue;
       final team = feasible[t];
-      print('  team $team mixed ${logs[t].toStringAsFixed(2)} det ${mix.parts.first.detectivePart(team).toStringAsFixed(2)}');
+      print(
+        '  team $team mixed ${logs[t].toStringAsFixed(2)} det ${mix.parts.first.detectivePart(team).toStringAsFixed(2)}',
+      );
       for (var k = 0; k < mix.parts.length; k++) {
         final q = mix.parts[k];
         final members = [
           for (final x in team)
             '$x:${(q.memberPart(team, x) - innocent[x]!).toStringAsFixed(2)}',
         ];
-        print('    ${names[k].padRight(13)} night ${q.nightPart(team).toStringAsFixed(2)} day ${members.join(' ')}');
+        print(
+          '    ${names[k].padRight(13)} night ${q.nightPart(team).toStringAsFixed(2)} day ${members.join(' ')}',
+        );
       }
     }
     for (final e in before) {
-      if (e.phase == 'DAY' && (e.actor == 6 || e.actor == 9) && e.type != 'VOTE') {
-        print('    r${e.round} ${e.type} ${e.actor} -> ${e.target} ${e.result ?? ""}');
+      if (e.phase == 'DAY' &&
+          (e.actor == 6 || e.actor == 9) &&
+          e.type != 'VOTE') {
+        print(
+          '    r${e.round} ${e.type} ${e.actor} -> ${e.target} ${e.result ?? ""}',
+        );
       }
     }
     for (final e in before) {
@@ -1094,6 +1134,7 @@ Future<void> runFinal(
     'codefather_J5_hints',
   ],
   List<String> only = const [],
+  String tag = '',
   int batch = 1000,
   int minRun = 2000,
   int minGotcha = 5000,
@@ -1104,13 +1145,15 @@ Future<void> runFinal(
   final rows = ['$gymHeader,stopped_because'];
   final avg = <String, List<double>>{};
   final avgHidden = <String, List<double>>{};
-  final file = 'final_$set.csv';
+  final file = 'final_$set${tag.isEmpty ? '' : '_$tag'}.csv';
   for (final st in gym) {
     if (only.isNotEmpty && !only.contains(st.name)) continue;
     if (st.extra) continue;
     for (final n in judgeNames) {
       final j = judgeNamed(n);
-      final need = n == 'codefather_J5' ? minGotcha : minRun;
+      final need = n.startsWith('codefather_J5') && !n.endsWith('_hints')
+          ? minGotcha
+          : minRun;
       final w = Stopwatch()..start();
       final r = List.filled(_width, 0);
       var reason = 'max';
@@ -1164,7 +1207,9 @@ Future<void> runFinal(
       final v = m[n];
       if (v == null || v.isEmpty) continue;
       final a = v.reduce((x, y) => x + y) / v.length;
-      rows.add('#average_$label,,$n,${v.length} styles,${a.toStringAsFixed(2)}');
+      rows.add(
+        '#average_$label,,$n,${v.length} styles,${a.toStringAsFixed(2)}',
+      );
       print(rows.last);
     }
     final all = [...?avg[n], ...?avgHidden[n]];
@@ -1179,6 +1224,12 @@ Future<void> runFinal(
 
 Future<void> main(List<String> args) async {
   final finalTest = args.contains('--final');
+  String opt(String name) =>
+      args
+          .firstWhere((x) => x.startsWith('--$name='), orElse: () => '')
+          .split('=')
+          .lastOrNull ??
+      '';
   final a = args.where((x) => !x.startsWith('--')).toList();
   switch (a[0]) {
     case 'gym':
@@ -1188,7 +1239,8 @@ Future<void> main(List<String> args) async {
         a[3].split(','),
         a.length > 4 ? a[4].split(',') : const [],
         finalTest: finalTest,
-        tag: args
+        tag:
+            args
                 .firstWhere((x) => x.startsWith('--tag='), orElse: () => '')
                 .split('=')
                 .lastOrNull ??
@@ -1196,7 +1248,23 @@ Future<void> main(List<String> args) async {
       );
     case 'final':
       if (!finalTest) throw StateError('the final test needs --final');
-      return runFinal(a[1], only: a.length > 2 ? a[2].split(',') : const []);
+      return runFinal(
+        a[1],
+        only: a.length > 2 ? a[2].split(',') : const [],
+        tag: opt('tag'),
+        judgeNames: opt('judges').isEmpty
+            ? const [
+                'blind',
+                'scout_J4',
+                'scout_J5',
+                'informant_J4',
+                'informant_J5',
+                'codefather_J4',
+                'codefather_J5',
+                'codefather_J5_hints',
+              ]
+            : opt('judges').split(','),
+      );
     case 'hill-codefather':
       return hillCodefather(
         a[1],
@@ -1210,10 +1278,7 @@ Future<void> main(List<String> args) async {
     case 'hill-scout':
       return hillScout(a[1], int.parse(a[2]));
     case 'fit':
-      return fitAll(
-        a[1].split(','),
-        a.length > 2 ? int.parse(a[2]) : 600,
-      );
+      return fitAll(a[1].split(','), a.length > 2 ? int.parse(a[2]) : 600);
     default:
       throw ArgumentError('unknown command ${a[0]}');
   }
