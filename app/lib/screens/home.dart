@@ -110,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.only(top: 24, bottom: 16),
                           child: Column(
                             children: [
+                              const RejoinButton(),
                               CfButton(
                                 'اعمل روم',
                                 () => _go(const CreateRoomScreen()),

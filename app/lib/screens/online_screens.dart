@@ -1,22 +1,25 @@
-import 'dart:math';
+import 'dart:async';
 
 import 'package:codefather_core/room.dart';
+import 'package:codefather_online/codefather_online.dart';
 import 'package:flutter/material.dart';
 
+import '../one_phone/match_screen.dart';
 import '../one_phone/setup_screen.dart';
 import '../one_phone/village_board.dart';
+import '../online/hub.dart';
 import '../theme.dart';
 import '../ui/kit.dart';
 
-/// The look of the online-room screens (C02 create room, C03 lobby, C04
-/// join, C06 consent, C19 spectator, C20 connection lost). Ahmed asked for
-/// all screens now (DECISIONS "Goal G3 questions"); they work for real in
-/// Goal G4, so each one says plainly that online play is not ready.
+/// The online rooms (Goal G4): C02 create room, C04 join, C06 consent,
+/// C03 lobby, the match on each phone, C19 spectator, C20 connection lost.
+/// Room rules: PROJECT "Joining" and "Online match flow"; decisions in
+/// DECISIONS "December 12 — Goal G4 questions".
 
-const _notYet = 'اللعب الأونلاين لسه بيتعمل في المرحلة الجاية.';
-
-class _NotYetBanner extends StatelessWidget {
-  const _NotYetBanner();
+/// The look of the spectator screen, reached from Settings; the real one
+/// is the match itself on the phone of a spectator.
+class _PreviewBanner extends StatelessWidget {
+  const _PreviewBanner();
 
   @override
   Widget build(BuildContext context) => Container(
@@ -28,11 +31,90 @@ class _NotYetBanner extends StatelessWidget {
       border: Border.all(color: CfColors.gold),
     ),
     child: const Text(
-      'شكل بس: $_notYet',
+      'عرض للشكل بس: المتفرج الحقيقي بيشوف الماتش نفسه.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 13, color: CfColors.softGold),
     ),
   );
+}
+
+void _say(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Opens a room on this phone and goes to its lobby (or straight to the
+/// match when it already started).
+Future<void> _enter(
+  BuildContext context,
+  Future<(String id, String code)> Function(Cloud cloud) get, {
+  int? character,
+  bool replace = true,
+}) async {
+  final nav = Navigator.of(context);
+  final cloud = await Hub.cloud();
+  final (id, code) = await get(cloud);
+  final room = OnlineRoom(cloud, id);
+  await room.open();
+  if (character != null && room.status == 'lobby') {
+    try {
+      await room.pick(character);
+    } catch (_) {
+      // Taken meanwhile: the lobby asks again.
+    }
+  }
+  await Hub.rememberRoom(code);
+  final page = MaterialPageRoute<void>(
+    builder: (_) => LobbyScreen(room: room, code: code),
+  );
+  if (replace) {
+    nav.pushReplacement(page);
+  } else {
+    nav.push(page);
+  }
+}
+
+/// Home: back to the last room after a drop or after closing the app (the
+/// seat waits, د-9); hidden when there is none.
+class RejoinButton extends StatefulWidget {
+  const RejoinButton({super.key});
+
+  @override
+  State<RejoinButton> createState() => _RejoinButtonState();
+}
+
+class _RejoinButtonState extends State<RejoinButton> {
+  String? code;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Hub.lastRoom().then((c) {
+      if (mounted) setState(() => code = c);
+    });
+  }
+
+  Future<void> rejoin() async {
+    setState(() => busy = true);
+    try {
+      await _enter(context, (cloud) async {
+        // Already a member: the name is not used again.
+        return (await cloud.joinRoom(code!, 'لاعب'), code!);
+      }, replace: false);
+    } catch (e) {
+      await Hub.rememberRoom(null);
+      if (mounted) {
+        _say(context, arabicError(e));
+        setState(() => code = null);
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => code == null
+      ? const SizedBox.shrink()
+      : CfButton(busy ? 'بيرجع…' : 'ارجع للروم $code', busy ? null : rejoin);
 }
 
 /// C02: the host's real name and character, and the room settings.
@@ -62,17 +144,19 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const _NotYetBanner(),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const PanelTitle('إنت'),
               TextField(
+                key: const ValueKey('hostName'),
                 controller: name,
+                maxLength: 30,
                 decoration: const InputDecoration(
                   labelText: 'اسمك الحقيقي (بيظهر في الآخر)',
                 ),
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),
               CharacterButton(
@@ -94,33 +178,39 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         const SizedBox(height: 12),
         CfButton(
           'اعمل الروم',
-          () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ConsentScreen(
-                next: LobbyScreen(
-                  host: true,
-                  code: _code(),
-                  me: name.text.trim().isEmpty ? 'إنت' : name.text.trim(),
-                  character: character,
+          name.text.trim().isEmpty || character == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ConsentScreen(
+                      onAgree: (ctx) => _enter(
+                        ctx,
+                        (cloud) => cloud.createRoom(name.text.trim(), {
+                          'judgeOn': judgeOn,
+                          'judge': judge.name,
+                          'story': story.name,
+                        }),
+                        character: character,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
+        if (name.text.trim().isEmpty || character == null)
+          const Text(
+            'اكتب اسمك واختار شخصيتك الأول.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: CfColors.muted),
+          ),
       ],
     ),
   );
-
-  static String _code() {
-    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    final r = Random();
-    return List.generate(6, (_) => letters[r.nextInt(letters.length)]).join();
-  }
 }
 
 /// C04: real name and the six-letter code.
 class JoinRoomScreen extends StatefulWidget {
-  const JoinRoomScreen({super.key});
+  final String? code;
+  const JoinRoomScreen({super.key, this.code});
 
   @override
   State<JoinRoomScreen> createState() => _JoinRoomScreenState();
@@ -128,7 +218,7 @@ class JoinRoomScreen extends StatefulWidget {
 
 class _JoinRoomScreenState extends State<JoinRoomScreen> {
   final name = TextEditingController();
-  final code = TextEditingController();
+  late final code = TextEditingController(text: widget.code ?? '');
 
   @override
   void dispose() {
@@ -145,14 +235,16 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const _NotYetBanner(),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
+                key: const ValueKey('guestName'),
                 controller: name,
+                maxLength: 30,
                 decoration: const InputDecoration(labelText: 'اسمك الحقيقي'),
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -170,18 +262,15 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
           listenable: code,
           builder: (context, _) => CfButton(
             'ادخل',
-            code.text.length < 6
+            code.text.length < 6 || name.text.trim().isEmpty
                 ? null
                 : () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => ConsentScreen(
-                        next: LobbyScreen(
-                          host: false,
-                          code: code.text,
-                          me: name.text.trim().isEmpty
-                              ? 'إنت'
-                              : name.text.trim(),
-                        ),
+                        onAgree: (ctx) => _enter(ctx, (cloud) async {
+                          final c = code.text.toUpperCase();
+                          return (await cloud.joinRoom(c, name.text.trim()), c);
+                        }),
                       ),
                     ),
                   ),
@@ -262,9 +351,27 @@ class _CodeBoxes extends StatelessWidget {
 
 /// C06: before a real match, the player agrees to the recording (ط-1,
 /// ط-3).
-class ConsentScreen extends StatelessWidget {
-  final Widget next;
-  const ConsentScreen({super.key, required this.next});
+class ConsentScreen extends StatefulWidget {
+  final Future<void> Function(BuildContext context) onAgree;
+  const ConsentScreen({super.key, required this.onAgree});
+
+  @override
+  State<ConsentScreen> createState() => _ConsentScreenState();
+}
+
+class _ConsentScreenState extends State<ConsentScreen> {
+  bool busy = false;
+
+  Future<void> agree() async {
+    setState(() => busy = true);
+    try {
+      await widget.onAgree(context);
+    } catch (e) {
+      if (mounted) _say(context, arabicError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => CfPage(
@@ -289,108 +396,210 @@ class ConsentScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        CfButton(
-          'موافق',
-          () => Navigator.of(
-            context,
-          ).pushReplacement(MaterialPageRoute(builder: (_) => next)),
-        ),
-        CfButton('مش موافق', () => Navigator.of(context).pop(), outlined: true),
+        if (busy)
+          const Center(child: CircularProgressIndicator(color: CfColors.gold))
+        else ...[
+          CfButton('موافق', agree),
+          CfButton(
+            'مش موافق',
+            () => Navigator.of(context).pop(),
+            outlined: true,
+          ),
+        ],
       ],
     ),
   );
 }
 
-/// C03: the big code, 15 seats, bots fill the free ones, only the host
-/// starts.
-class LobbyScreen extends StatelessWidget {
-  final bool host;
+/// C03: the big code, who joined (real names; which character each picked
+/// stays secret), each player's character, bots fill the free seats, only
+/// the host starts.
+class LobbyScreen extends StatefulWidget {
+  final OnlineRoom room;
   final String code;
-  final String me;
-  final int? character;
-  const LobbyScreen({
-    super.key,
-    required this.host,
-    required this.code,
-    required this.me,
-    this.character,
-  });
+  const LobbyScreen({super.key, required this.room, required this.code});
 
   @override
-  Widget build(BuildContext context) => CfPage(
-    title: 'الروم',
-    child: Column(
-      children: [
-        const _NotYetBanner(),
-        Panel(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            children: [
-              const Text('كود الروم', style: TextStyle(fontSize: 16)),
-              Text(
-                code,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                  fontFamily: CfFonts.latin,
-                  fontSize: 52,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 4,
-                ),
+  State<LobbyScreen> createState() => _LobbyScreenState();
+}
+
+class _LobbyScreenState extends State<LobbyScreen> {
+  StreamSubscription<void>? sub;
+  bool starting = false, left = false;
+  OnlineRoom get room => widget.room;
+
+  @override
+  void initState() {
+    super.initState();
+    sub = room.changes.listen((_) {
+      if (!mounted) return;
+      if (room.status == 'playing' || room.status == 'ended') {
+        _toMatch();
+      } else {
+        setState(() {});
+      }
+    });
+    if (room.status == 'playing' || room.status == 'ended') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toMatch());
+    }
+  }
+
+  bool moved = false;
+  void _toMatch() {
+    if (moved || !mounted) return;
+    moved = true;
+    sub?.cancel();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => OnlineMatchScreen(room: room)),
+    );
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    if (!moved && !left) room.close();
+    super.dispose();
+  }
+
+  Future<void> start() async {
+    setState(() => starting = true);
+    try {
+      await room.start();
+      _toMatch();
+    } catch (e) {
+      if (mounted) _say(context, arabicError(e));
+    } finally {
+      if (mounted) setState(() => starting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (room.status == 'cancelled') {
+      return const ConnectionLostScreen(
+        cancelled: true,
+        message: 'المضيف قفل الروم.',
+      );
+    }
+    final players = room.players.where((p) => !p.late).toList();
+    final allPicked = players.isNotEmpty && players.every((p) => p.picked);
+    final mine = room.myPick;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !moved) {
+          left = true;
+          room.leave();
+          Hub.rememberRoom(null);
+        }
+      },
+      child: CfPage(
+        title: 'الروم',
+        child: Column(
+          children: [
+            Panel(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                children: [
+                  const Text('كود الروم', style: TextStyle(fontSize: 16)),
+                  SelectableText(
+                    widget.code,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontFamily: CfFonts.latin,
+                      fontSize: 52,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 4,
+                    ),
+                  ),
+                  if (!room.connected)
+                    const Text(
+                      'بنتصل بالسيرفر…',
+                      style: TextStyle(color: CfColors.brightRed),
+                    ),
+                ],
               ),
-            ],
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.all(8),
-          child: Text('1 / 15 لاعيبة', style: TextStyle(fontSize: 17)),
-        ),
-        Expanded(
-          child: GridView.count(
-            crossAxisCount: 3,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.45,
-            children: [
-              _LobbySeat(
-                name: host ? '$me · المضيف' : me,
-                portrait: character == null
-                    ? null
-                    : characterById(character!).portrait,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                '${players.length} / 15 لاعيبة',
+                style: const TextStyle(fontSize: 17),
               ),
-              for (var i = 1; i < 15; i++) const _LobbySeat(),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CharacterButton(
+                character: mine,
+                taken: {...room.taken}..remove(mine),
+                onPicked: (id) async {
+                  try {
+                    await room.pick(id);
+                  } catch (e) {
+                    if (context.mounted) _say(context, arabicError(e));
+                  }
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: GridView.count(
+                crossAxisCount: 3,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.45,
+                children: [
+                  for (final p in players)
+                    _LobbySeat(
+                      name: p.uid == room.info?.host
+                          ? '${p.name} · المضيف'
+                          : p.name,
+                      picked: p.picked,
+                      me: p.uid == room.me,
+                      online: room.online.containsKey(p.uid),
+                    ),
+                  for (var i = players.length; i < 15; i++) const _LobbySeat(),
+                ],
+              ),
+            ),
+            const Text('البوتات بتكمّل الكراسي الفاضية'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: room.isHost
+                  ? CfButton(
+                      starting
+                          ? 'بيبدأ…'
+                          : allPicked
+                          ? 'ابدأ الماتش'
+                          : 'مستنيين الكل يختار شخصيته',
+                      !starting && allPicked ? start : null,
+                    )
+                  : const CfButton('مستني المضيف يبدأ…', null),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text(
+                'المضيف بس هو اللي يبدأ',
+                style: TextStyle(color: CfColors.muted),
+              ),
+            ),
+          ],
         ),
-        const Text('البوتات بتكمّل الكراسي الفاضية'),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: host
-              ? CfButton(
-                  'ابدأ الماتش',
-                  () => ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text(_notYet))),
-                )
-              : const CfButton('مستني المضيف يبدأ…', null),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 10),
-          child: Text(
-            'المضيف بس هو اللي يبدأ',
-            style: TextStyle(color: CfColors.muted),
-          ),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _LobbySeat extends StatelessWidget {
   final String? name;
-  final String? portrait;
-  const _LobbySeat({this.name, this.portrait});
+  final bool picked, me, online;
+  const _LobbySeat({
+    this.name,
+    this.picked = false,
+    this.me = false,
+    this.online = true,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -398,10 +607,15 @@ class _LobbySeat extends StatelessWidget {
       color: name == null ? const Color(0x660e0a0a) : const Color(0xcc1a1212),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
-        color: name == null ? const Color(0x33ffffff) : CfColors.edge,
+        color: name == null
+            ? const Color(0x33ffffff)
+            : me
+            ? CfColors.gold
+            : CfColors.edge,
       ),
     ),
     alignment: Alignment.center,
+    padding: const EdgeInsets.all(4),
     child: name == null
         ? const Text(
             'فاضي',
@@ -410,13 +624,170 @@ class _LobbySeat extends StatelessWidget {
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (portrait != null)
-                Image.asset(portrait!, height: 42)
-              else
-                const Icon(Icons.person, size: 36),
+              Icon(
+                online ? Icons.person : Icons.wifi_off,
+                size: 30,
+                color: online ? CfColors.text : CfColors.muted,
+              ),
               Text(name!, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                picked ? '✔ اختار شخصيته' : 'بيختار…',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: picked ? CfColors.softGold : CfColors.muted,
+                ),
+              ),
             ],
           ),
+  );
+}
+
+/// The match on this phone (online): the same screens as one phone, plus
+/// emoji reactions to everyone (د-6, د-11), the "connection lost" screen
+/// while the phone is offline (its seat waits, د-9) and the cancelled
+/// match when everyone dropped (ز-5).
+class OnlineMatchScreen extends StatefulWidget {
+  final OnlineRoom room;
+  const OnlineMatchScreen({super.key, required this.room});
+
+  @override
+  State<OnlineMatchScreen> createState() => _OnlineMatchScreenState();
+}
+
+class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
+  StreamSubscription<void>? sub;
+  StreamSubscription<String>? reactions;
+  final flying = <(int, String)>[];
+  var next = 0;
+  DateTime? lostAt;
+  bool picker = false;
+  OnlineRoom get room => widget.room;
+
+  @override
+  void initState() {
+    super.initState();
+    sub = room.changes.listen((_) {
+      if (!mounted) return;
+      if (room.connected) {
+        lostAt = null;
+      } else {
+        lostAt ??= DateTime.now();
+      }
+      if (room.status == 'ended' || room.status == 'cancelled') {
+        Hub.rememberRoom(null);
+      }
+      setState(() {});
+    });
+    reactions = room.reactions.listen(_fly);
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    reactions?.cancel();
+    room.close();
+    super.dispose();
+  }
+
+  void _fly(String e) {
+    if (!mounted) return;
+    final id = next++;
+    setState(() => flying.add((id, e)));
+    Future.delayed(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => flying.removeWhere((f) => f.$1 == id));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (room.status == 'cancelled') {
+      return const ConnectionLostScreen(cancelled: true);
+    }
+    final m = room.match;
+    final lost =
+        lostAt != null &&
+        DateTime.now().difference(lostAt!) > const Duration(seconds: 3);
+    return Stack(
+      children: [
+        if (m == null)
+          const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: CfColors.gold),
+            ),
+          )
+        else
+          MatchScreen(m, key: ValueKey(room.id), updates: room.changes),
+        if (lost) const ConnectionLostScreen(),
+        for (final f in flying)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(f.$1),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1600),
+                builder: (_, t, child) => Align(
+                  alignment: Alignment(
+                    ((f.$1 * 37) % 100) / 60 - .8,
+                    .7 - 1.4 * t,
+                  ),
+                  child: Opacity(opacity: 1 - t, child: child),
+                ),
+                child: Text(f.$2, style: const TextStyle(fontSize: 42)),
+              ),
+            ),
+          ),
+        if (m != null && !lost)
+          PositionedDirectional(
+            start: 8,
+            top: MediaQuery.of(context).padding.top + 58,
+            child: Material(
+              color: Colors.transparent,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _EmojiButton(
+                    picker ? '✖' : '😀',
+                    () => setState(() => picker = !picker),
+                  ),
+                  if (picker)
+                    for (final e in reactionEmoji)
+                      _EmojiButton(e, () {
+                        setState(() => picker = false);
+                        room.react(e);
+                      }),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The emoji of quick reactions (the database accepts only these).
+const reactionEmoji = ['😂', '😱', '👏', '🔥', '🤔', '😢'];
+
+class _EmojiButton extends StatelessWidget {
+  final String emoji;
+  final VoidCallback onTap;
+  const _EmojiButton(this.emoji, this.onTap);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, right: 4),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: CfColors.card,
+          border: Border.all(color: CfColors.edge),
+        ),
+        child: Text(emoji, style: const TextStyle(fontSize: 20)),
+      ),
+    ),
   );
 }
 
@@ -470,7 +841,7 @@ class _SpectatorScreenState extends State<SpectatorScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const _NotYetBanner(),
+                const _PreviewBanner(),
                 const Panel(
                   padding: EdgeInsets.all(12),
                   child: Text(
@@ -482,7 +853,7 @@ class _SpectatorScreenState extends State<SpectatorScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    for (final e in const ['😂', '😱', '👏', '🔥', '🤔', '😢'])
+                    for (final e in reactionEmoji)
                       InkWell(
                         borderRadius: BorderRadius.circular(24),
                         onTap: () => react(e),
@@ -529,7 +900,8 @@ class _SpectatorScreenState extends State<SpectatorScreen> {
 /// and the match is cancelled (ز-5).
 class ConnectionLostScreen extends StatelessWidget {
   final bool cancelled;
-  const ConnectionLostScreen({super.key, this.cancelled = false});
+  final String? message;
+  const ConnectionLostScreen({super.key, this.cancelled = false, this.message});
 
   @override
   Widget build(BuildContext context) => CfPage(
@@ -552,9 +924,10 @@ class ConnectionLostScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              cancelled
-                  ? 'كل اللاعيبة فصلوا، فالماتش اتلغى.'
-                  : 'كرسيك مستنيك ومحدش بيلعب مكانك. بنحاول نرجّعك…',
+              message ??
+                  (cancelled
+                      ? 'كل اللاعيبة فصلوا، فالماتش اتلغى.'
+                      : 'كرسيك مستنيك ومحدش بيلعب مكانك. بنحاول نرجّعك…'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),

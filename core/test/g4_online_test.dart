@@ -343,6 +343,10 @@ void main() {
             expect(c.accused, m.accused);
             expect(c.verdict?.out, m.verdict?.out);
             expect(c.verdict?.ballots, m.verdict?.ballots);
+            // An unchanged verdict keeps its identity across updates.
+            final before = c.verdict;
+            p.refresh(host);
+            expect(identical(c.verdict, before), isTrue);
             expect(c.roleOf(p.seat), m.roleOf(p.seat));
             if (m.publicLog.any((e) => e.type.endsWith('DEATH_ANNOUNCE'))) {
               expect(c.nightVictim, m.nightVictim);

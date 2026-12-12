@@ -40,9 +40,9 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const PanelTitle('شاشات الأونلاين (شكل بس)'),
+                const PanelTitle('شاشات الأونلاين (عرض للشكل)'),
                 const Text(
-                  'الشاشات دي بتظهر في الرومات الأونلاين، واللعب الأونلاين لسه بيتعمل في المرحلة الجاية.',
+                  'الشاشات دي بتظهر لوحدها في الروم الأونلاين؛ هنا للعرض بس.',
                   style: TextStyle(color: CfColors.muted),
                 ),
                 const SizedBox(height: 8),

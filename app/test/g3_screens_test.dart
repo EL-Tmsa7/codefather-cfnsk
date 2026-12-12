@@ -279,26 +279,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Create room → consent → lobby (host).
+    // Create room: needs a name and a character, then the consent (the
+    // lobby itself needs the server: test/g4_online_screens_test.dart and
+    // the live test of the online package).
     await tapText(tester, 'اعمل روم');
     expect(find.text('إعدادات الروم'), findsOneWidget);
+    expect(find.text('اكتب اسمك واختار شخصيتك الأول.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('hostName')), 'أحمد');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'اختار شخصية');
+    await tester.tap(find.byKey(const ValueKey('char5')));
+    await tester.pumpAndSettle();
     await tapText(tester, 'اعمل الروم');
     expect(find.text('الماتش ده بيتسجل'), findsOneWidget);
-    await tapText(tester, 'موافق');
-    expect(find.text('كود الروم'), findsOneWidget);
-    expect(find.text('ابدأ الماتش'), findsOneWidget);
+    expect(find.text('موافق'), findsOneWidget);
     await back();
     await back();
 
-    // Join with a code → consent → lobby (guest).
+    // Join with a code → consent.
     await tapText(tester, 'ادخل روم');
+    await tester.enterText(find.byKey(const ValueKey('guestName')), 'سلمى');
     await tester.enterText(find.byKey(const ValueKey('roomCode')), 'kxqmtr');
     await tester.pumpAndSettle();
     expect(find.text('K'), findsOneWidget);
     await tapText(tester, 'ادخل');
-    await tapText(tester, 'موافق');
-    expect(find.text('KXQMTR'), findsOneWidget);
-    expect(find.text('مستني المضيف يبدأ…'), findsOneWidget);
+    expect(find.text('الماتش ده بيتسجل'), findsOneWidget);
     await back();
     await back();
 

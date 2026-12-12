@@ -19,6 +19,8 @@
 /// Pure Dart: the network lives in the app.
 library;
 
+import 'dart:convert';
+
 import '../data/characters.dart';
 import '../judge.dart' show Event;
 import '../judges.dart' show JudgeId;
@@ -540,6 +542,7 @@ class RemoteMatch implements MatchView {
   int? hintTarget;
   @override
   Verdict? verdict;
+  String? _verdictKey;
   @override
   List<int> accused = const [];
   @override
@@ -613,7 +616,14 @@ class RemoteMatch implements MatchView {
     hintAvailable = j['hintOpen'] as bool;
     _canAsk = j['canAsk'] as bool;
     hintTarget = j['hint'] as int?;
-    verdict = j['verdict'] == null ? null : _verdictFrom(_map(j['verdict']));
+    // The same verdict stays the same object: the screens remember which
+    // verdict they already showed (the gate scene, the vote count).
+    final vj = j['verdict'];
+    final vKey = vj == null ? null : jsonEncode(vj);
+    if (vKey != _verdictKey) {
+      _verdictKey = vKey;
+      verdict = vj == null ? null : _verdictFrom(_map(vj));
+    }
     accused = _ints(j['accused']);
     gotchaReasons = {
       for (final p in (j['reasons'] as List))

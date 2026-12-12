@@ -8,7 +8,7 @@ import 'widgets.dart';
 /// list, its target, an optional ready-made reason, see the full preview
 /// with the speaker's portrait and name (A06), then send.
 class ComposeSheet extends StatefulWidget {
-  final RoomMatch match;
+  final MatchView match;
   final int speaker;
   const ComposeSheet(this.match, this.speaker, {super.key});
 
@@ -22,7 +22,7 @@ class _ComposeSheetState extends State<ComposeSheet> {
   FeedEntry? challenged;
   String? reason;
 
-  RoomMatch get m => widget.match;
+  MatchView get m => widget.match;
   int get me => widget.speaker;
 
   List<StatementKind> get kinds => [
@@ -34,7 +34,7 @@ class _ComposeSheetState extends State<ComposeSheet> {
   List<int> targetsFor(StatementKind k) => switch (k) {
     StatementKind.askWhyVote => m.askWhyTargets(me),
     StatementKind.claimProtect =>
-      m.game.roles.keys.where((s) => s != me).toList()..sort(),
+      m.allSeats.where((s) => s != me).toList()..sort(),
     _ => m.living.where((s) => s != me).toList(),
   };
 

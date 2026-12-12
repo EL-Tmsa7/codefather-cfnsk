@@ -19,12 +19,25 @@ import 'widgets.dart';
 /// Anything secret happens on a "give the phone to X" screen followed by
 /// X's own turn; secret turns make no sound, so nobody near the phone
 /// learns a role from it.
+///
+/// Online (G4) the same screens show this phone's copy of the match
+/// ([RemoteMatch]): no phone is passed, the player sees only his own
+/// turns, and every "continue" waits for the others.
 class MatchScreen extends StatefulWidget {
-  final RoomMatch match;
+  final MatchView match;
 
   /// Off in widget tests that move time themselves.
   final bool runClock;
-  const MatchScreen(this.match, {super.key, this.runClock = true});
+
+  /// Online: fires whenever this phone's copy of the match changed (the
+  /// room's updates); null on one phone.
+  final Stream<void>? updates;
+  const MatchScreen(
+    this.match, {
+    super.key,
+    this.runClock = true,
+    this.updates,
+  });
 
   @override
   State<MatchScreen> createState() => _MatchScreenState();
@@ -67,7 +80,7 @@ class _MatchScreenState extends State<MatchScreen> {
   bool get _interlude {
     if (!_paced) return false;
     final v = m.verdict;
-    if (m.phase == RoomPhase.morning && passingRound != m.game.round) {
+    if (m.phase == RoomPhase.morning && passingRound != m.round) {
       return true;
     }
     return v != null &&
@@ -95,13 +108,28 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
-  RoomMatch get m => widget.match;
+  MatchView get m => widget.match;
   Sound get sound => Sound.instance;
+
+  // Online (G4).
+  bool get online => widget.updates != null;
+  RemoteMatch get rm => m as RemoteMatch;
+
+  /// This phone's seat online (null: a spectator who joined late).
+  int? get me => online ? rm.me : null;
+
+  /// Online and not playing: a late spectator, or a dead or expelled
+  /// player watching (د-11, 26).
+  bool get watching => online && !rm.playing;
+  StreamSubscription<void>? changes;
+  int? hintShownRound;
 
   @override
   void initState() {
     super.initState();
-    if (widget.runClock) {
+    if (online) {
+      changes = widget.updates!.listen((_) => act(_onlineUpdate));
+    } else if (widget.runClock) {
       clock = Timer.periodic(
         const Duration(milliseconds: 250),
         (_) => act(() => m.tick(step)),
@@ -112,6 +140,7 @@ class _MatchScreenState extends State<MatchScreen> {
 
   @override
   void dispose() {
+    changes?.cancel();
     clock?.cancel();
     holdTimer?.cancel();
     sound.hush();
@@ -202,11 +231,35 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   /// Who died in the night that just ended (null when nobody died).
-  int? _nightVictim() {
-    final death = m.game.narrator.lastWhere(
-      (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
-    );
-    return death.type == 'DEATH_ANNOUNCE' ? death.target : null;
+  int? _nightVictim() => m.nightVictim;
+
+  /// Online: the judge's answer shows on every phone when someone asks.
+  void _onlineUpdate() {
+    if (m.phase == RoomPhase.discussion &&
+        m.askedToday &&
+        m.hintTarget != null &&
+        hintShownRound != m.round) {
+      hintShownRound = m.round;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showHint();
+      });
+    }
+  }
+
+  /// Online: "continue" waits for every living player; the button says how
+  /// many are ready.
+  Widget _continue(String label, VoidCallback onePhone) {
+    if (!online) return _pacedButton(label, onePhone);
+    if (watching || me == null || !rm.gateNeed.contains(me)) {
+      return CfButton('بتتفرج… مستنيين اللاعيبة', null);
+    }
+    if (rm.acked) {
+      return CfButton(
+        'مستنيين الباقيين (${rm.gateAcked.length} من ${rm.gateNeed.length})',
+        null,
+      );
+    }
+    return _pacedButton(label, rm.ack);
   }
 
   /// The narrator moments and the pauses, before the normal screens.
@@ -225,22 +278,25 @@ class _MatchScreenState extends State<MatchScreen> {
     if (m.phase == RoomPhase.night &&
         t != null &&
         !m.turnStarted &&
-        nightIntroRound != m.game.round) {
+        nightIntroRound != m.round) {
       return NarratorMoment(
-        key: ValueKey('night${m.game.round}'),
+        key: ValueKey('night${m.round}'),
         background: Art.villageNight,
         title: 'الليل',
         lines: [m.feed.lastWhere((e) => e.kind == FeedKind.narrator).text],
         button: 'كمّل',
         waiting: _held,
-        onPressed: () => setState(() => nightIntroRound = m.game.round),
+        onPressed: () => setState(() {
+          nightIntroRound = m.round;
+          if (online && rm.gateNeed.contains(me) && !rm.acked) rm.ack();
+        }),
       );
     }
-    if (m.phase == RoomPhase.morning && passingRound != m.game.round) {
+    if (m.phase == RoomPhase.morning && passingRound != m.round) {
       return Interlude(
-        key: ValueKey('passing${m.game.round}'),
+        key: ValueKey('passing${m.round}'),
         duration: const Duration(milliseconds: 3800),
-        onDone: () => act(() => passingRound = m.game.round),
+        onDone: () => act(() => passingRound = m.round),
         child: Scaffold(
           body: VillageBoard(
             m,
@@ -296,6 +352,7 @@ class _MatchScreenState extends State<MatchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (online && !rm.loaded) return _waiting('بنجهّز الماتش…');
     final t = m.currentTurn;
     final v = m.verdict;
     if (_paced) {
@@ -306,9 +363,10 @@ class _MatchScreenState extends State<MatchScreen> {
       return _gate(v);
     }
     if (m.ended) return _end();
-    if (m.phase == RoomPhase.prisonBallot && gotchaSeenRound != m.game.round) {
+    if (m.phase == RoomPhase.prisonBallot && gotchaSeenRound != m.round) {
       return _gotcha();
     }
+    if (online) return _buildOnline(t, v);
     if (t != null && !m.turnStarted) return _passPhone(t);
     if (t != null) return _turn(t);
     return switch (m.phase) {
@@ -321,6 +379,134 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   String n(int seat) => m.name(seat);
+
+  // ------------------------------------------------------------- online
+
+  Widget _buildOnline(PrivateTurn? t, Verdict? v) {
+    if (m.phase == RoomPhase.roleReveal) {
+      if (me != null && !rm.acked) return _roleCard(me!, m.roleOf(me!));
+      return _waiting('الكل بيشوف دوره…');
+    }
+    if (m.holding) {
+      return _waiting(
+        m.phase == RoomPhase.night ? 'الليل نازل…' : 'صندوق السجن جاي…',
+      );
+    }
+    if (t != null) {
+      if (t.seat == me && m.turnStarted) return _turn(t);
+      return _otherTurn(t);
+    }
+    return switch (m.phase) {
+      RoomPhase.morning => _morning(),
+      RoomPhase.discussion => _discussion(),
+      RoomPhase.verdict =>
+        v != null && v.out.isNotEmpty && sceneSeen != v ? _gate(v) : _verdict(),
+      _ => _waiting('لحظة…'),
+    };
+  }
+
+  /// A moment that waits for everyone (online).
+  Widget _waiting(String title) {
+    final night = m.phase == RoomPhase.night;
+    return Scaffold(
+      body: !online || !rm.loaded
+          ? Backdrop(
+              image: Art.gate,
+              dim: .5,
+              child: Center(
+                child: Panel(
+                  margin: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title, style: titleStyle(size: 30)),
+                      const SizedBox(height: 12),
+                      const CircularProgressIndicator(color: CfColors.gold),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : VillageBoard(
+              m,
+              night: night,
+              top: _topBar(
+                start: Pill(child: Text(title)),
+                end: me != null && m.alive.contains(me)
+                    ? HoldToSeeRole(m.roleOf(me!))
+                    : null,
+              ),
+              bottom: _bottomPanel([
+                Panel(
+                  child: Text(
+                    rm.gateNeed.isEmpty
+                        ? 'لحظة…'
+                        : 'مستنيين الباقيين: ${rm.gateAcked.length} من '
+                              '${rm.gateNeed.length} جاهزين',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 17),
+                  ),
+                ),
+                // Not pressed yet (the narrator moment was skipped, or the
+                // sound is off and the moment went by).
+                if (me != null && rm.gateNeed.contains(me) && !rm.acked)
+                  _pacedButton('كمّل', () => act(rm.ack)),
+              ]),
+            ),
+    );
+  }
+
+  /// Someone else's turn (online): everyone waits and sees whose turn it is
+  /// and the time; a vote shows only who already voted, never for whom.
+  Widget _otherTurn(PrivateTurn t) {
+    final total = t.bot ? m.settings.botTurnSeconds : m.settings.turnSeconds;
+    final what = switch (t.kind) {
+      TurnKind.night => 'الليل: دور ${n(t.seat)}',
+      TurnKind.vote => 'التصويت: دور ${n(t.seat)}',
+      TurnKind.prison => 'صندوق السجن: دور ${n(t.seat)}',
+      TurnKind.roleCard => 'دور ${n(t.seat)}',
+    };
+    final voting = t.kind != TurnKind.night;
+    return Scaffold(
+      body: VillageBoard(
+        m,
+        night: m.phase == RoomPhase.night,
+        speaker: t.seat,
+        badges: voting ? {for (final s in m.doneTurns) s: '✔'} : const {},
+        top: _topBar(
+          start: Pill(child: Text(what, overflow: TextOverflow.ellipsis)),
+          end: SunTimer(left: m.turnLeft, total: total),
+        ),
+        bottom: _bottomPanel([
+          Panel(
+            child: Column(
+              children: [
+                Text(
+                  t.kind == TurnKind.night
+                      ? '🌙 كل واحد بياخد دوره في الليل… استنى دورك.'
+                      : voting
+                      ? 'الأصوات مخفية لحد ما الكل يخلّص (✔ = خلّص).'
+                      : '',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16),
+                ),
+                if (watching)
+                  const Text(
+                    '👁️ بتتفرج: الأحداث العامة بس',
+                    style: TextStyle(color: CfColors.muted),
+                  )
+                else if (me != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: HoldToSeeRole(m.roleOf(me!)),
+                  ),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 
   // ------------------------------------------------------------ shared
 
@@ -419,8 +605,8 @@ class _MatchScreenState extends State<MatchScreen> {
   int? nightFadeRound;
   PrivateTurn? nightFadeTurn;
   bool _nightFalls(PrivateTurn t) {
-    if (nightFadeRound != m.game.round) {
-      nightFadeRound = m.game.round;
+    if (nightFadeRound != m.round) {
+      nightFadeRound = m.round;
       nightFadeTurn = t;
     }
     return identical(nightFadeTurn, t);
@@ -513,7 +699,7 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: CfButton('تمام', () => act(m.endTurn)),
+              child: CfButton('تمام', () => act(online ? rm.ack : m.endTurn)),
             ),
           ],
         ),
@@ -620,7 +806,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final mates = role == Role.mafia ? m.mafiaTeamPicks() : const <int, int>{};
     final botMates = m
         .mafiaTeammates(me)
-        .where((s) => m.seats[s]!.isBot && m.game.alive.contains(s));
+        .where((s) => m.seats[s]!.isBot && m.alive.contains(s));
     final picked = <int, String>{
       for (final e in mates.entries)
         if (e.value != 0) e.value: '🔪',
@@ -650,7 +836,7 @@ class _MatchScreenState extends State<MatchScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (role == Role.mafia && m.game.targetless == 2)
+                if (role == Role.mafia && m.targetless == 2)
                   const Text(
                     'تحذير: ليلتين من غير قتل. لو الليلة دي كمان من غير قتل، المافيا تخسر.',
                     style: TextStyle(color: CfColors.brightRed),
@@ -662,9 +848,9 @@ class _MatchScreenState extends State<MatchScreen> {
                       '${e.value == 0 ? 'من غير قتل' : n(e.value)}',
                       style: const TextStyle(color: CfColors.brightRed),
                     ),
-                if (role == Role.doctor && m.game.previousProtection != null)
+                if (role == Role.doctor && m.previousProtection != null)
                   Text(
-                    'مينفعش ${n(m.game.previousProtection!)} تاني الليلة دي.',
+                    'مينفعش ${n(m.previousProtection!)} تاني الليلة دي.',
                     style: const TextStyle(color: CfColors.muted),
                   ),
                 Text(
@@ -869,17 +1055,14 @@ class _MatchScreenState extends State<MatchScreen> {
 
   /// C09: the village wakes, a death starts at the victim's chair.
   Widget _morning() {
-    final death = m.game.narrator.lastWhere(
-      (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
-    );
-    final victim = death.type == 'DEATH_ANNOUNCE' ? death.target : null;
+    final victim = m.nightVictim;
     return Scaffold(
       body: VillageBoard(
         m,
         dayChange: true,
         selected: victim,
         selectedEffect: victim == null ? null : BloodSplash(victim),
-        top: _topBar(start: Pill(child: Text('الصبح · اليوم ${m.game.round}'))),
+        top: _topBar(start: Pill(child: Text('الصبح · اليوم ${m.round}'))),
         bottom: _bottomPanel([
           Panel(
             child: Column(
@@ -901,7 +1084,7 @@ class _MatchScreenState extends State<MatchScreen> {
               ],
             ),
           ),
-          _pacedButton('يلا نتناقش', () => act(m.continueGame)),
+          _continue('يلا نتناقش', () => act(m.continueGame)),
         ]),
       ),
     );
@@ -911,7 +1094,7 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget _discussion() {
     final humans = m.livingHumans;
     final statements = m.feed.where((f) => f.kind == FeedKind.statement);
-    final speaker = statements.isEmpty || statements.last.round != m.game.round
+    final speaker = statements.isEmpty || statements.last.round != m.round
         ? null
         : statements.last.speaker;
     final recent = m.feed
@@ -928,7 +1111,7 @@ class _MatchScreenState extends State<MatchScreen> {
         bubble: speaker == null ? null : statements.last,
         badges: {if (m.hintTarget != null) m.hintTarget!: '☝️'},
         top: _topBar(
-          start: Pill(child: Text('اليوم ${m.game.round}')),
+          start: Pill(child: Text('اليوم ${m.round}')),
           end: SunTimer(
             left: m.discussionLeft,
             total: m.settings.discussionSeconds,
@@ -964,28 +1147,40 @@ class _MatchScreenState extends State<MatchScreen> {
                   : 'اسأل القاضي هيفتح بعد كلام البوتات.',
               style: const TextStyle(fontSize: 12, color: CfColors.muted),
             ),
-          CfButton('اتكلم', humans.isEmpty ? null : _compose),
-          Row(
-            children: [
-              Expanded(
-                child: CfButton(
-                  'كلنا جاهزين للتصويت',
-                  () => act(m.endDiscussion),
-                  outlined: true,
-                  height: 46,
-                ),
+          if (watching)
+            const Panel(
+              padding: EdgeInsets.all(10),
+              child: Text(
+                '👁️ بتتفرج: متقدرش تتكلم ولا تصوّت.',
+                textAlign: TextAlign.center,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: CfButton(
-                  'اسأل القاضي',
-                  m.canAsk ? _ask : null,
-                  outlined: true,
-                  height: 46,
+            )
+          else ...[
+            CfButton('اتكلم', humans.isEmpty ? null : _compose),
+            Row(
+              children: [
+                Expanded(
+                  child: CfButton(
+                    online
+                        ? 'أنا جاهز للتصويت (${rm.readySeats.length}/${humans.length})'
+                        : 'كلنا جاهزين للتصويت',
+                    online && rm.isReady ? null : () => act(m.endDiscussion),
+                    outlined: true,
+                    height: 46,
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CfButton(
+                    'اسأل القاضي',
+                    m.canAsk ? _ask : null,
+                    outlined: true,
+                    height: 46,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ]),
       ),
     );
@@ -1038,7 +1233,7 @@ class _MatchScreenState extends State<MatchScreen> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  'كلام اليوم ${m.game.round}',
+                  'كلام اليوم ${m.round}',
                   style: titleStyle(size: 26),
                 ),
               ),
@@ -1057,6 +1252,7 @@ class _MatchScreenState extends State<MatchScreen> {
   );
 
   Future<int?> _whichHuman(String title) async {
+    if (online) return rm.playing ? me : null;
     final humans = m.livingHumans;
     if (humans.length == 1) return humans.single;
     return _window(
@@ -1104,6 +1300,12 @@ class _MatchScreenState extends State<MatchScreen> {
     final who = await _whichHuman('مين بيسأل القاضي؟');
     if (who == null || !m.canAsk || !mounted) return;
     act(() => m.askJudge(who));
+    // Online the answer comes back from the host and shows on every phone
+    // (_onlineUpdate).
+    if (!online) await _showHint();
+  }
+
+  Future<void> _showHint() async {
     final target = m.hintTarget!;
     final line = m.feed.lastWhere((e) => e.kind == FeedKind.judge).text;
     await _window(
@@ -1246,7 +1448,12 @@ class _MatchScreenState extends State<MatchScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: _pacedButton(
                   'يلا على صندوق السجن',
-                  () => act(() => gotchaSeenRound = m.game.round),
+                  () => act(() {
+                    gotchaSeenRound = m.round;
+                    if (online && rm.gateNeed.contains(me) && !rm.acked) {
+                      rm.ack();
+                    }
+                  }),
                 ),
               ),
             ],
@@ -1386,11 +1593,16 @@ class _MatchScreenState extends State<MatchScreen> {
                             PanelTitle(
                               v.prison ? 'الموافقات' : 'مين صوّت لمين',
                             ),
-                            ...rows,
+                            // Online the votes are revealed one by one
+                            // (Ahmed: «مخفي لحد الآخر»).
+                            if (online)
+                              OneByOne(key: ValueKey(v), children: rows)
+                            else
+                              ...rows,
                           ],
                         ),
                       ),
-                      _pacedButton('كمّل', () => act(m.continueGame)),
+                      _continue('كمّل', () => act(m.continueGame)),
                     ],
                   ),
                 ),
@@ -1430,7 +1642,7 @@ class _MatchScreenState extends State<MatchScreen> {
       Outcome.mafia => 'المافيا كسبت',
       Outcome.draw => 'تعادل',
     };
-    final endEvent = m.game.narrator.lastWhere((e) => e.type == 'GAME_END');
+    final endEvent = m.endEvent;
     final why = eventLabel(endEvent, n);
     return Scaffold(
       body: Backdrop(
@@ -1600,23 +1812,30 @@ class _MatchScreenState extends State<MatchScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: CfButton(
-                            'ماتش جديد',
-                            _held
-                                ? null
-                                : () => Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => const SetupScreen(),
+                        if (!online)
+                          Expanded(
+                            child: CfButton(
+                              'ماتش جديد',
+                              _held
+                                  ? null
+                                  : () => Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (_) => const SetupScreen(),
+                                      ),
                                     ),
-                                  ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
+                        if (!online) const SizedBox(width: 10),
                         Expanded(
                           child: CfButton(
                             'الرئيسية',
-                            _held ? null : () => Navigator.of(context).pop(),
+                            _held
+                                ? null
+                                : online
+                                ? () => Navigator.of(
+                                    context,
+                                  ).popUntil((r) => r.isFirst)
+                                : () => Navigator.of(context).pop(),
                             outlined: true,
                           ),
                         ),

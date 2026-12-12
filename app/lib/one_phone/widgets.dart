@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
@@ -83,7 +85,7 @@ class Portrait extends StatelessWidget {
 
 /// A tappable player in a grid (night choice, vote, picker).
 class PlayerTile extends StatelessWidget {
-  final RoomMatch match;
+  final MatchView match;
   final int seat;
   final bool selected, enabled;
   final String? badge;
@@ -101,7 +103,7 @@ class PlayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = match.seats[seat]!;
-    final alive = match.game.alive.contains(seat);
+    final alive = match.alive.contains(seat);
     return InkWell(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(12),
@@ -143,7 +145,7 @@ class PlayerTile extends StatelessWidget {
 }
 
 class PlayerGrid extends StatelessWidget {
-  final RoomMatch match;
+  final MatchView match;
   final List<int> seats;
   final int? selected;
   final ValueChanged<int>? onTap;
@@ -242,7 +244,7 @@ class BigButton extends StatelessWidget {
 
 /// One line of the public feed.
 class FeedLine extends StatelessWidget {
-  final RoomMatch match;
+  final MatchView match;
   final FeedEntry entry;
   const FeedLine(this.match, this.entry, {super.key});
 
@@ -317,5 +319,57 @@ class FeedLine extends StatelessWidget {
         Text(text),
       ],
     ),
+  );
+}
+
+/// Shows its children one after another (online votes are revealed one by
+/// one after everyone has voted; Ahmed: «مخفي لحد الآخر»).
+class OneByOne extends StatefulWidget {
+  final List<Widget> children;
+  final Duration every;
+  const OneByOne({
+    super.key,
+    required this.children,
+    this.every = const Duration(milliseconds: 700),
+  });
+
+  @override
+  State<OneByOne> createState() => _OneByOneState();
+}
+
+class _OneByOneState extends State<OneByOne> {
+  int shown = 0;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(widget.every, (t) {
+      if (shown >= widget.children.length) {
+        t.cancel();
+        return;
+      }
+      setState(() => shown++);
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final c in widget.children.take(shown))
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 400),
+          builder: (_, t, child) => Opacity(opacity: t, child: child),
+          child: c,
+        ),
+    ],
   );
 }

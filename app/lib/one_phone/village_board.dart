@@ -14,7 +14,7 @@ import 'widgets.dart';
 /// chairs"). The image is fitted to the width so no chair is cut; the
 /// controls sit over the empty ground under the chairs.
 class VillageBoard extends StatelessWidget {
-  final RoomMatch match;
+  final MatchView match;
   final bool night;
 
   /// Seats that can be tapped now; the other living seats are dimmed.
@@ -285,8 +285,7 @@ class _Seat extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = board.match;
     final info = m.seats[seat]!;
-    final alive =
-        m.game.alive.contains(seat) || board.hiddenDeaths.contains(seat);
+    final alive = m.alive.contains(seat) || board.hiddenDeaths.contains(seat);
     final canTap = board.choices?.contains(seat) ?? false;
     final dimmed = alive && board.choices != null && !canTap;
     final isSelected = board.selected == seat;
