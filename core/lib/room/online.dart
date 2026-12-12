@@ -109,6 +109,8 @@ Json settingsJson(RoomSettings s) => {
   'discussion': s.discussionSeconds,
   'bot': s.botTurnSeconds,
   'night': s.nightSeconds,
+  'vote': s.voteSeconds,
+  'botVote': s.botVoteSeconds,
   'talkWait': s.talkWaitSeconds,
 };
 
@@ -120,6 +122,8 @@ RoomSettings settingsFrom(Json j) => RoomSettings(
   discussionSeconds: _num(j['discussion'], 300),
   botTurnSeconds: _num(j['bot'], 15),
   nightSeconds: _num(j['night'], 90),
+  voteSeconds: _num(j['vote'], 15),
+  botVoteSeconds: _num(j['botVote'], 5),
   talkWaitSeconds: _num(j['talkWait'], 10),
   online: true,
 );

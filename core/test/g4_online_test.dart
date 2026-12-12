@@ -255,6 +255,47 @@ void main() {
     expect(m.currentTurn?.seat, isNot(me));
   });
 
+  // DECISIONS "Vote turns: a bot 5 seconds, a human 15".
+  test('in the vote a bot turn lasts 5 seconds, a human one 15, and a '
+      'human who does not vote abstains', () {
+    final o = OnlineMatch(three, seed: 9);
+    final m = o.match;
+    while (m.phase != RoomPhase.vote) {
+      for (final s in m.humanSeats) {
+        if (o.gateNeed.contains(s)) o.apply(OnlineInput(s, 'ack'));
+        if (m.nightWaiting.contains(s)) o.apply(OnlineInput(s, 'done'));
+        if (m.phase == RoomPhase.discussion) o.apply(OnlineInput(s, 'ready'));
+      }
+      o.advance();
+    }
+    final lengths = <int, double>{};
+    PrivateTurn? last;
+    var at = 0.0;
+    while (m.phase == RoomPhase.vote) {
+      final t = m.currentTurn!;
+      if (!identical(t, last)) {
+        if (last != null) lengths[last.seat] = at;
+        last = t;
+        at = 0;
+      }
+      o.advance();
+      at += OnlineMatch.step;
+    }
+    lengths[last!.seat] = at;
+    for (final e in lengths.entries) {
+      // The vote starts inside a time step: allow one step (0.25 s).
+      expect(
+        e.value,
+        closeTo(m.seats[e.key]!.isBot ? 5 : 15, OnlineMatch.step),
+        reason: 'seat ${e.key}',
+      );
+    }
+    final ballots = m.verdict!.ballots;
+    for (final h in m.humanSeats.where(lengths.containsKey)) {
+      expect(ballots[h], 0, reason: 'a silent human abstains');
+    }
+  });
+
   // DECISIONS "A 10-second wait between a player's sentences".
   test('a player waits 10 seconds between sentences, but answers an '
       'accusation at once', () {

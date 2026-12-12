@@ -72,6 +72,11 @@ class RoomSettings {
   /// Online: the night is one shared time (Ahmed: «دقيقة ونص»).
   final double nightSeconds;
 
+  /// Online vote: a human's turn and a bot's (Ahmed, 12 December: «لو بوت
+  /// يبقى معاه خمس ثواني لو بشر عادي زيي كدا يبقى 15»). The prison ballot
+  /// keeps [turnSeconds] and [botTurnSeconds].
+  final double voteSeconds, botVoteSeconds;
+
   /// Online: the wait after a sentence before the next (Ahmed: «10 ثواني»);
   /// one reply to each accusation is allowed at once.
   final double talkWaitSeconds;
@@ -90,6 +95,8 @@ class RoomSettings {
     this.online = false,
     this.botTurnSeconds = 15,
     this.nightSeconds = 90,
+    this.voteSeconds = 15,
+    this.botVoteSeconds = 5,
     this.talkWaitSeconds = 10,
   });
 
@@ -105,8 +112,15 @@ class RoomSettings {
     online: online ?? this.online,
     botTurnSeconds: botTurnSeconds,
     nightSeconds: nightSeconds,
+    voteSeconds: voteSeconds,
+    botVoteSeconds: botVoteSeconds,
     talkWaitSeconds: talkWaitSeconds,
   );
+
+  /// The length of an online turn.
+  double secondsFor(TurnKind kind, {required bool bot}) => kind == TurnKind.vote
+      ? (bot ? botVoteSeconds : voteSeconds)
+      : (bot ? botTurnSeconds : turnSeconds);
 }
 
 class SeatInfo {
@@ -463,7 +477,7 @@ class RoomMatch implements MatchView {
   void _startOnlineTurn() {
     final t = currentTurn!;
     turnStarted = true;
-    turnLeft = t.bot ? settings.botTurnSeconds : settings.turnSeconds;
+    turnLeft = settings.secondsFor(t.kind, bot: t.bot);
   }
 
   /// Online: the humans have seen the held moment (or its time ran out).

@@ -516,7 +516,7 @@ class _MatchScreenState extends State<MatchScreen> {
   /// Someone else's turn (online): everyone waits and sees whose turn it is
   /// and the time; a vote shows only who already voted, never for whom.
   Widget _otherTurn(PrivateTurn t) {
-    final total = t.bot ? m.settings.botTurnSeconds : m.settings.turnSeconds;
+    final total = m.settings.secondsFor(t.kind, bot: t.bot);
     final what = switch (t.kind) {
       TurnKind.night => 'الليل: دور ${n(t.seat)}',
       TurnKind.vote => 'التصويت: دور ${n(t.seat)}',
@@ -776,9 +776,11 @@ class _MatchScreenState extends State<MatchScreen> {
         start: _who(me),
         end: SunTimer(
           left: m.turnLeft,
-          total: online && m.phase == RoomPhase.night
+          total: !online
+              ? m.settings.turnSeconds
+              : m.phase == RoomPhase.night
               ? m.settings.nightSeconds
-              : m.settings.turnSeconds,
+              : m.settings.secondsFor(m.currentTurn!.kind, bot: false),
         ),
       ),
       Padding(
