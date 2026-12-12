@@ -21,6 +21,7 @@ import '../cunning.dart' show Cunning;
 import 'bot_brain.dart';
 import 'facts.dart';
 import 'judge_view.dart';
+import 'match_view.dart';
 import 'statements.dart';
 import 'story.dart';
 
@@ -59,6 +60,15 @@ class RoomSettings {
   /// a bot's reply to a human.
   final double botTalkStart, botTalkGap, botReplyDelay;
 
+  /// Online room (Goal G4, DECISIONS "December 12 — Goal G4 questions"):
+  /// the night, the vote and the prison ballot go seat by seat through
+  /// every living player, human or bot, and a phase waits for its humans
+  /// ([RoomMatch.holding]) instead of a "give the phone to" screen.
+  final bool online;
+
+  /// Online: how long a bot's turn lasts (Ahmed: «15 ثانيه»).
+  final double botTurnSeconds;
+
   const RoomSettings({
     this.judgeOn = true,
     this.judge = JudgeId.codefather,
@@ -70,7 +80,22 @@ class RoomSettings {
     this.botTalkStart = 2,
     this.botTalkGap = 5,
     this.botReplyDelay = 6,
+    this.online = false,
+    this.botTurnSeconds = 15,
   });
+
+  RoomSettings copyWith({bool? online}) => RoomSettings(
+    judgeOn: judgeOn,
+    judge: judge,
+    story: story,
+    turnSeconds: turnSeconds,
+    discussionSeconds: discussionSeconds,
+    botTalkStart: botTalkStart,
+    botTalkGap: botTalkGap,
+    botReplyDelay: botReplyDelay,
+    online: online ?? this.online,
+    botTurnSeconds: botTurnSeconds,
+  );
 }
 
 class SeatInfo {
@@ -110,7 +135,10 @@ class FeedEntry {
 class PrivateTurn {
   final int seat;
   final TurnKind kind;
-  const PrivateTurn(this.seat, this.kind);
+
+  /// Online only: a bot's turn, which just waits [RoomSettings.botTurnSeconds].
+  final bool bot;
+  const PrivateTurn(this.seat, this.kind, {this.bot = false});
 }
 
 /// What the shared screen shows after a vote or a prison ballot.
@@ -165,7 +193,8 @@ class _BotLine {
   const _BotLine(this.at, this.seat, {this.main = false, this.reply});
 }
 
-class RoomMatch {
+class RoomMatch implements MatchView {
+  @override
   final RoomSettings settings;
   final int seed;
   late final Match game;
@@ -186,6 +215,14 @@ class RoomMatch {
   final _turns = <PrivateTurn>[];
   bool turnStarted = false;
   double turnLeft = 0;
+
+  /// Online: the phase waits for its humans (the role card, the night
+  /// falling, the «مسكتكم» screen) before the first turn; see [release].
+  bool holding = false;
+
+  /// Seats whose turn already ended in the current round of turns (online
+  /// shows "voted" without the vote).
+  final doneTurns = <int>[];
 
   // Night.
   final _nightPick = <int, int?>{}; // human seat -> confirmed choice
@@ -274,14 +311,35 @@ class RoomMatch {
       smartBots: true,
     );
     _narrate('welcome');
-    for (final s in humanSeats) {
-      _turns.add(PrivateTurn(s, TurnKind.roleCard));
+    if (settings.online) {
+      holding = true; // everyone sees his own card at the same time
+    } else {
+      for (final s in humanSeats) {
+        _turns.add(PrivateTurn(s, TurnKind.roleCard));
+      }
     }
   }
 
   // ------------------------------------------------------------ helpers
 
+  @override
   String name(int seat) => seats[seat]!.character.name;
+  @override
+  int get round => game.round;
+  @override
+  Set<int> get alive => game.alive;
+  @override
+  List<int> get allSeats => [for (var s = 1; s <= 15; s++) s];
+  @override
+  List<Event> get publicLog => game.publicEvents.toList();
+  @override
+  int? get previousProtection => game.previousProtection;
+  @override
+  int get targetless => game.targetless;
+  @override
+  int? get nightVictim => nightVictimIn(game.publicEvents);
+  @override
+  Event get endEvent => game.narrator.lastWhere((e) => e.type == 'GAME_END');
   List<int> get humanSeats => [
     for (var s = 1; s <= 15; s++)
       if (!seats[s]!.isBot) s,
@@ -341,7 +399,7 @@ class RoomMatch {
 
   void _requireTurn(TurnKind kind) {
     final t = currentTurn;
-    if (t == null || t.kind != kind || !turnStarted) {
+    if (t == null || t.kind != kind || !turnStarted || t.bot) {
       throw StateError('Not a started ${kind.name} turn');
     }
   }
@@ -350,7 +408,9 @@ class RoomMatch {
 
   /// "I am X": the private turn starts and its timer runs.
   void startTurn() {
-    if (currentTurn == null || turnStarted) throw StateError('No turn');
+    if (currentTurn == null || turnStarted || settings.online) {
+      throw StateError('No turn');
+    }
     turnStarted = true;
     turnLeft = settings.turnSeconds;
   }
@@ -361,9 +421,35 @@ class RoomMatch {
     if (t == null || !turnStarted) throw StateError('No started turn');
     if (t.kind == TurnKind.night) _nightDone.add(t.seat);
     _turns.removeAt(0);
+    doneTurns.add(t.seat);
     turnStarted = false;
     detectiveSawMafia = null;
-    if (_turns.isEmpty) _afterTurns(t.kind);
+    if (_turns.isEmpty) {
+      _afterTurns(t.kind);
+    } else if (settings.online) {
+      _startOnlineTurn();
+    }
+  }
+
+  /// Online: the next turn starts by itself (no phone is passed).
+  void _startOnlineTurn() {
+    final t = currentTurn!;
+    turnStarted = true;
+    turnLeft = t.bot ? settings.botTurnSeconds : settings.turnSeconds;
+  }
+
+  /// Online: the humans have seen the held moment (or its time ran out).
+  void release() {
+    if (!holding) throw StateError('Nothing is held');
+    holding = false;
+    if (phase == RoomPhase.roleReveal) {
+      _startNight();
+    } else if (currentTurn != null) {
+      _startOnlineTurn();
+    } else {
+      final kind = phase == RoomPhase.night ? TurnKind.night : TurnKind.prison;
+      _afterTurns(kind);
+    }
   }
 
   void _afterTurns(TurnKind kind) {
@@ -379,11 +465,33 @@ class RoomMatch {
     }
   }
 
+  /// The seats that take a turn: the living humans on one phone; online,
+  /// every living player in seat order, bots included (G4).
+  List<int> _turnSeats(Iterable<int> living) => settings.online
+      ? ([...living]..sort())
+      : living.where((s) => !seats[s]!.isBot).toList();
+
   void _queue(TurnKind kind, Iterable<int> seatsInOrder) {
     _turns
       ..clear()
-      ..addAll(seatsInOrder.map((s) => PrivateTurn(s, kind)));
+      ..addAll(
+        seatsInOrder.map(
+          (s) => PrivateTurn(s, kind, bot: settings.online && seats[s]!.isBot),
+        ),
+      );
+    doneTurns.clear();
     turnStarted = false;
+    if (settings.online) {
+      // The night falling and the «مسكتكم» screen wait for the humans.
+      if (kind == TurnKind.night || kind == TurnKind.prison) {
+        holding = true;
+        return;
+      }
+      if (_turns.isNotEmpty) {
+        _startOnlineTurn();
+        return;
+      }
+    }
     if (_turns.isEmpty) _afterTurns(kind);
   }
 
@@ -409,7 +517,7 @@ class RoomMatch {
       _danger = const {};
       _bestDanger = null;
     }
-    _queue(TurnKind.night, livingHumans);
+    _queue(TurnKind.night, _turnSeats(living));
   }
 
   /// Seats a night choice may name for the current turn's role.
@@ -682,59 +790,23 @@ class RoomMatch {
   }
 
   /// The latest public ballot of [seat] (null = abstained or never voted).
-  int? lastVoteOf(int seat) {
-    final v = game.publicEvents.where(
-      (e) => e.type == 'VOTE' && e.actor == seat,
-    );
-    return v.isEmpty ? null : v.last.target;
-  }
+  @override
+  int? lastVoteOf(int seat) => lastVoteIn(game.publicEvents, seat);
 
   /// Living players who have voted at least once (for "why did you vote").
-  List<int> askWhyTargets(int speaker) => [
-    for (final s in living)
-      if (s != speaker &&
-          game.publicEvents.any((e) => e.type == 'VOTE' && e.actor == s))
-        s,
-  ];
+  @override
+  List<int> askWhyTargets(int speaker) =>
+      askWhyTargetsIn(game.publicEvents, living, speaker);
 
   /// Today's sentences by other players that [speaker] may challenge.
-  List<FeedEntry> challengeable(int speaker) => [
-    for (final f in feed.reversed)
-      if (f.round == game.round &&
-          f.kind == FeedKind.statement &&
-          f.speaker != speaker &&
-          f.statement?.kind != StatementKind.challenge)
-        f,
-  ].take(6).toList();
+  @override
+  List<FeedEntry> challengeable(int speaker) =>
+      challengeableIn(feed, game.round, speaker);
 
-  /// Ready-made reasons for a sentence (FU-04): against the target of an
-  /// accusation or challenge, in favour of the speaker for "I am innocent"
-  /// and of the target for "I trust X".
+  /// Ready-made reasons for a sentence (FU-04).
+  @override
   List<Fact> reasonsFor(StatementKind kind, int speaker, int? target) =>
-      switch (kind) {
-        StatementKind.suspect ||
-        StatementKind.willVote ||
-        StatementKind.challenge ||
-        StatementKind.askWhyVote when target != null => factsAbout(
-          game.narrator,
-          target,
-          name,
-          against: true,
-        ),
-        StatementKind.innocent => factsAbout(
-          game.narrator,
-          speaker,
-          name,
-          against: false,
-        ),
-        StatementKind.trust when target != null => factsAbout(
-          game.narrator,
-          target,
-          name,
-          against: false,
-        ),
-        _ => const [],
-      };
+      reasonsIn(game.narrator, name, kind, speaker, target);
 
   /// A living human asks the judge (Task 1 rule 8, D-122): everyone sees
   /// the named player and the percentage.
@@ -801,7 +873,7 @@ class RoomMatch {
   List<int> _startVoteSeats() {
     phase = RoomPhase.vote;
     _ballots.clear();
-    return livingHumans;
+    return _turnSeats(living);
   }
 
   void _gotcha(List<int> suspects) {
@@ -832,7 +904,10 @@ class RoomMatch {
     );
     phase = RoomPhase.prisonBallot;
     _approvals.clear();
-    _queue(TurnKind.prison, livingHumans.where((s) => !accused.contains(s)));
+    _queue(
+      TurnKind.prison,
+      _turnSeats(living.where((s) => !accused.contains(s))),
+    );
   }
 
   // ---------------------------------------------------------------- vote
@@ -973,11 +1048,15 @@ class RoomMatch {
   /// Moves time forward: private turn timers, the discussion and the bots'
   /// sentences.
   void tick(double seconds) {
-    if (ended) return;
+    if (ended || holding) return;
     if (turnStarted) {
       turnLeft -= seconds;
       if (turnLeft <= 0) {
         final t = currentTurn!;
+        if (t.bot) {
+          endTurn(); // the bot decided; its choice is resolved with the rest
+          return;
+        }
         switch (t.kind) {
           case TurnKind.vote:
             castVote(null);
