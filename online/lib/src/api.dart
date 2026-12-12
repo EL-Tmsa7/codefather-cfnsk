@@ -39,13 +39,24 @@ class RoomInfo {
   final String id, code, status;
   String host;
   final Json settings;
-  RoomInfo(this.id, this.code, this.host, this.status, this.settings);
+
+  /// Null until the host starts the match.
+  final DateTime? startedAt;
+  RoomInfo(
+    this.id,
+    this.code,
+    this.host,
+    this.status,
+    this.settings, [
+    this.startedAt,
+  ]);
   factory RoomInfo.from(Map j) => RoomInfo(
     j['id'] as String,
     j['code'] as String,
     j['host'] as String,
     j['status'] as String,
     Map<String, Object?>.from(j['settings'] as Map? ?? const {}),
+    DateTime.tryParse(j['started_at'] as String? ?? ''),
   );
 }
 

@@ -109,7 +109,14 @@ class OnlineRoom {
   }
 
   Future<void> _loadMatch() async {
-    if (isHost && status == 'playing' && !hosting) {
+    if (isHost && status == 'playing' && !hosting && !_starting) {
+      // Everyone, the host too, was gone for a minute: the match is
+      // cancelled, not resumed (ز-5; found in the browser, 12 December).
+      if (await cloud.cancel(id)) {
+        info = await cloud.room(id);
+        _changed();
+        return;
+      }
       await _host(resume: true);
       return;
     }
@@ -283,7 +290,12 @@ class OnlineRoom {
     if (row.isEmpty) return;
     final was = info;
     info = RoomInfo.from(row);
-    if (was?.host != info!.host) _lastHostWord = DateTime.now();
+    // A new host, or the match just started: the host's silence counts
+    // from now (found in the browser, 12 December: the guest took over
+    // seconds after the start, counting from when it opened the lobby).
+    if (was?.host != info!.host || was?.status != info!.status) {
+      _lastHostWord = DateTime.now();
+    }
     if (hosting && info!.host != me) {
       // Another phone took over while this one was away.
       runner?.stop();
@@ -298,7 +310,18 @@ class OnlineRoom {
   // --------------------------------------------------------- the host
 
   /// The host pressed Start.
+  bool _starting = false;
+
   Future<void> start({int? seed}) async {
+    _starting = true;
+    try {
+      await _start(seed);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _start(int? seed) async {
     await cloud.start(id);
     info = await cloud.room(id);
     final settings = settingsFrom(info!.settings);

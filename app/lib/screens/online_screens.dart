@@ -61,7 +61,9 @@ Future<void> _enter(
       // Taken meanwhile: the lobby asks again.
     }
   }
-  await Hub.rememberRoom(code);
+  // A closed room is not offered again on the home screen.
+  final over = room.status == 'cancelled' || room.status == 'ended';
+  await Hub.rememberRoom(over ? null : code);
   final page = MaterialPageRoute<void>(
     builder: (_) => LobbyScreen(room: room, code: code),
   );
@@ -82,15 +84,13 @@ class RejoinButton extends StatefulWidget {
 }
 
 class _RejoinButtonState extends State<RejoinButton> {
-  String? code;
   bool busy = false;
+  String? get code => Hub.lastRoomCode.value;
 
   @override
   void initState() {
     super.initState();
-    Hub.lastRoom().then((c) {
-      if (mounted) setState(() => code = c);
-    });
+    Hub.lastRoom();
   }
 
   Future<void> rejoin() async {
@@ -102,19 +102,19 @@ class _RejoinButtonState extends State<RejoinButton> {
       }, replace: false);
     } catch (e) {
       await Hub.rememberRoom(null);
-      if (mounted) {
-        _say(context, arabicError(e));
-        setState(() => code = null);
-      }
+      if (mounted) _say(context, arabicError(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => code == null
-      ? const SizedBox.shrink()
-      : CfButton(busy ? 'بيرجع…' : 'ارجع للروم $code', busy ? null : rejoin);
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: Hub.lastRoomCode,
+    builder: (context, code, _) => code == null
+        ? const SizedBox.shrink()
+        : CfButton(busy ? 'بيرجع…' : 'ارجع للروم $code', busy ? null : rejoin),
+  );
 }
 
 /// C02: the host's real name and character, and the room settings.
@@ -476,9 +476,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
   @override
   Widget build(BuildContext context) {
     if (room.status == 'cancelled') {
-      return const ConnectionLostScreen(
+      // Closed in the lobby by the host, or a started match that everyone
+      // left (ز-5; the default message).
+      return ConnectionLostScreen(
         cancelled: true,
-        message: 'المضيف قفل الروم.',
+        message: room.info?.startedAt == null ? 'المضيف قفل الروم.' : null,
       );
     }
     final players = room.players.where((p) => !p.late).toList();

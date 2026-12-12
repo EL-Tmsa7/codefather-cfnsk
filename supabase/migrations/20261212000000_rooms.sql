@@ -331,8 +331,9 @@ begin
 end;
 $$;
 
--- Everyone lost the connection: the match is cancelled (ز-5). A member may
--- cancel only when the host has written nothing for 60 seconds.
+-- The host closes his lobby, or everyone lost the connection during a
+-- match: nobody (the host included) has run it for 60 seconds, and the
+-- first phone back cancels it (ز-5).
 create function public.cancel_room(p_room uuid)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -341,8 +342,10 @@ begin
   update public.rooms r set status = 'cancelled'
     where r.id = p_room and r.status in ('lobby', 'playing')
       and (
-        r.host = auth.uid()
-        or r.status = 'playing' and not exists (
+        r.status = 'lobby' and r.host = auth.uid()
+        or r.status = 'playing'
+          and r.started_at < now() - interval '60 seconds'
+          and not exists (
           select 1 from public.room_state s
           where s.room_id = p_room and s.updated_at > now() - interval '60 seconds'
         )

@@ -1,7 +1,7 @@
 -- Goal G4: room rules and who may read what (supabase test db).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(37);
 
 -- Three phones (anonymous users): host, guest, and a late spectator.
 insert into auth.users (id, aud, role, is_anonymous) values
@@ -101,5 +101,31 @@ select is(public.take_host((select room_id from r), '11111111-1111-1111-1111-111
   'a second take-over of the same old host fails');
 select is((select count(*)::int from public.room_inputs), 1, 'the new host reads all inputs');
 
+-- Cancelling: not right after the start (no state written yet), not
+-- while someone runs the match (the host included).
+reset role;
+delete from public.room_state;
+set local role authenticated;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select is(public.cancel_room((select room_id from r)), false,
+  'a match that just started cannot be cancelled');
+reset role;
+insert into public.room_state (room_id, state) values ((select room_id from r), '{}');
+update public.rooms set started_at = now() - interval '2 minutes';
+set local role authenticated;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select is(public.cancel_room((select room_id from r)), false,
+  'a match that is being run cannot be cancelled');
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select is(public.cancel_room((select room_id from r)), false,
+  'not even by the old host');
+reset role;
+alter table public.room_state disable trigger room_state_touch;
+update public.room_state set updated_at = now() - interval '61 seconds';
+alter table public.room_state enable trigger room_state_touch;
+set local role authenticated;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select is(public.cancel_room((select room_id from r)), true,
+  'nobody ran the match for a minute: the first phone back cancels it');
 select * from finish();
 rollback;

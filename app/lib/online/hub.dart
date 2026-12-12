@@ -1,4 +1,5 @@
 import 'package:codefather_online/codefather_online.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The connection of this phone to the rooms server (Goal G4).
@@ -47,10 +48,17 @@ class Hub {
   static const _lastRoom = 'cf_last_room';
 
   /// The last room this phone was in, to come back to it.
-  static Future<String?> lastRoom() async =>
-      (await SharedPreferences.getInstance()).getString(_lastRoom);
+  /// The last room's code as the home screen shows it (null: none).
+  static final lastRoomCode = ValueNotifier<String?>(null);
+
+  static Future<String?> lastRoom() async {
+    final c = (await SharedPreferences.getInstance()).getString(_lastRoom);
+    lastRoomCode.value = c;
+    return c;
+  }
 
   static Future<void> rememberRoom(String? code) async {
+    lastRoomCode.value = code;
     final p = await SharedPreferences.getInstance();
     if (code == null) {
       await p.remove(_lastRoom);

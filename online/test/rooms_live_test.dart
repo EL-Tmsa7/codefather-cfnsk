@@ -271,8 +271,14 @@ void main() {
       () => ra.players.length == 2 && ra.players.every((p) => p.picked),
       what: 'picked',
     );
+    // A long lobby must not count as host silence once the match starts
+    // (found in the browser: the guest took over seconds after the start).
+    await Future<void>.delayed(const Duration(seconds: 12));
     await ra.start();
     await until(() => rb.match?.loaded == true, what: 'guest sees');
+    await Future<void>.delayed(const Duration(seconds: 12));
+    expect(rb.hosting, isFalse, reason: 'the host is running the match');
+    expect(ra.hosting, isTrue);
     // The host's app goes to the background: still connected, silent.
     ra.runner!.stop();
     final silent = DateTime.now();
