@@ -366,6 +366,11 @@ Map<String, GymJudge> judges() => {
     (cp, s) => informantJ5(cp, s, w: j4.informantJ4()),
   ),
   'blind': GymJudge(PlayableLevel.dumb, (cp, s) => j3.base(s, cp)),
+  // G5: the frozen Task 1 judges, so the experiments screen can show all
+  // seven judges over the same 13 styles (they use no tuning).
+  'rookie': GymJudge(PlayableLevel.easy, (cp, s) => j3.base(s, cp)),
+  'mentor': GymJudge(PlayableLevel.medium, (cp, s) => j3.base(s, cp)),
+  'boss': GymJudge(PlayableLevel.hard, (cp, s) => j3.base(s, cp)),
   'scout_J4': GymJudge(
     PlayableLevel.easy,
     (cp, s) => j3.alt(s, JudgeAlgo.easy2, j4.scoutJ4(), cp),

@@ -314,7 +314,7 @@ void main() {
 
     // Experiments.
     await tapText(tester, 'التجارب');
-    expect(find.text('شغّل ماتش'), findsOneWidget);
+    expect(find.text('الأرقام المحفوظة'), findsOneWidget);
     await back();
 
     // Settings → spectator and the connection screens.

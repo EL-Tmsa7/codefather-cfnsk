@@ -1,0 +1,6 @@
+Analyzing core...
+No issues found!
+01:59 +136: test\g4_online_test.dart: one phone: ready waits for the bots, and is taken back
+01:59 +137: test\g4_online_test.dart: 200 online matches with careless players end without an error
+online outcomes {Outcome.mafia: 141, Outcome.village: 59}, mean length 10.7 minutes
+06:29 +138: All tests passed!

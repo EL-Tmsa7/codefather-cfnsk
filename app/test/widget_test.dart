@@ -15,14 +15,16 @@ void main() {
     expect(dir, TextDirection.rtl);
   });
 
-  testWidgets('experiments: result names its judge and clears on change', (
+  testWidgets('experiments: replay names its judge and clears on change', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: ExperimentsScreen()));
+    await tester.tap(find.text('ماتش وشك القاضي'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('شغّل ماتش'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.textContaining('القاضي: الكود فاذر'), findsOneWidget);
-    await tester.tap(find.text('مافيا ذكية'));
+    await tester.enterText(find.byKey(const Key('replay-seed')), '43');
     await tester.pump();
     expect(find.text('اختار القاضي وشغّل ماتش'), findsOneWidget);
   });

@@ -1,0 +1,8 @@
+judge,matches,village_pct,margin95,announced,wrong
+blind,2000,72.95,1.95,0,0  (1s)
+rookie,2000,79.05,1.78,0,0  (1s)
+mentor,2000,81.70,1.69,0,0  (1s)
+boss,2000,79.90,1.76,10,0  (2s)
+scout,2000,86.00,1.52,0,0  (1s)
+informant,2000,86.40,1.50,0,0  (43s)
+codefather,2000,92.05,1.19,713,0  (113s)
