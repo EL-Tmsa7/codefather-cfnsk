@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Online rooms (G4) talk to the Supabase server. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Codefather"
         android:name="${applicationName}"
