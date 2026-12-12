@@ -16,6 +16,13 @@ class OnlineRoom {
   /// takes over (decision 25).
   static const hostGrace = Duration(seconds: 6);
 
+  /// The host writes the public state at least every 2 seconds. A host
+  /// that is still connected but silent this long (its app is in the
+  /// background, its screen is off) is replaced too (found in the browser,
+  /// 12 December: a hidden tab ran about once a minute).
+  static const hostSilence = Duration(seconds: 10);
+  DateTime _lastHostWord = DateTime.now();
+
   OnlineRoom(this.cloud, this.id);
 
   RoomInfo? info;
@@ -113,7 +120,15 @@ class OnlineRoom {
         .select()
         .eq('room_id', id)
         .maybeSingle();
-    if (st != null) m.applyPublic(Map<String, Object?>.from(st['state']));
+    if (st != null) {
+      final at = DateTime.tryParse(st['updated_at'] as String? ?? '');
+      // A state written long ago does not count as the host speaking now.
+      if (at == null ||
+          DateTime.now().toUtc().difference(at.toUtc()) < hostSilence) {
+        _lastHostWord = DateTime.now();
+      }
+      m.applyPublic(Map<String, Object?>.from(st['state']));
+    }
     final pv = await cloud.db
         .from('room_private')
         .select()
@@ -182,6 +197,7 @@ class OnlineRoom {
         callback: (p) {
           final m = match;
           if (hosting || m == null || p.newRecord.isEmpty) return;
+          _lastHostWord = DateTime.now();
           m.applyPublic(Map<String, Object?>.from(p.newRecord['state']));
           if (m.feed.length < m.feedLen || m.publicLog.length < m.logLen) {
             _fetchLog();
@@ -267,6 +283,7 @@ class OnlineRoom {
     if (row.isEmpty) return;
     final was = info;
     info = RoomInfo.from(row);
+    if (was?.host != info!.host) _lastHostWord = DateTime.now();
     if (hosting && info!.host != me) {
       // Another phone took over while this one was away.
       runner?.stop();
@@ -328,15 +345,21 @@ class OnlineRoom {
       _hostMissing = null;
       return;
     }
-    if (online.containsKey(i.host)) {
+    final now = DateTime.now();
+    final silent = now.difference(_lastHostWord) > hostSilence;
+    if (online.containsKey(i.host) && !silent) {
       _hostMissing = null;
       return;
     }
-    final now = DateTime.now();
     _hostMissing ??= now;
-    if (now.difference(_hostMissing!) < hostGrace || _taking) return;
+    if (!silent && now.difference(_hostMissing!) < hostGrace) return;
+    if (_taking) return;
     final candidates =
-        players.where((p) => !p.late && online.containsKey(p.uid)).toList()
+        players
+            .where(
+              (p) => !p.late && p.uid != i.host && online.containsKey(p.uid),
+            )
+            .toList()
           ..sort((a, b) {
             final c = online[a.uid]!.compareTo(online[b.uid]!);
             return c != 0 ? c : a.uid.compareTo(b.uid);
@@ -355,6 +378,7 @@ class OnlineRoom {
     } finally {
       _taking = false;
       _hostMissing = null;
+      _lastHostWord = DateTime.now();
       _changed();
     }
   }

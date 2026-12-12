@@ -253,4 +253,41 @@ void main() {
     expect(await b2.joinRoom(code, 'سلمى'), id);
     await b2.dispose();
   });
+
+  test('a host that stays connected but goes silent is replaced', () async {
+    final (id, code) = await a.createRoom('أحمد', {
+      'turn': 6,
+      'discussion': 16,
+      'bot': .5,
+    });
+    await b.joinRoom(code, 'سلمى');
+    final ra = OnlineRoom(a, id), rb = OnlineRoom(b, id);
+    await ra.open();
+    await rb.open();
+    await until(() => ra.connected && rb.connected, what: 'connected');
+    await ra.pick(7);
+    await rb.pick(8);
+    await until(
+      () => ra.players.length == 2 && ra.players.every((p) => p.picked),
+      what: 'picked',
+    );
+    await ra.start();
+    await until(() => rb.match?.loaded == true, what: 'guest sees');
+    // The host's app goes to the background: still connected, silent.
+    ra.runner!.stop();
+    final silent = DateTime.now();
+    await until(
+      () => rb.hosting,
+      timeout: const Duration(seconds: 40),
+      what: 'the guest takes over from a silent host',
+    );
+    final took = DateTime.now().difference(silent);
+    // ignore: avoid_print
+    print('silent host replaced after ${took.inMilliseconds} ms');
+    expect(took, lessThan(const Duration(seconds: 25)));
+    expect(ra.connected, isTrue);
+    await until(() => ra.info?.host == b.uid, what: 'old host sees the change');
+    await ra.close();
+    await rb.close();
+  });
 }
