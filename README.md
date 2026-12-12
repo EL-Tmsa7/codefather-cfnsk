@@ -5,6 +5,7 @@ A Mafia game (15 players, 3 Mafia, one Detective, one Doctor) with a Dart simula
 - `core/` the game engine, bots, judges, simulations and experiment runners, with tests.
 - `app/` the Flutter app. See [`app/README.md`](app/README.md) for what it does and how to run it.
 - `online/` the online-room package (Supabase), and `supabase/` the database, row-level security and its tests.
+- `slides/` the discussion slides (CS313, discussion 123): [PDF](slides/Codefather_discussion_deck.pdf) and [PowerPoint](slides/Codefather_discussion_deck.pptx).
 - `results/` the numbers behind every table of the report. `results/final/` holds the two summary CSV files (`experiments_7_judges_13_styles.csv`, `all_stages_summary.csv`) and the script that builds them.
 
 ## Test the game engine
