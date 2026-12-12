@@ -408,7 +408,11 @@ class Cunning {
     if (q.carelessRate > 0 && rng.nextDouble() < q.carelessRate) {
       final others = living.where((m) => m != seat).toList();
       _count('careless');
-      return MafiaMove('ACCUSE', others[rng.nextInt(others.length)], 'careless');
+      return MafiaMove(
+        'ACCUSE',
+        others[rng.nextInt(others.length)],
+        'careless',
+      );
     }
     final notes = village(public, game.round, living);
     final doomed = doomedTeammate(notes, mafia);

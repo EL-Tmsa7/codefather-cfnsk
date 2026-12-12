@@ -622,6 +622,12 @@ class RemoteMatch implements MatchView {
     phaseFeed = j['phaseFeed'] as int;
     feedLen = j['feedLen'] as int;
     logLen = j['logLen'] as int;
+    // A phone that took over as host rebuilt the match from the saved
+    // inputs and may be a few seconds behind: lines past its count go.
+    if (feed.length > feedLen) feed.removeRange(feedLen, feed.length);
+    if (publicLog.length > logLen) {
+      publicLog.removeRange(logLen, publicLog.length);
+    }
     final g = j['gate'];
     gateNeed = g == null ? const [] : _ints(_map(g)['need']);
     gateAcked = g == null ? const [] : _ints(_map(g)['acked']);

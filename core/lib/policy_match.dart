@@ -683,9 +683,7 @@ Match runPolicyMatch(
             (hardOpeningVoteScale != null || onHardOpeningComparison != null)) {
           final candidate =
               named?.where(living.contains).firstOrNull ??
-              hardTarget(
-                openingRaw(feasible, events),
-              );
+              hardTarget(openingRaw(feasible, events));
           onHardOpeningComparison?.call(
             game.roles[shared] == Role.mafia,
             game.roles[candidate] == Role.mafia,

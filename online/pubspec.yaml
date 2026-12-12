@@ -1,0 +1,11 @@
+name: codefather_online
+description: Online rooms for Codefather (Goal G4) on Supabase.
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  codefather_core:
+    path: ../core
+  supabase: ^2.16.6
+dev_dependencies:
+  test: ^1.30.0

@@ -49,6 +49,7 @@ create table public.room_host (
   room_id uuid primary key references public.rooms on delete cascade,
   seed bigint not null,
   humans jsonb not null,  -- [{uid, name, character}] in seat-taking order
+  settings jsonb not null default '{}',
   steps int not null default 0,
   updated_at timestamptz not null default now()
 );
@@ -97,7 +98,7 @@ create table public.room_reactions (
   id bigint generated always as identity primary key,
   room_id uuid not null references public.rooms on delete cascade,
   uid uuid not null default auth.uid() references auth.users on delete cascade,
-  emoji text not null check (emoji in ('😂', '😱', '🤔', '👏', '😡', '🔥', '👀', '💀')),
+  emoji text not null check (emoji in ('😂', '😱', '👏', '🔥', '🤔', '😢')),
   created_at timestamptz not null default now()
 );
 
@@ -214,6 +215,22 @@ $$;
 create trigger room_picks_mark after insert or update or delete on public.room_picks
   for each row execute function public.mark_picked();
 
+-- The server's time of every public or private update: a match whose host
+-- wrote nothing for 60 seconds was left by everyone (ز-5).
+create function public.touch() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+create trigger room_state_touch before insert or update on public.room_state
+  for each row execute function public.touch();
+create trigger room_private_touch before insert or update on public.room_private
+  for each row execute function public.touch();
+create trigger room_host_touch before insert or update on public.room_host
+  for each row execute function public.touch();
+
 -- ----------------------------------------------------------- functions
 
 -- A new room with a six-letter code (ز-2); the creator is the host.
@@ -325,7 +342,7 @@ begin
     where r.id = p_room and r.status in ('lobby', 'playing')
       and (
         r.host = auth.uid()
-        or not exists (
+        or r.status = 'playing' and not exists (
           select 1 from public.room_state s
           where s.room_id = p_room and s.updated_at > now() - interval '60 seconds'
         )

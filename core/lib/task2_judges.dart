@@ -116,9 +116,7 @@ class Easy2Judge {
         named.add((a, t));
         (namers[t] ??= {}).add(a);
       }
-      final living = seats
-          .where((s) => !f.nightVictims.contains(s))
-          .toList();
+      final living = seats.where((s) => !f.nightVictims.contains(s)).toList();
       for (final s in seats) {
         final silent = living.where(
           (q) => q != s && !named.contains((s, q)) && !named.contains((q, s)),

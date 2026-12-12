@@ -354,23 +354,18 @@ class ReversePlanner implements TeamModel {
     ],
   );
 
-  Map<int, double> _claimNotes(_Day d, int index, int m, int t) => _notesAt(
-    'C|${d.round}|${_rc[index]}|$m|$t',
-    index,
-    d.round,
-    d.living,
-    [
-      Event(
-        0,
-        d.round,
-        'DAY',
-        'CLAIM_CHECK',
-        actor: m,
-        target: t,
-        result: 'MAFIA',
-      ),
-    ],
-  );
+  Map<int, double> _claimNotes(_Day d, int index, int m, int t) =>
+      _notesAt('C|${d.round}|${_rc[index]}|$m|$t', index, d.round, d.living, [
+        Event(
+          0,
+          d.round,
+          'DAY',
+          'CLAIM_CHECK',
+          actor: m,
+          target: t,
+          result: 'MAFIA',
+        ),
+      ]);
 
   static double _risk(Map<int, double> notes, Iterable<int> mafia) =>
       Cunning.risk(notes, mafia);
@@ -464,10 +459,7 @@ class ReversePlanner implements TeamModel {
     var sell = 0.0;
     if (e.type == 'ACCUSE' && e.target != null && mates.contains(e.target)) {
       final free = vote != null && !_guided.contains(d.round);
-      sell =
-          p.sellRate /
-          mates.length *
-          (free ? _intention(d, team, vote) : 1);
+      sell = p.sellRate / mates.length * (free ? _intention(d, team, vote) : 1);
     }
     return sell + (1 - p.sellRate) * play;
   }
@@ -647,16 +639,15 @@ class ReversePlanner implements TeamModel {
               key,
               () => _innocentDay(d, s, g, i, vote),
             );
-            l += log(
-              (1 - p.stray) * pr + p.stray * _uniform(d, s, i, vote),
-            );
+            l += log((1 - p.stray) * pr + p.stray * _uniform(d, s, i, vote));
           }
         }
         perTrust.add(l);
       }
       final top = perTrust.reduce(max);
       out[s] =
-          top + log(perTrust.map((x) => exp(x - top)).reduce((a, b) => a + b) / 3);
+          top +
+          log(perTrust.map((x) => exp(x - top)).reduce((a, b) => a + b) / 3);
     }
     return out;
   }
@@ -802,10 +793,7 @@ class ReversePlanner implements TeamModel {
   /// J5 style fit: for the real [team], every night kill and every member
   /// day as (kind, probability under this style without stray, the uniform
   /// share that [ReverseParams.stray] mixes in).
-  List<(String, double, double)> explainMafia(
-    List<Event> pub,
-    List<int> team,
-  ) {
+  List<(String, double, double)> explainMafia(List<Event> pub, List<int> team) {
     _timeline(pub);
     final out = <(String, double, double)>[];
     for (final n in _nights) {
