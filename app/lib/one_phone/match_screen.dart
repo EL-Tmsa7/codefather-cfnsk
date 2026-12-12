@@ -201,6 +201,14 @@ class _MatchScreenState extends State<MatchScreen> {
     }
   }
 
+  /// Who died in the night that just ended (null when nobody died).
+  int? _nightVictim() {
+    final death = m.game.narrator.lastWhere(
+      (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
+    );
+    return death.type == 'DEATH_ANNOUNCE' ? death.target : null;
+  }
+
   /// The narrator moments and the pauses, before the normal screens.
   Widget? _pause() {
     final t = m.currentTurn;
@@ -237,6 +245,7 @@ class _MatchScreenState extends State<MatchScreen> {
           body: VillageBoard(
             m,
             night: true,
+            hiddenDeaths: {?_nightVictim()},
             bottom: _bottomPanel([
               const Panel(
                 child: Text(

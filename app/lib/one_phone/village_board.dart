@@ -36,6 +36,10 @@ class VillageBoard extends StatelessWidget {
   /// speaker's chair until the next one (Ahmed, 12 December, T2-F45).
   final FeedEntry? bubble;
 
+  /// Players drawn as still alive: the night's victim during the night
+  /// passing, so the death shows only in the morning (found 12 December).
+  final Set<int> hiddenDeaths;
+
   /// Drawn on top of the selected chair (the knife, the shield).
   final Widget? selectedEffect;
 
@@ -56,6 +60,7 @@ class VillageBoard extends StatelessWidget {
     this.badges = const {},
     this.speaker,
     this.bubble,
+    this.hiddenDeaths = const {},
     this.selectedEffect,
     this.top,
     this.bottom,
@@ -280,7 +285,8 @@ class _Seat extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = board.match;
     final info = m.seats[seat]!;
-    final alive = m.game.alive.contains(seat);
+    final alive =
+        m.game.alive.contains(seat) || board.hiddenDeaths.contains(seat);
     final canTap = board.choices?.contains(seat) ?? false;
     final dimmed = alive && board.choices != null && !canTap;
     final isSelected = board.selected == seat;

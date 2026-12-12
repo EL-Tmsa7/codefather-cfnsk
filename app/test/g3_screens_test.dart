@@ -2,6 +2,7 @@
 import 'package:codefather_core/room.dart';
 import 'package:codefather_demo/audio/sound.dart';
 import 'package:codefather_demo/one_phone/match_screen.dart';
+import 'package:codefather_demo/one_phone/widgets.dart';
 import 'package:codefather_demo/screens/home.dart';
 import 'package:codefather_demo/ui/fx.dart';
 import 'package:codefather_demo/ui/kit.dart';
@@ -211,6 +212,21 @@ void main() {
       await tester.pump();
       expect(find.text('🌙 القرية نايمة… والليل بيعدّي'), findsOneWidget);
       expect(sound.effects, isNot(contains(Sound.rooster)));
+      // Nobody learns the victim before the morning: no role on the chair.
+      final victim = m.game.narrator
+          .lastWhere(
+            (e) => e.type == 'DEATH_ANNOUNCE' || e.type == 'NO_DEATH_ANNOUNCE',
+          )
+          .target;
+      if (victim != null) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('seat$victim')),
+            matching: find.text(roleName(m.roleOf(victim))),
+          ),
+          findsNothing,
+        );
+      }
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 800));
       // Morning: the rooster, and the button waits while the line is read.
