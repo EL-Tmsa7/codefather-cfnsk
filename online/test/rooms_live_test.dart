@@ -210,7 +210,9 @@ void main() {
         'rebuilt at step ${rb.runner!.om.steps} (host was at $stepsBefore)',
       );
       expect(rb.isHost, isTrue);
-      expect(rb.runner!.om.steps, greaterThanOrEqualTo(stepsBefore - 40));
+      // The host saves its step every 3 real seconds and this test runs 4
+      // times faster: up to (3 + 1) s x 4 / 0.25 s = 64 steps behind.
+      expect(rb.runner!.om.steps, greaterThanOrEqualTo(stepsBefore - 64));
 
       // The old host comes back on the same phone: his seat waits for him.
       final a2 = OnlineRoom(a, id);
