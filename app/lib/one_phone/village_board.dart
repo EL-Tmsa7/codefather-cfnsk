@@ -33,7 +33,7 @@ class VillageBoard extends StatelessWidget {
   final int? speaker;
 
   /// The last line said, shown in a bubble above (or under) the
-  /// speaker's chair until the next one (Ahmed, 12 December, T2-F45).
+  /// speaker's chair until the next one (Ahmed, 12 December).
   final FeedEntry? bubble;
 
   /// Players drawn as still alive: the night's victim during the night

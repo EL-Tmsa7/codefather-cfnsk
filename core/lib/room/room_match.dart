@@ -65,7 +65,7 @@ class RoomSettings {
     this.story = StorySetting.short,
     this.turnSeconds = 60,
     // 5 minutes and a bot about every 5 seconds: Ahmed could not follow
-    // the bots at 120 seconds and 2.5 seconds (12 December, T2-F45).
+    // the bots at 120 seconds and 2.5 seconds (12 December).
     this.discussionSeconds = 300,
     this.botTalkStart = 2,
     this.botTalkGap = 5,
