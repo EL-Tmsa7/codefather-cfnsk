@@ -1025,7 +1025,12 @@ class _MatchScreenState extends State<MatchScreen> {
             children: [
               _topBar(
                 start: _who(me),
-                end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
+                end: SunTimer(
+                  left: m.turnLeft,
+                  total: online
+                      ? m.settings.secondsFor(TurnKind.prison, bot: false)
+                      : m.settings.turnSeconds,
+                ),
               ),
               Text(
                 'صندوق السجن',
@@ -1228,11 +1233,15 @@ class _MatchScreenState extends State<MatchScreen> {
             Row(
               children: [
                 Expanded(
+                  // Everyone, bots too, must be ready; pressed by mistake,
+                  // it is taken back by pressing again (Ahmed, 12 December).
                   child: CfButton(
-                    online
-                        ? 'جاهز للتصويت ${rm.readySeats.length}/${humans.length}'
-                        : 'كلنا جاهزين للتصويت',
-                    online && rm.isReady ? null : () => act(m.endDiscussion),
+                    m.readyPressed
+                        ? 'مش جاهز (${m.readyCount}/${m.readyTotal})'
+                        : online
+                        ? 'جاهز للتصويت ${m.readyCount}/${m.readyTotal}'
+                        : 'كلنا جاهزين ${m.readyCount}/${m.readyTotal}',
+                    () => act(m.toggleReady),
                     outlined: true,
                     height: 46,
                   ),

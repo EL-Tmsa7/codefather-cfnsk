@@ -107,7 +107,30 @@ Future<void> uiStep(WidgetTester tester, RoomMatch m) async {
           await tapText(tester, 'ابعت');
           expect(find.text(StatementKind.pass.label), findsNothing);
         }
-        await tapText(tester, 'كلنا جاهزين للتصويت');
+        Future<void> tapReady(String label) async {
+          final f = find.textContaining(label);
+          await tester.ensureVisible(f.first);
+          await tester.pumpAndSettle();
+          await tester.tap(f.first);
+          await tester.pumpAndSettle();
+        }
+        if (!m.botsQuiet) {
+          // Ready while the bots still talk: the discussion goes on, and a
+          // second press takes it back (Ahmed, 12 December).
+          await tapReady('كلنا جاهزين');
+          expect(m.phase, RoomPhase.discussion);
+          expect(find.textContaining('مش جاهز'), findsOneWidget);
+          await tapReady('مش جاهز');
+          expect(m.readyPressed, isFalse);
+          for (var i = 0; i < 400 && !m.botsQuiet; i++) {
+            m.tick(1);
+          }
+          // Time moved outside the screen: draw it again.
+          await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+          await tester.pumpAndSettle();
+          if (m.phase != RoomPhase.discussion) return;
+        }
+        await tapReady('كلنا جاهزين');
       case RoomPhase.verdict:
         if (find.text('دوس عشان تسرّع').evaluate().isNotEmpty) {
           await passGate(tester);

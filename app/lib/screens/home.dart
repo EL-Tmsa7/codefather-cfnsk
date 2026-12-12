@@ -90,18 +90,25 @@ class _HomeScreenState extends State<HomeScreen> {
                               Art.logo,
                               height: min(220, box.maxHeight * .3),
                             ),
-                            const Text(
-                              'CODEFATHER',
-                              textDirection: TextDirection.ltr,
-                              style: TextStyle(
-                                fontFamily: CfFonts.latin,
-                                fontSize: 44,
-                                fontWeight: FontWeight.w700,
-                                color: CfColors.text,
-                                letterSpacing: 1.5,
-                                shadows: [
-                                  Shadow(blurRadius: 12, color: Colors.black),
-                                ],
+                            // One line on every phone width (on Ahmed's
+                            // phone the R fell to a second line).
+                            const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'CODEFATHER',
+                                maxLines: 1,
+                                softWrap: false,
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  fontFamily: CfFonts.latin,
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w700,
+                                  color: CfColors.text,
+                                  letterSpacing: 1.5,
+                                  shadows: [
+                                    Shadow(blurRadius: 12, color: Colors.black),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

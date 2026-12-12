@@ -602,21 +602,68 @@ void main() {
     );
   });
 
-  test('the discussion ends when every living human is ready', () {
+  // DECISIONS "Bots are ready to vote too".
+  test('the discussion ends when every human and every bot is ready; a '
+      'human can take it back', () {
     final o = OnlineMatch(three, seed: 11);
-    while (o.match.phase != RoomPhase.discussion) {
-      for (final s in o.match.humanSeats) {
+    final m = o.match;
+    while (m.phase != RoomPhase.discussion) {
+      for (final s in m.humanSeats) {
         o.apply(OnlineInput(s, 'ack'));
+        if (m.nightWaiting.contains(s)) o.apply(OnlineInput(s, 'done'));
       }
       o.advance();
     }
-    final humans = o.match.livingHumans;
-    for (final s in humans.skip(1)) {
+    final humans = m.livingHumans;
+    expect(m.botsQuiet, isFalse); // the bots have not spoken yet
+    for (final s in humans) {
       o.apply(OnlineInput(s, 'ready'));
     }
-    expect(o.match.phase, RoomPhase.discussion);
+    expect(m.phase, RoomPhase.discussion, reason: 'the bots still talk');
+    expect(
+      o.publicState()['readyBots'],
+      lessThan(m.living.length - humans.length),
+    );
+    // Taken back by mistake.
+    expect(o.apply(OnlineInput(humans.first, 'ready', {'on': false})), isTrue);
+    while (!m.botsQuiet) {
+      o.advance();
+    }
+    o.advance();
+    expect(m.phase, RoomPhase.discussion, reason: 'one human is not ready');
+    expect(
+      o.publicState()['readyBots'],
+      m.living.where((x) => m.seats[x]!.isBot).length,
+    );
     o.apply(OnlineInput(humans.first, 'ready'));
-    expect(o.match.phase, isNot(RoomPhase.discussion));
+    expect(m.phase, isNot(RoomPhase.discussion));
+  });
+
+  test('one phone: ready waits for the bots, and is taken back', () {
+    final m = RoomMatch(three, seed: 11);
+    while (m.phase != RoomPhase.discussion) {
+      final t = m.currentTurn;
+      if (t != null) {
+        m.startTurn();
+        if (t.kind == TurnKind.vote) {
+          m.castVote(null);
+        } else {
+          m.endTurn();
+        }
+      } else {
+        m.continueGame();
+      }
+    }
+    m.toggleReady();
+    expect(m.phase, RoomPhase.discussion);
+    m.toggleReady();
+    expect(m.readyPressed, isFalse);
+    for (var i = 0; i < 400 && !m.botsQuiet; i++) {
+      m.tick(1);
+    }
+    expect(m.phase, RoomPhase.discussion);
+    m.toggleReady();
+    expect(m.phase, isNot(RoomPhase.discussion));
   });
 
   test('200 online matches with careless players end without an error', () {

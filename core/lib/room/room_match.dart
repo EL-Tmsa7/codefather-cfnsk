@@ -72,9 +72,9 @@ class RoomSettings {
   /// Online: the night is one shared time (Ahmed: «دقيقة ونص»).
   final double nightSeconds;
 
-  /// Online vote: a human's turn and a bot's (Ahmed, 12 December: «لو بوت
-  /// يبقى معاه خمس ثواني لو بشر عادي زيي كدا يبقى 15»). The prison ballot
-  /// keeps [turnSeconds] and [botTurnSeconds].
+  /// Online vote and prison ballot: a human's turn and a bot's (Ahmed, 12
+  /// December: «لو بوت يبقى معاه خمس ثواني لو بشر عادي زيي كدا يبقى 15»,
+  /// and the prison ballot «زي التصويت»).
   final double voteSeconds, botVoteSeconds;
 
   /// Online: the wait after a sentence before the next (Ahmed: «10 ثواني»);
@@ -118,7 +118,8 @@ class RoomSettings {
   );
 
   /// The length of an online turn.
-  double secondsFor(TurnKind kind, {required bool bot}) => kind == TurnKind.vote
+  double secondsFor(TurnKind kind, {required bool bot}) =>
+      kind == TurnKind.vote || kind == TurnKind.prison
       ? (bot ? botVoteSeconds : voteSeconds)
       : (bot ? botTurnSeconds : turnSeconds);
 }
@@ -747,6 +748,7 @@ class RoomMatch implements MatchView {
     discussionLeft = settings.discussionSeconds;
     discussionAlive[game.round] = {...game.alive};
     askedToday = false;
+    humansReady = false;
     hintTarget = null;
     lastHint = null;
     _replied.clear();
@@ -968,6 +970,41 @@ class RoomMatch implements MatchView {
 
   /// Everyone is ready, or the 120 seconds ended. Remaining bot sentences
   /// are said first so each bot keeps its one main sentence.
+  // Ready to vote (Ahmed, 12 December): the discussion ends when every
+  // living human and every bot is ready, or when its time runs out. A bot
+  // is ready once it has said its sentence and its replies.
+
+  /// One phone: "we are all ready", pressed again to take it back.
+  bool humansReady = false;
+
+  /// A bot is ready when nothing of its own is still to be said.
+  bool botReady(int seat) => !_botQueue.any((b) => b.seat == seat);
+
+  /// Every bot has finished talking.
+  bool get botsQuiet => _botQueue.isEmpty;
+
+  int get readyBots => [
+    for (final s in living)
+      if (seats[s]!.isBot && botReady(s)) s,
+  ].length;
+
+  @override
+  int get readyCount => readyBots + (humansReady ? livingHumans.length : 0);
+  @override
+  int get readyTotal => living.length;
+  @override
+  bool get readyPressed => humansReady;
+
+  /// One phone: the humans are ready (or take it back); the discussion ends
+  /// as soon as the bots are ready too.
+  @override
+  void toggleReady() {
+    if (phase != RoomPhase.discussion) throw StateError('Not discussing');
+    humansReady = !humansReady;
+    if (humansReady && botsQuiet && !settings.online) endDiscussion();
+  }
+
+  /// Ends the discussion now (its time ran out, or everyone is ready).
   void endDiscussion() {
     if (phase != RoomPhase.discussion) throw StateError('Not discussing');
     for (final b in [..._botQueue]..sort((a, b) => a.at.compareTo(b.at))) {
@@ -1210,7 +1247,9 @@ class RoomMatch implements MatchView {
       }
     }
     if (!botsDone && !_botQueue.any((b) => b.main)) botsDone = true;
-    if (discussionLeft <= 0 || (botsDone && livingHumans.isEmpty)) {
+    if (discussionLeft <= 0 ||
+        (botsDone && livingHumans.isEmpty) ||
+        (humansReady && botsQuiet && !settings.online)) {
       endDiscussion();
     }
   }

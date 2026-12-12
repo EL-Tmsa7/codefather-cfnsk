@@ -82,6 +82,13 @@ abstract interface class MatchView {
   double talkWait(int seat);
   bool owesReply(int seat);
 
+  /// Ready to vote: players and bots ready, out of the living; whether this
+  /// phone pressed; press or take back.
+  int get readyCount;
+  int get readyTotal;
+  bool get readyPressed;
+  void toggleReady();
+
   // Actions.
   void startTurn();
   void endTurn();

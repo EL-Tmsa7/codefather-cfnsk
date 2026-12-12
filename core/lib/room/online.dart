@@ -304,6 +304,8 @@ class OnlineMatch {
               !m.livingHumans.contains(seat)) {
             return false;
           }
+          // {'on': false} takes it back (pressed by mistake).
+          if (i.data['on'] == false) return ready.remove(seat);
           return ready.add(seat);
         case 'night':
           m.confirmNightFor(seat, i.data['t'] as int?);
@@ -412,7 +414,7 @@ class OnlineMatch {
         ready.clear();
       }
       final need = m.livingHumans;
-      if (need.isNotEmpty && need.every(ready.contains)) {
+      if (need.isNotEmpty && need.every(ready.contains) && m.botsQuiet) {
         m.endDiscussion();
         _sync();
       }
@@ -472,6 +474,7 @@ class OnlineMatch {
               'left': gateLeft,
             },
       'ready': [...ready]..sort(),
+      'readyBots': m.phase == RoomPhase.discussion ? m.readyBots : 0,
       'summary': s == null ? null : _summaryJson(s),
     };
   }
@@ -582,6 +585,15 @@ class RemoteMatch implements MatchView {
   double gateLeft = 0;
   bool get gateOpen => gateNeed.isNotEmpty || gateLeft > 0;
   List<int> readySeats = const [];
+  int _readyBots = 0;
+  @override
+  int get readyCount => readySeats.length + _readyBots;
+  @override
+  int get readyTotal => living.length;
+  @override
+  bool get readyPressed => isReady;
+  @override
+  void toggleReady() => send('ready', {'on': !isReady});
   final _revealed = <int, Role>{};
 
   // Private.
@@ -673,6 +685,7 @@ class RemoteMatch implements MatchView {
     gateAcked = g == null ? const [] : _ints(_map(g)['acked']);
     gateLeft = g == null ? 0 : _num(_map(g)['left'], 0);
     readySeats = _ints(j['ready']);
+    _readyBots = j['readyBots'] as int? ?? 0;
     summary = j['summary'] == null ? null : _summaryFrom(_map(j['summary']));
     _syncTurn();
   }
