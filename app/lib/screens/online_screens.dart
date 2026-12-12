@@ -737,9 +737,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             ),
           ),
         if (m != null && !lost)
+          // Under the top rows, on the side away from the titles.
           PositionedDirectional(
-            start: 8,
-            top: MediaQuery.of(context).padding.top + 58,
+            end: 8,
+            top: MediaQuery.of(context).padding.top + 104,
             child: Material(
               color: Colors.transparent,
               child: Row(

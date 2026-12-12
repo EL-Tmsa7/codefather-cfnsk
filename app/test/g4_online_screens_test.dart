@@ -128,8 +128,7 @@ void main() {
       } else if (find.text('دوس عشان تسرّع').evaluate().isNotEmpty) {
         await tester.tap(find.text('دوس عشان تسرّع'));
         await tester.pumpAndSettle();
-      } else if (copy.phase == RoomPhase.roleReveal) {
-        expect(find.text('دورك'), findsOneWidget);
+      } else if (find.text('دورك').evaluate().isNotEmpty) {
         await tapText(tester, 'تمام');
       } else if (copy.holding) {
         await tapText(tester, 'كمّل');
@@ -164,7 +163,7 @@ void main() {
           await tapText(tester, StatementKind.pass.label);
           await tapText(tester, 'ابعت');
         }
-        await tester.tap(find.textContaining('أنا جاهز للتصويت'));
+        await tester.tap(find.textContaining('جاهز للتصويت'));
         await tester.pumpAndSettle();
       }
       sync();

@@ -124,6 +124,20 @@ class _MatchScreenState extends State<MatchScreen> {
   StreamSubscription<void>? changes;
   int? hintShownRound;
 
+  /// Online: this phone has seen its role card. The card stays until the
+  /// player presses, even if the others went on (found 12 December: the
+  /// card vanished when the waiting time ran out).
+  bool roleSeen = false;
+
+  void _roleOk() {
+    if (!online) {
+      act(m.endTurn);
+      return;
+    }
+    setState(() => roleSeen = true);
+    if (rm.gateNeed.contains(me) && !rm.acked) rm.ack();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -383,8 +397,13 @@ class _MatchScreenState extends State<MatchScreen> {
   // ------------------------------------------------------------- online
 
   Widget _buildOnline(PrivateTurn? t, Verdict? v) {
+    if (me != null &&
+        !roleSeen &&
+        m.round == 1 &&
+        (m.phase == RoomPhase.roleReveal || m.phase == RoomPhase.night)) {
+      return _roleCard(me!, m.roleOf(me!));
+    }
     if (m.phase == RoomPhase.roleReveal) {
-      if (me != null && !rm.acked) return _roleCard(me!, m.roleOf(me!));
       return _waiting('الكل بيشوف دوره…');
     }
     if (m.holding) {
@@ -644,7 +663,11 @@ class _MatchScreenState extends State<MatchScreen> {
           children: [
             _topBar(
               start: _who(me),
-              end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
+              end: !online
+                  ? SunTimer(left: m.turnLeft, total: m.settings.turnSeconds)
+                  : m.phase == RoomPhase.roleReveal
+                  ? SunTimer(left: rm.gateLeft, total: OnlineMatch.gateSeconds)
+                  : null,
             ),
             Text('دورك', style: titleStyle(size: 38)),
             Expanded(
@@ -699,7 +722,7 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: CfButton('تمام', () => act(online ? rm.ack : m.endTurn)),
+              child: CfButton('تمام', _roleOk),
             ),
           ],
         ),
@@ -1162,7 +1185,7 @@ class _MatchScreenState extends State<MatchScreen> {
                 Expanded(
                   child: CfButton(
                     online
-                        ? 'أنا جاهز للتصويت (${rm.readySeats.length}/${humans.length})'
+                        ? 'جاهز للتصويت ${rm.readySeats.length}/${humans.length}'
                         : 'كلنا جاهزين للتصويت',
                     online && rm.isReady ? null : () => act(m.endDiscussion),
                     outlined: true,

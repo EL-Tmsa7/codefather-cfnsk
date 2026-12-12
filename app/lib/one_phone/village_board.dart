@@ -163,8 +163,12 @@ class VillageBoard extends StatelessWidget {
               ),
             ),
           ),
+          // Keyed: a chair keeps its state when something above it in the
+          // stack appears or goes (a tap in progress is not lost; found on
+          // the host's phone online, 12 December).
           for (var s = 1; s <= 15; s++)
             Positioned(
+              key: ValueKey('chair$s'),
               left: left + chairs[s - 1].dx * scale - cell / 2,
               top: chairs[s - 1].dy * scale - portrait * .95,
               width: cell,

@@ -529,6 +529,7 @@ class RemoteMatch implements MatchView {
   int phaseFeed = 0;
   @override
   PrivateTurn? currentTurn;
+  String? _turnKey;
   @override
   bool turnStarted = false, holding = false;
   @override
@@ -599,14 +600,19 @@ class RemoteMatch implements MatchView {
         for (final p in (j['revealed'] as List))
           (p as List)[0] as int: Role.values.byName(p[1] as String),
       });
+    // The same turn stays the same object (the screens compare turns).
     final t = j['turn'];
-    currentTurn = t == null
-        ? null
-        : PrivateTurn(
-            _map(t)['s'] as int,
-            TurnKind.values.byName(_map(t)['k'] as String),
-            bot: _map(t)['b'] as bool,
-          );
+    final tKey = t == null ? null : '$round ${jsonEncode(t)}';
+    if (tKey != _turnKey) {
+      _turnKey = tKey;
+      currentTurn = t == null
+          ? null
+          : PrivateTurn(
+              _map(t)['s'] as int,
+              TurnKind.values.byName(_map(t)['k'] as String),
+              bot: _map(t)['b'] as bool,
+            );
+    }
     turnStarted = j['started'] as bool;
     turnLeft = _num(j['left'], 0);
     doneTurns = _ints(j['done']);
