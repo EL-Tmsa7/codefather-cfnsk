@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart' as wall;
 import 'package:codefather_core/room.dart';
 import 'package:flutter/material.dart';
 
@@ -41,6 +42,59 @@ class _MatchScreenState extends State<MatchScreen> {
   int voiced = 0;
   RoomPhase? heardPhase;
 
+  // Pace (Ahmed, 12 December: «التطبيق يستنى الراوي»): the welcome and the
+  // night falling are narrator moments; the night passing and the vote
+  // count are short pauses; buttons wait until the voice has finished.
+  bool welcomeSeen = false;
+  int? nightIntroRound, passingRound;
+  Verdict? countedVerdict;
+  DateTime holdUntil = DateTime(0), speakCap = DateTime(0);
+  Timer? holdTimer;
+
+  bool get _paced => Pace.enabled;
+
+  /// Waiting for the narrator or the judge to finish (or, with the sound
+  /// off, for enough time to read). A voice that never reports its end
+  /// cannot block the match past [speakCap].
+  bool get _held {
+    if (!_paced) return false;
+    final now = wall.clock.now();
+    return now.isBefore(holdUntil) ||
+        (sound.speaking && now.isBefore(speakCap));
+  }
+
+  /// A pause is on screen: its voice and sounds wait for the next screen.
+  bool get _interlude {
+    if (!_paced) return false;
+    final v = m.verdict;
+    if (m.phase == RoomPhase.morning && passingRound != m.game.round) {
+      return true;
+    }
+    return v != null &&
+        countedVerdict != v &&
+        (m.phase == RoomPhase.verdict || m.ended);
+  }
+
+  /// A button that waits for the narrator.
+  Widget _pacedButton(
+    String label,
+    VoidCallback onPressed, {
+    bool outlined = false,
+  }) {
+    final wait = _held;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (wait)
+          const Text(
+            'الراوي بيتكلم…',
+            style: TextStyle(fontSize: 12, color: CfColors.muted),
+          ),
+        CfButton(label, wait ? null : onPressed, outlined: outlined),
+      ],
+    );
+  }
+
   RoomMatch get m => widget.match;
   Sound get sound => Sound.instance;
 
@@ -59,6 +113,7 @@ class _MatchScreenState extends State<MatchScreen> {
   @override
   void dispose() {
     clock?.cancel();
+    holdTimer?.cancel();
     sound.hush();
     sound.background(Sound.village, volume: Sound.volumeOf(Sound.village));
     super.dispose();
@@ -103,10 +158,27 @@ class _MatchScreenState extends State<MatchScreen> {
   /// Voices new narrator and judge lines (sentence + name joined) and
   /// changes the background when the phase changes.
   void _soundtrack() {
+    if (_interlude) return;
     for (; voiced < m.feed.length; voiced++) {
       final e = m.feed[voiced];
       if (e.kind == FeedKind.narrator || e.kind == FeedKind.judge) {
         sound.say(e.clips);
+        final now = wall.clock.now();
+        final from = holdUntil.isAfter(now) ? holdUntil : now;
+        final read = Pace.toRead(e.text);
+        // Heard: the voice itself is waited for, plus a short breath.
+        // Not heard: enough time to read the line.
+        holdUntil = from.add(
+          sound.muted || sound.silent ? read : const Duration(seconds: 1),
+        );
+        speakCap = from.add(read * 3 + const Duration(seconds: 4));
+        holdTimer?.cancel();
+        holdTimer = Timer(
+          holdUntil.difference(now) + const Duration(milliseconds: 60),
+          () {
+            if (mounted) setState(() {});
+          },
+        );
       }
     }
     if (m.phase == heardPhase) return;
@@ -129,10 +201,98 @@ class _MatchScreenState extends State<MatchScreen> {
     }
   }
 
+  /// The narrator moments and the pauses, before the normal screens.
+  Widget? _pause() {
+    final t = m.currentTurn;
+    if (m.phase == RoomPhase.roleReveal && !welcomeSeen) {
+      return NarratorMoment(
+        background: Art.gate,
+        title: 'أهلًا بيكم',
+        lines: [m.feed.first.text],
+        button: 'ادخلوا القرية',
+        waiting: _held,
+        onPressed: () => setState(() => welcomeSeen = true),
+      );
+    }
+    if (m.phase == RoomPhase.night &&
+        t != null &&
+        !m.turnStarted &&
+        nightIntroRound != m.game.round) {
+      return NarratorMoment(
+        key: ValueKey('night${m.game.round}'),
+        background: Art.villageNight,
+        title: 'الليل',
+        lines: [m.feed.lastWhere((e) => e.kind == FeedKind.narrator).text],
+        button: 'كمّل',
+        waiting: _held,
+        onPressed: () => setState(() => nightIntroRound = m.game.round),
+      );
+    }
+    if (m.phase == RoomPhase.morning && passingRound != m.game.round) {
+      return Interlude(
+        key: ValueKey('passing${m.game.round}'),
+        duration: const Duration(milliseconds: 3800),
+        onDone: () => act(() => passingRound = m.game.round),
+        child: Scaffold(
+          body: VillageBoard(
+            m,
+            night: true,
+            bottom: _bottomPanel([
+              const Panel(
+                child: Text(
+                  '🌙 القرية نايمة… والليل بيعدّي',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+    final v = m.verdict;
+    if (v != null &&
+        countedVerdict != v &&
+        (m.phase == RoomPhase.verdict || m.ended)) {
+      return Interlude(
+        key: ValueKey(v),
+        duration: const Duration(milliseconds: 2600),
+        onDone: () => act(() => countedVerdict = v),
+        child: Scaffold(
+          body: Backdrop(
+            image: Art.villageDay,
+            dim: .65,
+            child: Center(
+              child: Panel(
+                margin: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      v.prison ? 'بنعدّ الموافقات…' : 'بنعدّ الأصوات…',
+                      style: titleStyle(size: 36),
+                    ),
+                    const SizedBox(height: 12),
+                    const CircularProgressIndicator(color: CfColors.gold),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = m.currentTurn;
     final v = m.verdict;
+    if (_paced) {
+      final paused = _pause();
+      if (paused != null) return paused;
+    }
     if (m.ended && v != null && v.out.isNotEmpty && sceneSeen != v) {
       return _gate(v);
     }
@@ -732,7 +892,7 @@ class _MatchScreenState extends State<MatchScreen> {
               ],
             ),
           ),
-          CfButton('يلا نتناقش', () => act(m.continueGame)),
+          _pacedButton('يلا نتناقش', () => act(m.continueGame)),
         ]),
       ),
     );
@@ -1075,7 +1235,7 @@ class _MatchScreenState extends State<MatchScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: CfButton(
+                child: _pacedButton(
                   'يلا على صندوق السجن',
                   () => act(() => gotchaSeenRound = m.game.round),
                 ),
@@ -1221,7 +1381,7 @@ class _MatchScreenState extends State<MatchScreen> {
                           ],
                         ),
                       ),
-                      CfButton('كمّل', () => act(m.continueGame)),
+                      _pacedButton('كمّل', () => act(m.continueGame)),
                     ],
                   ),
                 ),
@@ -1434,18 +1594,20 @@ class _MatchScreenState extends State<MatchScreen> {
                         Expanded(
                           child: CfButton(
                             'ماتش جديد',
-                            () => Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => const SetupScreen(),
-                              ),
-                            ),
+                            _held
+                                ? null
+                                : () => Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => const SetupScreen(),
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: CfButton(
                             'الرئيسية',
-                            () => Navigator.of(context).pop(),
+                            _held ? null : () => Navigator.of(context).pop(),
                             outlined: true,
                           ),
                         ),

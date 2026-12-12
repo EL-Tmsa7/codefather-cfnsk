@@ -20,6 +20,18 @@ class Art {
   static const narrator = 'assets/images/narrator_gatekeeper.png';
 }
 
+/// The pace of the match (Ahmed, 12 December: «التطبيق يستنى الراوي»).
+/// Off in widget tests, which move time themselves.
+class Pace {
+  static bool enabled = true;
+
+  /// How long a line needs on screen when it cannot be heard (sound off):
+  /// about 13 letters a second, never under 2.5 seconds.
+  static Duration toRead(String text) => Duration(
+    milliseconds: (800 + text.length * 1000 / 13).round().clamp(2500, 15000),
+  );
+}
+
 /// A full-screen art background, darkened by [dim].
 class Backdrop extends StatelessWidget {
   final String image;

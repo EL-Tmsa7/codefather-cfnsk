@@ -124,6 +124,7 @@ void main() {
   setUp(() {
     Sound.instance = Sound.silent();
     Pulse.loops = false;
+    Pace.enabled = false;
   });
 
   testWidgets('setup asks for a name and a character, then starts', (

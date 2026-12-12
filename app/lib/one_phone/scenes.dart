@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:codefather_core/room.dart';
@@ -551,4 +552,130 @@ class _GotchaHeaderState extends State<GotchaHeader>
       );
     },
   );
+}
+
+/// A narrator (or judge) moment on its own screen: his picture, his words
+/// written big while he speaks, and the button only when he has finished
+/// (Ahmed, 12 December: «التطبيق يستنى الراوي»).
+class NarratorMoment extends StatelessWidget {
+  final String background;
+  final String? title;
+  final List<String> lines;
+  final String button;
+  final VoidCallback? onPressed;
+  final bool waiting;
+  const NarratorMoment({
+    super.key,
+    required this.background,
+    required this.lines,
+    required this.button,
+    required this.onPressed,
+    required this.waiting,
+    this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Backdrop(
+      image: background,
+      dim: .55,
+      child: SafeArea(
+        child: Column(
+          children: [
+            const Align(
+              alignment: AlignmentDirectional.topEnd,
+              child: Padding(padding: EdgeInsets.all(8), child: MuteButton()),
+            ),
+            if (title != null) Text(title!, style: titleStyle(size: 40)),
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const LightRays(size: 340, color: Color(0xffffb060)),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOut,
+                    builder: (_, t, child) => Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - t) * 30),
+                        child: child,
+                      ),
+                    ),
+                    child: Image.asset(Art.narrator, height: 260),
+                  ),
+                ],
+              ),
+            ),
+            Panel(
+              margin: const EdgeInsets.symmetric(horizontal: 18),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const PanelTitle('الراوي'),
+                  for (final l in lines)
+                    Text(l, style: const TextStyle(fontSize: 20, height: 1.55)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 22,
+                    child: waiting
+                        ? const Text(
+                            'الراوي بيتكلم…',
+                            style: TextStyle(color: CfColors.muted),
+                          )
+                        : null,
+                  ),
+                  CfButton(button, waiting ? null : onPressed),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A short pause between two phases that moves on by itself: the night
+/// passing, the votes being counted.
+class Interlude extends StatefulWidget {
+  final Duration duration;
+  final VoidCallback onDone;
+  final Widget child;
+  const Interlude({
+    super.key,
+    required this.duration,
+    required this.onDone,
+    required this.child,
+  });
+
+  @override
+  State<Interlude> createState() => _InterludeState();
+}
+
+class _InterludeState extends State<Interlude> {
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer(widget.duration, widget.onDone);
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

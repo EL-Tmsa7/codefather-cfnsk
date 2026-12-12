@@ -42,6 +42,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     sound = Sound.instance = Sound.silent();
     Pulse.loops = false;
+    Pace.enabled = false;
   });
 
   testWidgets('a morning death: rooster, knife, vibration, line + name', (
@@ -195,6 +196,40 @@ void main() {
     await tapText(tester, 'أنا ${m.name(m.currentTurn!.seat)}');
     expect(find.byType(DayChange), findsNothing);
   });
+
+  testWidgets(
+    'pace: the night passes, then the button waits for the narrator',
+    (tester) async {
+      phone(tester);
+      Pace.enabled = true;
+      final m = advance(
+        RoomMatch(const [HumanPlayer('أحمد', 4)], seed: 1),
+        (m) => m.phase == RoomPhase.morning,
+      );
+      expect(m.phase, RoomPhase.morning);
+      await tester.pumpWidget(wrap(MatchScreen(m, runClock: false)));
+      await tester.pump();
+      expect(find.text('🌙 القرية نايمة… والليل بيعدّي'), findsOneWidget);
+      expect(sound.effects, isNot(contains(Sound.rooster)));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 800));
+      // Morning: the rooster, and the button waits while the line is read.
+      expect(sound.effects, contains(Sound.rooster));
+      FilledButton go() => tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('يلا نتناقش'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(go().onPressed, isNull);
+      expect(find.text('الراوي بيتكلم…'), findsOneWidget);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(go().onPressed, isNotNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('the sound button mutes everything and is remembered', (
     tester,

@@ -449,7 +449,7 @@ void main() {
       final bot = m.living.firstWhere((s) => m.seats[s]!.isBot);
       m.speak(Statement(human, StatementKind.suspect, target: bot));
       m.speak(Statement(human, StatementKind.suspect, target: bot));
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < m.settings.botReplyDelay + 2; i++) {
         m.tick(1);
       }
       final replies = m.game.publicEvents.where(

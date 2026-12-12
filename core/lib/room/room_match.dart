@@ -69,7 +69,7 @@ class RoomSettings {
     this.discussionSeconds = 300,
     this.botTalkStart = 2,
     this.botTalkGap = 5,
-    this.botReplyDelay = 3,
+    this.botReplyDelay = 6,
   });
 }
 

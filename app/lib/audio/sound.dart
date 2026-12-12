@@ -120,6 +120,10 @@ class Sound extends ChangeNotifier {
     p.play(AssetSource(_source(_clips.removeAt(0))));
   }
 
+  /// True while the narrator or the judge is speaking (or has clips
+  /// waiting); the match screen waits for it (Ahmed, 12 December).
+  bool get speaking => _speaking && !muted && !silent;
+
   /// Stops the voice and forgets what was waiting.
   void hush() {
     _clips.clear();
