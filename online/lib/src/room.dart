@@ -488,7 +488,16 @@ class OnlineRoom {
     await _reloadPlayers();
   }
 
-  Future<void> react(String emoji) => cloud.react(id, emoji);
+  /// A quick emoji to everyone (visual only); it comes back to this phone
+  /// with the others' through the live channel.
+  Future<void> react(String emoji) async {
+    try {
+      await cloud.react(id, emoji);
+    } catch (e) {
+      lastError = '$e';
+      _changed();
+    }
+  }
 
   /// Leaves the room: from the lobby the seat is freed (the host's leaving
   /// closes the room); during a match the seat waits (د-9).

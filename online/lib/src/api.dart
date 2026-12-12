@@ -151,16 +151,25 @@ class Cloud {
       r['uid'] as String: r['character_id'] as int,
   };
 
-  Future<void> pick(String id, int character) => db.from('room_picks').upsert({
-    'room_id': id,
-    'uid': uid,
-    'character_id': character,
-  });
+  // Each call awaits its request: a database request is only sent when
+  // awaited, so a call nobody awaited was never sent (the emoji, found on
+  // Ahmed's phone, 12 December).
 
-  Future<void> leave(String id) =>
-      db.from('room_players').delete().eq('room_id', id).eq('uid', uid);
+  Future<void> pick(String id, int character) async {
+    await db.from('room_picks').upsert({
+      'room_id': id,
+      'uid': uid,
+      'character_id': character,
+    });
+  }
 
-  Future<void> start(String id) => db.rpc('start_room', params: {'p_room': id});
+  Future<void> leave(String id) async {
+    await db.from('room_players').delete().eq('room_id', id).eq('uid', uid);
+  }
+
+  Future<void> start(String id) async {
+    await db.rpc('start_room', params: {'p_room': id});
+  }
 
   Future<bool> takeHost(String id, String oldHost) async =>
       await db.rpc('take_host', params: {'p_room': id, 'p_old': oldHost})
@@ -169,15 +178,21 @@ class Cloud {
   Future<bool> cancel(String id) async =>
       await db.rpc('cancel_room', params: {'p_room': id}) as bool;
 
-  Future<void> finish(String id) =>
-      db.rpc('finish_room', params: {'p_room': id});
+  Future<void> finish(String id) async {
+    await db.rpc('finish_room', params: {'p_room': id});
+  }
 
-  Future<void> react(String id, String emoji) =>
-      db.from('room_reactions').insert({'room_id': id, 'emoji': emoji});
+  Future<void> react(String id, String emoji) async {
+    await db.from('room_reactions').insert({'room_id': id, 'emoji': emoji});
+  }
 
-  Future<void> sendInput(String id, String kind, Json data) => db
-      .from('room_inputs')
-      .insert({'room_id': id, 'kind': kind, 'data': data});
+  Future<void> sendInput(String id, String kind, Json data) async {
+    await db.from('room_inputs').insert({
+      'room_id': id,
+      'kind': kind,
+      'data': data,
+    });
+  }
 
   Future<void> dispose() => db.dispose();
 }

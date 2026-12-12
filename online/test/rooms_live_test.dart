@@ -279,6 +279,13 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 12));
     expect(rb.hosting, isFalse, reason: 'the host is running the match');
     expect(ra.hosting, isTrue);
+    // An emoji from one phone reaches the other (found on Ahmed's phone:
+    // the button never sent anything).
+    final got = <String>[];
+    final sub = rb.reactions.listen(got.add);
+    ra.react('😂'); // not awaited, like the button
+    await until(() => got.contains('😂'), what: 'the emoji arrives');
+    await sub.cancel();
     // The host's app goes to the background: still connected, silent.
     ra.runner!.stop();
     final silent = DateTime.now();

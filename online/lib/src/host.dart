@@ -152,6 +152,7 @@ class HostRunner {
   int _baseSteps = 0;
   int _lastInput = 0;
   bool _busy = false, _stopped = false, _finished = false, _dirty = true;
+  DateTime? _endedAt;
   DateTime _lastFetch = DateTime(0), _lastSteps = DateTime(0);
 
   bool get running => !_stopped;
@@ -194,7 +195,14 @@ class HostRunner {
       await _publish();
       if (om.match.ended && !_finished) {
         _finished = true;
+        _endedAt = DateTime.now();
         await cloud.finish(roomId);
+      }
+      // The last state is out; the phones need nothing more from the host.
+      final end = _endedAt;
+      if (end != null &&
+          DateTime.now().difference(end) > const Duration(seconds: 20)) {
+        stop();
       }
     } catch (e) {
       onError?.call(e);
