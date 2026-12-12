@@ -1,0 +1,41 @@
+stage,judge,mafia,start_set,matches,village_win_pct,note,source
+Task 1,Dumb baseline,"random Mafia, Task 1 rules","50,000 shared starts",50000,19.03,judge accuracy in report: 29.95 / 70.95 / 73.58 / 90.22,"Task 1 delivery b2dc1ee, TEST_REPORT section 21/25"
+Task 1,Easy,"random Mafia, Task 1 rules","50,000 shared starts",50000,51.43,judge accuracy in report: 29.95 / 70.95 / 73.58 / 90.22,"Task 1 delivery b2dc1ee, TEST_REPORT section 21/25"
+Task 1,Medium,"random Mafia, Task 1 rules","50,000 shared starts",50000,72.71,judge accuracy in report: 29.95 / 70.95 / 73.58 / 90.22,"Task 1 delivery b2dc1ee, TEST_REPORT section 21/25"
+Task 1,Hard,"random Mafia, Task 1 rules","50,000 shared starts",50000,95.97,judge accuracy in report: 29.95 / 70.95 / 73.58 / 90.22,"Task 1 delivery b2dc1ee, TEST_REPORT section 21/25"
+"Task 1 sensitivity, before",Easy,random Mafia,"seed 42, 3,000 starts",3000,50.93,,TEST_REPORT reviewer trial
+"Task 1 sensitivity, before",Medium,random Mafia,"seed 42, 3,000 starts",3000,72.37,,TEST_REPORT reviewer trial
+"Task 1 sensitivity, before",Hard,random Mafia,"seed 42, 3,000 starts",3000,96.47,,TEST_REPORT reviewer trial
+"Task 1 sensitivity, after",Easy,Mafia follow the advice unless named (S100),"seed 42, 3,000 starts",3000,48.33,judge not changed or tuned,T2-RUN-01 reproduction
+"Task 1 sensitivity, after",Medium,Mafia follow the advice unless named (S100),"seed 42, 3,000 starts",3000,65.83,judge not changed or tuned,T2-RUN-01 reproduction
+"Task 1 sensitivity, after",Hard,Mafia follow the advice unless named (S100),"seed 42, 3,000 starts",3000,79.03,judge not changed or tuned,T2-RUN-01 reproduction
+Task 2 P02-01,Hard (Task 1 settings),smart Mafia S100,"B, 50,000",50000,78.45,,T2-RUN-01 final test
+Task 2 P02-01,"Hard (tuned, threshold 74%)",smart Mafia S100,"B, 50,000",50000,80.82,79.22 with the 95% threshold,T2-RUN-01 final test
+Task 2 P02-01b,New Easy,smart Mafia S100,"D, 50,000",50000,55.01,new Hard 78.88 with the 95% threshold,T2-RUN-02
+Task 2 P02-01b,New Medium,smart Mafia S100,"D, 50,000",50000,69.65,new Hard 78.88 with the 95% threshold,T2-RUN-02
+Task 2 P02-01b,New Hard,smart Mafia S100,"D, 50,000",50000,80.55,new Hard 78.88 with the 95% threshold,T2-RUN-02
+J1,Codefather J1,smart Mafia,"unseen, 50,000",50000,87.88,announcements 98.9% right,J1-RUN-01
+J2,Blind,smart Mafia (J2 bots),"unseen, 50,000",50000,68.93,Easy about 75,J2-RUN-01
+J2,Informant J2,smart Mafia (J2 bots),"unseen, 50,000",50000,85.02,Easy about 75,J2-RUN-01
+J2,Codefather J2,smart Mafia (J2 bots),"unseen, 50,000",50000,96.43,Easy about 75,J2-RUN-01
+J3,Blind,"cunning Mafia, doubting village","F3, 50,000",50000,13.88,,J3-RUN-01
+J3,Scout,"cunning Mafia, doubting village","F3, 50,000",50000,10.62,,J3-RUN-01
+J3,Informant,"cunning Mafia, doubting village","F3, 50,000",50000,11.3,,J3-RUN-01
+J3,Codefather J3,"cunning Mafia, doubting village","F3, 50,000",50000,35.22,,J3-RUN-01
+J4,Blind,cunning Mafia (one style),"F4, 50,000",50000,13.9,no innocent accused by Gotcha,J4-RUN-01
+J4,Scout J4,cunning Mafia (one style),"F4, 50,000",50000,23.37,no innocent accused by Gotcha,J4-RUN-01
+J4,Informant J4,cunning Mafia (one style),"F4, 50,000",50000,33.84,no innocent accused by Gotcha,J4-RUN-01
+J4,Codefather J4,cunning Mafia (one style),"F4, 50,000",50000,67.83,no innocent accused by Gotcha,J4-RUN-01
+J5 / G5 final,blind,average over 13 Mafia styles,F5,see experiments csv,30.83,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,rookie,average over 13 Mafia styles,F5,see experiments csv,32.28,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,mentor,average over 13 Mafia styles,F5,see experiments csv,32.13,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,boss,average over 13 Mafia styles,F5,see experiments csv,28.81,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,scout_J4,average over 13 Mafia styles,F5,see experiments csv,32.21,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,scout_J5,average over 13 Mafia styles,F5,see experiments csv,37.64,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,informant_J4,average over 13 Mafia styles,F5,see experiments csv,53.61,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,informant_J5,average over 13 Mafia styles,F5,see experiments csv,63.61,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,codefather_J4,average over 13 Mafia styles,F5,see experiments csv,65.62,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 / G5 final,codefather_J5,average over 13 Mafia styles,F5,see experiments csv,72.91,plain mean of the 13 style rows,"J5-RUN-01, J5-6b, G5-RUN-01"
+J5 app row,Codefather J5,app's rotating bots,"F5, 50,000",50000,66.32,0 wrong Gotcha; margin 0.41,J5-6b
+J5 app row,Codefather J4,app's rotating bots,"F5, 50,000",50000,60.96,493 matches with a wrong Gotcha,J5-6
+J5 app row,Informant J5,app's rotating bots,"F5, 50,000",50000,54.15,,J5-6
