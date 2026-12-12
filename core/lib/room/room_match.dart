@@ -69,6 +69,13 @@ class RoomSettings {
   /// Online: how long a bot's turn lasts (Ahmed: «15 ثانيه»).
   final double botTurnSeconds;
 
+  /// Online: the night is one shared time (Ahmed: «دقيقة ونص»).
+  final double nightSeconds;
+
+  /// Online: the wait after a sentence before the next (Ahmed: «10 ثواني»);
+  /// one reply to each accusation is allowed at once.
+  final double talkWaitSeconds;
+
   const RoomSettings({
     this.judgeOn = true,
     this.judge = JudgeId.codefather,
@@ -82,6 +89,8 @@ class RoomSettings {
     this.botReplyDelay = 6,
     this.online = false,
     this.botTurnSeconds = 15,
+    this.nightSeconds = 90,
+    this.talkWaitSeconds = 10,
   });
 
   RoomSettings copyWith({bool? online}) => RoomSettings(
@@ -95,6 +104,8 @@ class RoomSettings {
     botReplyDelay: botReplyDelay,
     online: online ?? this.online,
     botTurnSeconds: botTurnSeconds,
+    nightSeconds: nightSeconds,
+    talkWaitSeconds: talkWaitSeconds,
   );
 }
 
@@ -233,6 +244,23 @@ class RoomMatch implements MatchView {
   int? _leader; // first human Mafia with a confirmed choice
   int? _lastCheck; // the Detective's check of the night that just ended
   bool? detectiveSawMafia;
+
+  /// Online: the night is one shared time ([RoomSettings.nightSeconds]);
+  /// [nightWaiting] holds the living humans who have not finished.
+  @override
+  bool nightOpen = false;
+  @override
+  double nightLeft = 0;
+  final nightWaiting = <int>{};
+  final _saw = <int, bool>{};
+
+  /// What the Detective in [seat] saw tonight (online).
+  bool? sawOf(int seat) => _saw[seat];
+
+  // Discussion wait (online): when each human last spoke, and how many
+  // accusations he may still answer at once.
+  final _lastSpoke = <int, double>{};
+  final _owed = <int, int>{};
 
   // Discussion.
   double discussionLeft = 0, _clock = 0;
@@ -444,6 +472,8 @@ class RoomMatch implements MatchView {
     holding = false;
     if (phase == RoomPhase.roleReveal) {
       _startNight();
+    } else if (phase == RoomPhase.night) {
+      _openNight();
     } else if (currentTurn != null) {
       _startOnlineTurn();
     } else {
@@ -517,7 +547,48 @@ class RoomMatch implements MatchView {
       _danger = const {};
       _bestDanger = null;
     }
+    if (settings.online) {
+      _turns.clear();
+      doneTurns.clear();
+      turnStarted = false;
+      holding = true; // the night falling waits for the humans
+      return;
+    }
     _queue(TurnKind.night, _turnSeats(living));
+  }
+
+  /// Online: everyone with a night role chooses at the same time.
+  void _openNight() {
+    nightOpen = true;
+    nightLeft = settings.nightSeconds;
+    nightWaiting
+      ..clear()
+      ..addAll(livingHumans);
+    _saw.clear();
+    if (nightWaiting.isEmpty) _closeNight();
+  }
+
+  void _closeNight() {
+    nightOpen = false;
+    nightWaiting.clear();
+    _nightDone.addAll(livingHumans);
+    _resolveNight();
+  }
+
+  /// Online: [seat]'s night choice (Mafia: 0 = no kill).
+  void confirmNightFor(int seat, int? target) {
+    if (!nightOpen || !nightWaiting.contains(seat)) {
+      throw StateError('Not choosing tonight');
+    }
+    _confirm(seat, target);
+  }
+
+  /// Online: [seat] has finished his night (a Citizen too).
+  void endNightFor(int seat) {
+    if (!nightOpen || !nightWaiting.remove(seat)) {
+      throw StateError('Not choosing tonight');
+    }
+    if (nightWaiting.isEmpty) _closeNight();
   }
 
   /// Seats a night choice may name for the current turn's role.
@@ -536,7 +607,10 @@ class RoomMatch implements MatchView {
   /// A Detective sees the answer at once ([detectiveSawMafia]).
   void confirmNight(int? target) {
     _requireTurn(TurnKind.night);
-    final seat = currentTurn!.seat;
+    _confirm(currentTurn!.seat, target);
+  }
+
+  void _confirm(int seat, int? target) {
     final role = roleOf(seat);
     if (role == Role.citizen) return;
     if (_nightPick.containsKey(seat)) throw StateError('Already chosen');
@@ -551,6 +625,7 @@ class RoomMatch implements MatchView {
     }
     if (role == Role.detective && target != null) {
       detectiveSawMafia = roleOf(target) == Role.mafia;
+      _saw[seat] = detectiveSawMafia!;
     }
   }
 
@@ -661,6 +736,8 @@ class RoomMatch implements MatchView {
     hintTarget = null;
     lastHint = null;
     _replied.clear();
+    _lastSpoke.clear();
+    _owed.clear();
     _botQueue.clear();
     final bots = living.where((s) => seats[s]!.isBot).toList();
     _brain.planDay(
@@ -709,11 +786,30 @@ class RoomMatch implements MatchView {
   /// A living human says a sentence from the closed list.
   void speak(Statement s) {
     if (phase != RoomPhase.discussion) throw StateError('Not discussing');
-    if (seats[s.speaker]!.isBot || !game.alive.contains(s.speaker)) {
+    final seat = s.speaker;
+    if (seats[seat]!.isBot || !game.alive.contains(seat)) {
       throw ArgumentError('Only a living human speaks here');
     }
+    final owes = owesReply(seat);
+    if (talkWait(seat) > 0 && !owes) throw StateError('Wait before speaking');
+    if (owes) _owed[seat] = _owed[seat]! - 1;
+    if (settings.online) _lastSpoke[seat] = _clock;
     _say(s);
   }
+
+  /// Seconds [seat] still waits before his next sentence (online).
+  @override
+  double talkWait(int seat) {
+    final last = _lastSpoke[seat];
+    if (!settings.online || last == null) return 0;
+    final left = last + settings.talkWaitSeconds - _clock;
+    return left > 0 ? left : 0;
+  }
+
+  /// [seat] was accused, challenged or asked about his vote and has not
+  /// answered yet: one sentence at once, even during his wait.
+  @override
+  bool owesReply(int seat) => (_owed[seat] ?? 0) > 0;
 
   void _say(Statement s) {
     var st = s;
@@ -762,6 +858,19 @@ class RoomMatch implements MatchView {
         statement: st,
       ),
     );
+    // A human who is accused, challenged or questioned may answer at once
+    // (online wait, Ahmed: «أيوة يرد على طول»).
+    if (t != null &&
+        t != a &&
+        !seats[t]!.isBot &&
+        const {
+          StatementKind.suspect,
+          StatementKind.checkedMafia,
+          StatementKind.challenge,
+          StatementKind.askWhyVote,
+        }.contains(st.kind)) {
+      _owed[t] = ((_owed[t] ?? 0) + 1).clamp(0, 3);
+    }
     // A bot that is accused, challenged or questioned replies once per day
     // to each speaker, with a reason in its favour (FU-04).
     if (t != null &&
@@ -1049,6 +1158,11 @@ class RoomMatch implements MatchView {
   /// sentences.
   void tick(double seconds) {
     if (ended || holding) return;
+    if (nightOpen) {
+      nightLeft -= seconds;
+      if (nightLeft <= 0) _closeNight();
+      return;
+    }
     if (turnStarted) {
       turnLeft -= seconds;
       if (turnLeft <= 0) {

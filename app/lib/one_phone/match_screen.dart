@@ -289,9 +289,13 @@ class _MatchScreenState extends State<MatchScreen> {
         onPressed: () => setState(() => welcomeSeen = true),
       );
     }
+    // The night falling: on one phone before the first turn; online
+    // while the night waits for the humans (the shared night, G4).
+    final nightFalling = online
+        ? m.holding && rm.gateNeed.contains(me) && !rm.acked
+        : t != null && !m.turnStarted;
     if (m.phase == RoomPhase.night &&
-        t != null &&
-        !m.turnStarted &&
+        nightFalling &&
         nightIntroRound != m.round) {
       return NarratorMoment(
         key: ValueKey('night${m.round}'),
@@ -420,9 +424,43 @@ class _MatchScreenState extends State<MatchScreen> {
       RoomPhase.discussion => _discussion(),
       RoomPhase.verdict =>
         v != null && v.out.isNotEmpty && sceneSeen != v ? _gate(v) : _verdict(),
+      RoomPhase.night when m.nightOpen => _nightWait(),
       _ => _waiting('لحظة…'),
     };
   }
+
+  /// Online: this phone finished its night (or watches); the shared night
+  /// runs for the others.
+  Widget _nightWait() => Scaffold(
+    body: VillageBoard(
+      m,
+      night: true,
+      top: _topBar(
+        start: const Pill(child: Text('الليل')),
+        end: SunTimer(left: m.nightLeft, total: m.settings.nightSeconds),
+      ),
+      bottom: _bottomPanel([
+        Panel(
+          child: Column(
+            children: [
+              Text(
+                watching
+                    ? '👁️ الليل… الكل بيختار'
+                    : '🌙 خلّصت. الباقيين بيخلّصوا… استنى الصبح.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 17),
+              ),
+              if (me != null && m.alive.contains(me))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: HoldToSeeRole(m.roleOf(me!)),
+                ),
+            ],
+          ),
+        ),
+      ]),
+    ),
+  );
 
   /// A moment that waits for everyone (online).
   Widget _waiting(String title) {
@@ -736,7 +774,12 @@ class _MatchScreenState extends State<MatchScreen> {
     children: [
       _topBar(
         start: _who(me),
-        end: SunTimer(left: m.turnLeft, total: m.settings.turnSeconds),
+        end: SunTimer(
+          left: m.turnLeft,
+          total: online && m.phase == RoomPhase.night
+              ? m.settings.nightSeconds
+              : m.settings.turnSeconds,
+        ),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
@@ -1179,7 +1222,7 @@ class _MatchScreenState extends State<MatchScreen> {
               ),
             )
           else ...[
-            CfButton('اتكلم', humans.isEmpty ? null : _compose),
+            _talkButton(humans),
             Row(
               children: [
                 Expanded(
@@ -1207,6 +1250,18 @@ class _MatchScreenState extends State<MatchScreen> {
         ]),
       ),
     );
+  }
+
+  /// Online: after a sentence the player waits 10 seconds, but answers an
+  /// accusation at once (DECISIONS "A 10-second wait …").
+  Widget _talkButton(List<int> humans) {
+    if (!online || me == null) {
+      return CfButton('اتكلم', humans.isEmpty ? null : _compose);
+    }
+    final wait = m.talkWait(me!);
+    if (m.owesReply(me!)) return CfButton('رُد على الاتهام', _compose);
+    if (wait > 0) return CfButton('استنى ${wait.ceil()} ث', null);
+    return CfButton('اتكلم', _compose);
   }
 
   /// One short line of the log: "name: sentence".

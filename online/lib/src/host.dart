@@ -54,13 +54,16 @@ class HostRunner {
     String roomId,
     RoomSettings settings, {
     required void Function(HostRunner) onFrame,
+    int? seed,
   }) async {
     final players = (await cloud.players(roomId)).where((p) => !p.late);
     final picks = await cloud.picks(roomId);
     final humans = [
       for (final p in players) HostedHuman(p.uid, p.name, picks[p.uid]!),
     ];
-    final seed = Random.secure().nextInt(1 << 30);
+    // A fixed seed only in test builds (CF_TEST_SEED), to reach a rare
+    // moment such as «مسكتكم» on purpose; real rooms deal at random.
+    seed ??= Random.secure().nextInt(1 << 30);
     await cloud.db.from('room_host').upsert({
       'room_id': roomId,
       'seed': seed,

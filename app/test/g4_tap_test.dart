@@ -40,7 +40,7 @@ void main() {
       updates.add(null);
     }
 
-    while (!(host.match.currentTurn?.seat == me && host.match.turnStarted)) {
+    while (!host.match.nightWaiting.contains(me)) {
       if (host.gateNeed.contains(me)) host.apply(OnlineInput(me, 'ack'));
       host.advance();
     }

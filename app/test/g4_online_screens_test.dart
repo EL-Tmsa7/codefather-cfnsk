@@ -62,6 +62,9 @@ void main() {
       if (host.gateNeed.contains(other) && !host.acks.contains(other)) {
         host.apply(OnlineInput(other, 'ack'));
       }
+      if (m.nightWaiting.contains(other)) {
+        host.apply(OnlineInput(other, 'done'));
+      }
       final t = m.currentTurn;
       if (t != null && t.seat == other && m.turnStarted) {
         host.apply(switch (t.kind) {
@@ -80,6 +83,7 @@ void main() {
       if (host.gateNeed.contains(me) && !host.acks.contains(me)) return true;
       final t = m.currentTurn;
       if (t != null && t.seat == me && m.turnStarted) return true;
+      if (m.nightWaiting.contains(me)) return true;
       return m.phase == RoomPhase.discussion &&
           m.livingHumans.contains(me) &&
           !host.ready.contains(me);
@@ -90,6 +94,7 @@ void main() {
     await tester.pumpAndSettle();
 
     var sawOtherTurn = false, sawHiddenVotes = false, sawWaiting = false;
+    var sawNightIntro = false, sawTalkWait = false;
     var spoke = <int>{};
     for (var guard = 0; guard < 400 && !copy.ended; guard++) {
       // Time runs until this phone has something to do; on the way the
@@ -132,6 +137,7 @@ void main() {
         await tapText(tester, 'تمام');
       } else if (copy.holding) {
         await tapText(tester, 'كمّل');
+        sawNightIntro |= copy.phase == RoomPhase.night;
       } else if (t != null && t.seat == me && copy.turnStarted) {
         switch (t.kind) {
           case TurnKind.night:
@@ -159,9 +165,18 @@ void main() {
         await tapText(tester, 'كمّل');
       } else if (copy.phase == RoomPhase.discussion) {
         if (spoke.add(copy.round)) {
-          await tapText(tester, 'اتكلم');
+          final reply = copy.owesReply(me);
+          await tapText(tester, reply ? 'رُد على الاتهام' : 'اتكلم');
           await tapText(tester, StatementKind.pass.label);
           await tapText(tester, 'ابعت');
+          sync();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          // After a sentence (not a reply) the player waits 10 seconds.
+          if (!reply) {
+            expect(find.textContaining('استنى'), findsOneWidget);
+            sawTalkWait = true;
+          }
         }
         await tester.tap(find.textContaining('جاهز للتصويت'));
         await tester.pumpAndSettle();
@@ -173,6 +188,8 @@ void main() {
     expect(sawOtherTurn, isTrue);
     expect(sawHiddenVotes, isTrue);
     expect(sawWaiting, isTrue);
+    expect(sawNightIntro, isTrue);
+    expect(sawTalkWait, isTrue);
     // The end: the real names behind the characters, and back home only.
     await tester.pumpAndSettle();
     // The last walk to the gate, if the match ended on an expulsion.

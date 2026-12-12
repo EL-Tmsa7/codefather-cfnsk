@@ -464,7 +464,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Future<void> start() async {
     setState(() => starting = true);
     try {
-      await room.start();
+      await room.start(seed: Hub.testSeed == 0 ? null : Hub.testSeed);
       _toMatch();
     } catch (e) {
       if (mounted) _say(context, arabicError(e));

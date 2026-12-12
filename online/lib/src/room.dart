@@ -281,12 +281,18 @@ class OnlineRoom {
   // --------------------------------------------------------- the host
 
   /// The host pressed Start.
-  Future<void> start() async {
+  Future<void> start({int? seed}) async {
     await cloud.start(id);
     info = await cloud.room(id);
     final settings = settingsFrom(info!.settings);
     match ??= RemoteMatch(_send);
-    runner = await HostRunner.begin(cloud, id, settings, onFrame: _hostFrame);
+    runner = await HostRunner.begin(
+      cloud,
+      id,
+      settings,
+      onFrame: _hostFrame,
+      seed: seed,
+    );
     _changed();
   }
 

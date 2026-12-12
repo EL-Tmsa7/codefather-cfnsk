@@ -19,6 +19,11 @@ class Hub {
     defaultValue: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH',
   );
 
+  /// Test builds only (`--dart-define=CF_TEST_SEED=n`): the host deals
+  /// the match from this seed, to reach a rare moment on purpose. 0 (the
+  /// default) means a random deal, as in every real room.
+  static const testSeed = int.fromEnvironment('CF_TEST_SEED');
+
   static Cloud? _cloud;
   static Future<Cloud>? _signing;
 

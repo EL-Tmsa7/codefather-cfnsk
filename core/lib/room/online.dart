@@ -108,6 +108,8 @@ Json settingsJson(RoomSettings s) => {
   'turn': s.turnSeconds,
   'discussion': s.discussionSeconds,
   'bot': s.botTurnSeconds,
+  'night': s.nightSeconds,
+  'talkWait': s.talkWaitSeconds,
 };
 
 RoomSettings settingsFrom(Json j) => RoomSettings(
@@ -117,6 +119,8 @@ RoomSettings settingsFrom(Json j) => RoomSettings(
   turnSeconds: _num(j['turn'], 60),
   discussionSeconds: _num(j['discussion'], 300),
   botTurnSeconds: _num(j['bot'], 15),
+  nightSeconds: _num(j['night'], 90),
+  talkWaitSeconds: _num(j['talkWait'], 10),
   online: true,
 );
 
@@ -298,12 +302,10 @@ class OnlineMatch {
           }
           return ready.add(seat);
         case 'night':
-          if (!mine || t.kind != TurnKind.night) return false;
-          m.confirmNight(i.data['t'] as int?);
+          m.confirmNightFor(seat, i.data['t'] as int?);
           return true;
         case 'done':
-          if (!mine || t.kind != TurnKind.night) return false;
-          m.endTurn();
+          m.endNightFor(seat);
           return true;
         case 'vote':
           if (!mine || t.kind != TurnKind.vote) return false;
@@ -440,6 +442,8 @@ class OnlineMatch {
       ],
       'turn': t == null ? null : {'s': t.seat, 'k': t.kind.name, 'b': t.bot},
       'started': m.turnStarted,
+      'nightOpen': m.nightOpen,
+      'nightLeft': m.nightLeft,
       'left': m.turnLeft,
       'done': m.doneTurns,
       'disc': m.discussionLeft,
@@ -472,12 +476,9 @@ class OnlineMatch {
   Json privateState(int seat) {
     final m = match;
     final role = m.roleOf(seat);
-    final t = m.currentTurn;
-    final myTurn = t != null && t.seat == seat && m.turnStarted;
     final night = m.phase == RoomPhase.night;
-    final options = myTurn && t.kind == TurnKind.night
-        ? m.nightOptions(seat)
-        : const <int>[];
+    final myNight = m.nightOpen && m.nightWaiting.contains(seat);
+    final options = myNight ? m.nightOptions(seat) : const <int>[];
     return {
       'seat': seat,
       'role': role.name,
@@ -487,11 +488,16 @@ class OnlineMatch {
         'picks': [
           for (final e in m.mafiaTeamPicks().entries) [e.key, e.value],
         ],
-      if (role == Role.mafia && myTurn && night)
+      'myNight': myNight,
+      if (role == Role.mafia && myNight)
         'agree': [
           for (final o in [0, ...options]) [o, m.botsAgreeWith(o)],
         ],
-      if (myTurn && m.detectiveSawMafia != null) 'saw': m.detectiveSawMafia,
+      if (myNight && m.sawOf(seat) != null) 'saw': m.sawOf(seat),
+      if (m.phase == RoomPhase.discussion) ...{
+        'talkWait': m.talkWait(seat),
+        'reply': m.owesReply(seat),
+      },
       if (role == Role.doctor) 'prev': m.previousProtection,
       if (role == Role.mafia) 'targetless': m.targetless,
     };
@@ -532,6 +538,18 @@ class RemoteMatch implements MatchView {
   String? _turnKey;
   @override
   bool turnStarted = false, holding = false;
+  @override
+  bool nightOpen = false;
+  @override
+  double nightLeft = 0;
+  bool _myNight = false;
+  double _talkWait = 0;
+  bool _reply = false;
+  PrivateTurn? _hostTurn;
+  bool _hostStarted = false;
+  double _hostLeft = 0;
+  PrivateTurn? _nightTurn;
+  int? _nightTurnRound;
   @override
   List<int> doneTurns = const [];
   @override
@@ -605,7 +623,7 @@ class RemoteMatch implements MatchView {
     final tKey = t == null ? null : '$round ${jsonEncode(t)}';
     if (tKey != _turnKey) {
       _turnKey = tKey;
-      currentTurn = t == null
+      _hostTurn = t == null
           ? null
           : PrivateTurn(
               _map(t)['s'] as int,
@@ -613,8 +631,10 @@ class RemoteMatch implements MatchView {
               bot: _map(t)['b'] as bool,
             );
     }
-    turnStarted = j['started'] as bool;
-    turnLeft = _num(j['left'], 0);
+    _hostStarted = j['started'] as bool;
+    nightOpen = j['nightOpen'] as bool? ?? false;
+    nightLeft = _num(j['nightLeft'], 0);
+    _hostLeft = _num(j['left'], 0);
     doneTurns = _ints(j['done']);
     discussionLeft = _num(j['disc'], 0);
     botsDone = j['botsDone'] as bool;
@@ -650,6 +670,7 @@ class RemoteMatch implements MatchView {
     gateLeft = g == null ? 0 : _num(_map(g)['left'], 0);
     readySeats = _ints(j['ready']);
     summary = j['summary'] == null ? null : _summaryFrom(_map(j['summary']));
+    _syncTurn();
   }
 
   void applyPrivate(Json? j) {
@@ -666,7 +687,40 @@ class RemoteMatch implements MatchView {
     detectiveSawMafia = j['saw'] as bool?;
     previousProtection = j['prev'] as int?;
     targetless = j['targetless'] as int? ?? 0;
+    _myNight = j['myNight'] as bool? ?? false;
+    _talkWait = _num(j['talkWait'], 0);
+    _reply = j['reply'] as bool? ?? false;
+    _syncTurn();
   }
+
+  /// The turn this phone shows: the host's turn (vote, prison), or during
+  /// the shared night this player's own night while he has not finished.
+  void _syncTurn() {
+    if (nightOpen) {
+      if (_myNight && me != null) {
+        if (_nightTurnRound != round || _nightTurn?.seat != me) {
+          _nightTurnRound = round;
+          _nightTurn = PrivateTurn(me!, TurnKind.night);
+        }
+        currentTurn = _nightTurn;
+        turnStarted = true;
+        turnLeft = nightLeft;
+      } else {
+        currentTurn = null;
+        turnStarted = false;
+        turnLeft = 0;
+      }
+      return;
+    }
+    currentTurn = _hostTurn;
+    turnStarted = _hostStarted;
+    turnLeft = _hostLeft;
+  }
+
+  @override
+  double talkWait(int seat) => seat == me ? _talkWait : 0;
+  @override
+  bool owesReply(int seat) => seat == me && _reply;
 
   /// Adds feed line [index] (lines may arrive twice or out of order).
   void putFeed(int index, Json j) => _put(feed, index, feedFrom(j));
@@ -777,10 +831,14 @@ class RemoteMatch implements MatchView {
     if (ended) return;
     if (gateLeft > 0) gateLeft = (gateLeft - seconds).clamp(0, double.infinity);
     if (holding) return;
+    if (nightOpen) {
+      nightLeft = (nightLeft - seconds).clamp(0, double.infinity);
+    }
     if (turnStarted) {
       turnLeft = (turnLeft - seconds).clamp(0, double.infinity);
     } else if (phase == RoomPhase.discussion) {
       discussionLeft = (discussionLeft - seconds).clamp(0, double.infinity);
+      _talkWait = (_talkWait - seconds).clamp(0, double.infinity);
     }
   }
 }

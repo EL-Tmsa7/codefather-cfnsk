@@ -33,6 +33,10 @@ abstract interface class MatchView {
   PrivateTurn? get currentTurn;
   bool get turnStarted;
   bool get holding;
+
+  /// Online: the shared night is running, and its time left.
+  bool get nightOpen;
+  double get nightLeft;
   List<int> get doneTurns;
   double get turnLeft;
   double get discussionLeft;
@@ -72,6 +76,11 @@ abstract interface class MatchView {
   List<int> askWhyTargets(int speaker);
   List<FeedEntry> challengeable(int speaker);
   List<Fact> reasonsFor(StatementKind kind, int speaker, int? target);
+
+  /// Online discussion: the wait before [seat]'s next sentence, and
+  /// whether he may answer an accusation at once.
+  double talkWait(int seat);
+  bool owesReply(int seat);
 
   // Actions.
   void startTurn();

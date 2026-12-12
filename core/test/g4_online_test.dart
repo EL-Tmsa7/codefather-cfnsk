@@ -166,8 +166,7 @@ void main() {
     // Night falls and waits again (its narrator moment).
     expect(m.phase, RoomPhase.night);
     expect(m.holding, isTrue);
-    expect(m.currentTurn, isNotNull);
-    expect(m.turnStarted, isFalse);
+    expect(m.nightOpen, isFalse);
   });
 
   test('a held moment opens by itself after 45 seconds', () {
@@ -181,44 +180,8 @@ void main() {
     expect(o.match.phase, RoomPhase.night);
   });
 
-  test('night turns go seat by seat through every living player, bots '
-      'included; a bot turn lasts 15 seconds, a human one up to 60', () {
-    final o = OnlineMatch(three, seed: 9);
-    final m = o.match;
-    for (final s in m.humanSeats) {
-      o.apply(OnlineInput(s, 'ack'));
-    }
-    for (final s in m.humanSeats) {
-      o.apply(OnlineInput(s, 'ack'));
-    }
-    expect(m.holding, isFalse);
-    final order = <int>[];
-    final lengths = <int, double>{};
-    var at = 0.0;
-    PrivateTurn? last;
-    while (m.phase == RoomPhase.night) {
-      final t = m.currentTurn!;
-      if (!identical(t, last)) {
-        if (last != null) lengths[last.seat] = at;
-        order.add(t.seat);
-        last = t;
-        at = 0;
-      }
-      o.advance();
-      at += OnlineMatch.step;
-    }
-    lengths[last!.seat] = at;
-    expect(order, [for (var s = 1; s <= 15; s++) s]);
-    for (final s in order) {
-      expect(
-        lengths[s],
-        m.seats[s]!.isBot ? 15 : 60,
-        reason: 'seat $s (${m.seats[s]!.isBot ? 'bot' : 'human'})',
-      );
-    }
-  });
-
-  test('an input is accepted only from the player whose turn it is', () {
+  // DECISIONS "The online night becomes one shared time of 90 seconds".
+  test('the night is one shared time of 90 seconds for everyone', () {
     final o = OnlineMatch(three, seed: 9);
     final m = o.match;
     for (var k = 0; k < 2; k++) {
@@ -226,19 +189,121 @@ void main() {
         o.apply(OnlineInput(s, 'ack'));
       }
     }
+    expect(m.holding, isFalse);
+    expect(m.nightOpen, isTrue);
+    expect(m.currentTurn, isNull);
+    expect(m.nightWaiting, m.humanSeats.toSet());
+    var t = 0.0;
+    while (m.phase == RoomPhase.night) {
+      o.advance();
+      t += OnlineMatch.step;
+    }
+    expect(t, 90);
+    expect(m.phase, RoomPhase.morning);
+  });
+
+  test('the night ends early when every human has finished, and each '
+      'human acts only for himself', () {
+    final o = OnlineMatch(three, seed: 9);
+    final m = o.match;
+    for (var k = 0; k < 2; k++) {
+      for (final s in m.humanSeats) {
+        o.apply(OnlineInput(s, 'ack'));
+      }
+    }
+    final bot = m.allSeats.firstWhere((s) => m.seats[s]!.isBot);
+    expect(o.apply(OnlineInput(bot, 'done')), isFalse);
+    expect(o.apply(OnlineInput(m.humanSeats.first, 'vote', {'t': 1})), isFalse);
+    // Choices at the same time, in any order.
+    for (final s in m.humanSeats.reversed) {
+      final opts = m.nightOptions(s);
+      if (opts.isNotEmpty) {
+        expect(o.apply(OnlineInput(s, 'night', {'t': opts.first})), isTrue);
+      }
+    }
+    expect(m.phase, RoomPhase.night);
+    for (final s in m.humanSeats) {
+      expect(o.apply(OnlineInput(s, 'done')), isTrue);
+      expect(o.apply(OnlineInput(s, 'done')), isFalse); // only once
+    }
+    expect(m.phase, RoomPhase.morning);
+  });
+
+  test('a vote input is accepted only from the player whose turn it is', () {
+    final o = OnlineMatch(three, seed: 9);
+    final m = o.match;
+    while (m.phase != RoomPhase.vote) {
+      for (final s in m.humanSeats) {
+        if (o.gateNeed.contains(s)) o.apply(OnlineInput(s, 'ack'));
+        if (m.nightWaiting.contains(s)) o.apply(OnlineInput(s, 'done'));
+        if (m.phase == RoomPhase.discussion) o.apply(OnlineInput(s, 'ready'));
+      }
+      o.advance();
+    }
     while (m.seats[m.currentTurn!.seat]!.isBot) {
       // Nobody may act in a bot's turn.
       for (final s in m.humanSeats) {
-        expect(o.apply(OnlineInput(s, 'done')), isFalse);
+        expect(o.apply(OnlineInput(s, 'vote', {'t': null})), isFalse);
       }
       o.advance();
     }
     final me = m.currentTurn!.seat;
-    final other = m.humanSeats.firstWhere((s) => s != me);
-    expect(o.apply(OnlineInput(other, 'done')), isFalse);
-    expect(o.apply(OnlineInput(me, 'vote', {'t': 1})), isFalse);
-    expect(o.apply(OnlineInput(me, 'done')), isTrue);
-    expect(m.currentTurn!.seat, greaterThan(me));
+    final other = m.livingHumans.firstWhere((s) => s != me);
+    expect(o.apply(OnlineInput(other, 'vote', {'t': null})), isFalse);
+    expect(o.apply(OnlineInput(me, 'done')), isFalse);
+    expect(o.apply(OnlineInput(me, 'vote', {'t': null})), isTrue);
+    expect(m.currentTurn?.seat, isNot(me));
+  });
+
+  // DECISIONS "A 10-second wait between a player's sentences".
+  test('a player waits 10 seconds between sentences, but answers an '
+      'accusation at once', () {
+    final o = OnlineMatch(three, seed: 11);
+    final m = o.match;
+    while (m.phase != RoomPhase.discussion) {
+      for (final s in m.humanSeats) {
+        if (o.gateNeed.contains(s)) o.apply(OnlineInput(s, 'ack'));
+        if (m.nightWaiting.contains(s)) o.apply(OnlineInput(s, 'done'));
+      }
+      o.advance();
+    }
+    final a = m.livingHumans[0], b = m.livingHumans[1];
+    Json say(int seat, StatementKind k, [int? t]) => {
+      'st': statementJson(Statement(seat, k, target: t)),
+    };
+    expect(o.apply(OnlineInput(a, 'say', say(a, StatementKind.pass))), isTrue);
+    expect(m.talkWait(a), 10);
+    expect(o.apply(OnlineInput(a, 'say', say(a, StatementKind.pass))), isFalse);
+    // B accuses A; A answers at once (once), B waits.
+    expect(
+      o.apply(OnlineInput(b, 'say', say(b, StatementKind.suspect, a))),
+      isTrue,
+    );
+    expect(m.owesReply(a), isTrue);
+    expect(
+      o.apply(OnlineInput(a, 'say', say(a, StatementKind.innocent))),
+      isTrue,
+    );
+    expect(m.owesReply(a), isFalse);
+    expect(o.apply(OnlineInput(a, 'say', say(a, StatementKind.pass))), isFalse);
+    expect(o.apply(OnlineInput(b, 'say', say(b, StatementKind.pass))), isFalse);
+    for (var i = 0; i < 40; i++) {
+      o.advance(); // 10 seconds
+    }
+    expect(m.talkWait(a), 0);
+    expect(o.apply(OnlineInput(a, 'say', say(a, StatementKind.pass))), isTrue);
+    // The player's copy shows the wait and the reply right.
+    final copy = RemoteMatch((_, _) {})
+      ..applyPublic(wire(o.publicState()))
+      ..applyPrivate(wire(o.privateState(a)));
+    expect(copy.talkWait(a), 10);
+    expect(copy.owesReply(a), isFalse);
+  });
+
+  test('the one-phone discussion has no wait', () {
+    final m = RoomMatch(three, seed: 11);
+    expect(m.settings.online, isFalse);
+    expect(m.talkWait(1), 0);
   });
 
   test('votes stay hidden until everyone has voted', () {
@@ -297,9 +362,13 @@ void main() {
             if (m.roleOf(s) != Role.doctor) {
               expect(priv.containsKey('prev'), isFalse);
             }
-            final t = m.currentTurn;
-            if (t == null || t.seat != s) {
+            // Night options and the Detective's answer only to their own
+            // player, only while his night is open.
+            if (!(m.nightOpen && m.nightWaiting.contains(s))) {
               expect(priv['opts'], isEmpty);
+              expect(priv.containsKey('saw'), isFalse);
+            }
+            if (m.roleOf(s) != Role.detective) {
               expect(priv.containsKey('saw'), isFalse);
             }
           }
@@ -337,8 +406,15 @@ void main() {
             expect(c.livingHumans, m.livingHumans);
             expect(c.feed.map((e) => e.text), m.feed.map((e) => e.text));
             expect(c.publicLog.length, m.publicLog.length);
-            expect(c.currentTurn?.seat, m.currentTurn?.seat);
-            expect(c.turnLeft, m.turnLeft);
+            if (m.nightOpen) {
+              // The shared night: a phone shows its own night until done.
+              final mine = m.nightWaiting.contains(p.seat);
+              expect(c.currentTurn?.seat, mine ? p.seat : null);
+              expect(c.turnLeft, mine ? m.nightLeft : 0);
+            } else {
+              expect(c.currentTurn?.seat, m.currentTurn?.seat);
+              expect(c.turnLeft, m.turnLeft);
+            }
             expect(c.hintTarget, m.hintTarget);
             expect(c.accused, m.accused);
             expect(c.verdict?.out, m.verdict?.out);
@@ -367,14 +443,10 @@ void main() {
               }
               compared++;
             }
-            final t = m.currentTurn;
-            if (t != null && t.seat == p.seat && m.turnStarted) {
-              expect(
-                c.nightOptions(p.seat),
-                t.kind == TurnKind.night ? m.nightOptions(p.seat) : isEmpty,
-              );
-              expect(c.detectiveSawMafia, m.detectiveSawMafia);
-              if (m.roleOf(p.seat) == Role.mafia && t.kind == TurnKind.night) {
+            if (m.nightOpen && m.nightWaiting.contains(p.seat)) {
+              expect(c.nightOptions(p.seat), m.nightOptions(p.seat));
+              expect(c.detectiveSawMafia, m.sawOf(p.seat));
+              if (m.roleOf(p.seat) == Role.mafia) {
                 expect(c.mafiaTeamPicks(), m.mafiaTeamPicks());
                 for (final o in c.nightOptions(p.seat)) {
                   expect(c.botsAgreeWith(o), m.botsAgreeWith(o));
