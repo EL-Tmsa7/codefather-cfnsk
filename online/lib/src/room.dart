@@ -72,8 +72,74 @@ class OnlineRoom {
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!hosting) match?.tick(.25);
       _watchHost();
+      _backup();
       _changed();
     });
+  }
+
+  // ------------------------------------------------- backup reading
+  // Live updates can be dropped on the way (seen with the cloud project,
+  // 12 December: the host never saw the guest's pick). Every 3 seconds
+  // without one, the phone reads the room itself.
+
+  static const backupEvery = Duration(seconds: 3);
+  DateTime _lastEvent = DateTime.now(), _lastPoll = DateTime(0);
+  int? _seenStep;
+  bool _polling = false;
+
+  Future<void> _backup() async {
+    final now = DateTime.now();
+    if (_polling || _closed || now.difference(_lastPoll) < backupEvery) return;
+    final lobby = status == 'lobby';
+    final playing = status == 'playing' && !hosting;
+    if (!lobby && !playing) return;
+    if (playing && now.difference(_lastEvent) < backupEvery) return;
+    _lastPoll = now;
+    _polling = true;
+    try {
+      await _onRoom(
+        await cloud.db.from('rooms').select().eq('id', id).single(),
+      );
+      await _reloadPlayers();
+      final m = match;
+      if (status != 'playing' || hosting || m == null) return;
+      final st = await cloud.db
+          .from('room_state')
+          .select()
+          .eq('room_id', id)
+          .maybeSingle();
+      if (st != null) _publicArrived(Map<String, Object?>.from(st['state']));
+      final pv = await cloud.db
+          .from('room_private')
+          .select()
+          .eq('room_id', id)
+          .eq('uid', me)
+          .maybeSingle();
+      if (pv != null) m.applyPrivate(Map<String, Object?>.from(pv['state']));
+      await _fetchLog();
+    } catch (e) {
+      lastError = '$e';
+    } finally {
+      _polling = false;
+      _changed();
+    }
+  }
+
+  /// A public state from the host, live or read back. The host's step
+  /// moving on means the host is alive (no clock comparison between
+  /// phones and the server).
+  void _publicArrived(Json state) {
+    final m = match;
+    if (m == null || hosting) return;
+    final step = state['step'] as int?;
+    if (step != null && step != _seenStep) {
+      _seenStep = step;
+      _lastHostWord = DateTime.now();
+    }
+    m.applyPublic(state);
+    if (m.feed.length < m.feedLen || m.publicLog.length < m.logLen) {
+      _fetchLog();
+    }
   }
 
   Future<void> close() async {
@@ -204,11 +270,8 @@ class OnlineRoom {
         callback: (p) {
           final m = match;
           if (hosting || m == null || p.newRecord.isEmpty) return;
-          _lastHostWord = DateTime.now();
-          m.applyPublic(Map<String, Object?>.from(p.newRecord['state']));
-          if (m.feed.length < m.feedLen || m.publicLog.length < m.logLen) {
-            _fetchLog();
-          }
+          _lastEvent = DateTime.now();
+          _publicArrived(Map<String, Object?>.from(p.newRecord['state']));
           _changed();
         },
       )
