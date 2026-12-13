@@ -1,0 +1,651 @@
+Codefather replays, seeds 1..120 (live-run setup)
+
+seed 1: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 2: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 3: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 4: village, rounds 7, judge asked on 2 day(s), gotcha true
+seed 5: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 6: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 7: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 8: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 9: village, rounds 9, judge asked on 3 day(s), gotcha true
+seed 10: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 11: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 12: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 13: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 14: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 15: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 16: mafia, rounds 7, judge asked on 2 day(s), gotcha false
+seed 17: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 18: village, rounds 9, judge asked on 3 day(s), gotcha false
+seed 19: village, rounds 7, judge asked on 2 day(s), gotcha true
+seed 20: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 21: village, rounds 3, judge asked on 1 day(s), gotcha false
+seed 22: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 23: village, rounds 9, judge asked on 3 day(s), gotcha false
+seed 24: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 25: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 26: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 27: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 28: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 29: village, rounds 7, judge asked on 2 day(s), gotcha false
+seed 30: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 31: village, rounds 7, judge asked on 2 day(s), gotcha true
+seed 32: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 33: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 34: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 35: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 36: mafia, rounds 5, judge asked on 1 day(s), gotcha false
+seed 37: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 38: village, rounds 8, judge asked on 2 day(s), gotcha false
+seed 39: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 40: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 41: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 42: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 43: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 44: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 45: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 46: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 47: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 48: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 49: village, rounds 7, judge asked on 2 day(s), gotcha false
+seed 50: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 51: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 52: mafia, rounds 9, judge asked on 2 day(s), gotcha false
+seed 53: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 54: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 55: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 56: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 57: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 58: village, rounds 8, judge asked on 2 day(s), gotcha false
+seed 59: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 60: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 61: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 62: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 63: village, rounds 8, judge asked on 2 day(s), gotcha true
+seed 64: village, rounds 6, judge asked on 1 day(s), gotcha false
+seed 65: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 66: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 67: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 68: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 69: village, rounds 7, judge asked on 2 day(s), gotcha false
+seed 70: mafia, rounds 7, judge asked on 2 day(s), gotcha false
+seed 71: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 72: mafia, rounds 8, judge asked on 2 day(s), gotcha false
+seed 73: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 74: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 75: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 76: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 77: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 78: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 79: village, rounds 7, judge asked on 2 day(s), gotcha true
+seed 80: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 81: village, rounds 8, judge asked on 2 day(s), gotcha false
+seed 82: mafia, rounds 9, judge asked on 2 day(s), gotcha false
+seed 83: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 84: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 85: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 86: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 87: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 88: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 89: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 90: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 91: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 92: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 93: village, rounds 5, judge asked on 1 day(s), gotcha true
+seed 94: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 95: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 96: village, rounds 8, judge asked on 2 day(s), gotcha false
+seed 97: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 98: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 99: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 100: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 101: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 102: mafia, rounds 10, judge asked on 3 day(s), gotcha false
+seed 103: village, rounds 4, judge asked on 1 day(s), gotcha false
+seed 104: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 105: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 106: village, rounds 8, judge asked on 2 day(s), gotcha false
+seed 107: village, rounds 7, judge asked on 2 day(s), gotcha false
+seed 108: village, rounds 8, judge asked on 2 day(s), gotcha true
+seed 109: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 110: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 111: village, rounds 4, judge asked on 1 day(s), gotcha true
+seed 112: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 113: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 114: village, rounds 5, judge asked on 1 day(s), gotcha false
+seed 115: village, rounds 3, judge asked on 1 day(s), gotcha true
+seed 116: village, rounds 2, judge asked on 0 day(s), gotcha true
+seed 117: village, rounds 6, judge asked on 2 day(s), gotcha true
+seed 118: village, rounds 6, judge asked on 2 day(s), gotcha false
+seed 119: village, rounds 8, judge asked on 2 day(s), gotcha true
+seed 120: village, rounds 5, judge asked on 1 day(s), gotcha true
+
+Good seeds (village win, a Gotcha, 4-7 rounds): [1, 3, 4, 5, 7, 8, 11, 13, 14, 19, 24, 25, 26, 30, 31, 34, 35, 37, 46, 54, 59, 65, 66, 71, 73, 79, 84, 85, 87, 89, 93, 98, 100, 111, 117, 120]
+
+======================================================================
+SEED 1: village after 6 rounds
+Mafia: [2, 3, 8]  Doctor: 14  Detective: 5
+----------------------------------------------------------------------
+R1 NIGHT [ALL] NIGHT_START 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=6(CITIZEN) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=6(CITIZEN) 
+R1 NIGHT [DOCTOR] DOCTOR_PROTECT actor=14(DOCTOR) target=9(CITIZEN) 
+R1 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=5(DETECTIVE) target=9(CITIZEN) 
+R1 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=5(DETECTIVE) target=9(CITIZEN) result=NOT_MAFIA
+R1 DAY   [ALL] DAY_START 
+R1 DAY   [ALL] DEATH_ANNOUNCE target=6(CITIZEN) 
+R1 DAY   [ALL] ROLE_REVEAL target=6(CITIZEN) result=CITIZEN
+R1 DAY   [ALL] ACCUSE actor=1(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=2(MAFIA) target=14(DOCTOR) 
+R1 DAY   [ALL] ACCUSE actor=3(MAFIA) target=10(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=1(CITIZEN) 
+R1 DAY   [ALL] CLAIM_CHECK actor=5(DETECTIVE) target=9(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R1 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=11(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=8(MAFIA) target=9(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=3(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=14(DOCTOR) 
+R1 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=15(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=12(CITIZEN) target=14(DOCTOR) 
+R1 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=14(DOCTOR) target=8(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=3(MAFIA) 
+R1 DAY   [ALL] VOTE actor=1(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=2(MAFIA) target=14(DOCTOR) 
+R1 DAY   [ALL] VOTE actor=3(MAFIA) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=4(CITIZEN) target=1(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=5(DETECTIVE) target=3(MAFIA) 
+R1 DAY   [ALL] VOTE actor=7(CITIZEN) target=11(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=8(MAFIA) target=9(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=9(CITIZEN) target=3(MAFIA) 
+R1 DAY   [ALL] VOTE actor=10(CITIZEN) target=14(DOCTOR) 
+R1 DAY   [ALL] VOTE actor=11(CITIZEN) target=15(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=12(CITIZEN) target=14(DOCTOR) 
+R1 DAY   [ALL] VOTE actor=13(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=14(DOCTOR) target=8(MAFIA) 
+R1 DAY   [ALL] VOTE actor=15(CITIZEN) target=3(MAFIA) 
+R1 DAY   [ALL] VOTE_TIE 
+R2 NIGHT [ALL] NIGHT_START 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) target=9(CITIZEN) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=9(CITIZEN) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=9(CITIZEN) 
+R2 NIGHT [DOCTOR] DOCTOR_PROTECT actor=14(DOCTOR) target=12(CITIZEN) 
+R2 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=5(DETECTIVE) target=3(MAFIA) 
+R2 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=5(DETECTIVE) target=3(MAFIA) result=MAFIA
+R2 DAY   [ALL] DAY_START 
+R2 DAY   [ALL] DEATH_ANNOUNCE target=9(CITIZEN) 
+R2 DAY   [ALL] ROLE_REVEAL target=9(CITIZEN) result=CITIZEN
+R2 DAY   [ALL] ACCUSE actor=1(CITIZEN) target=4(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=2(MAFIA) target=14(DOCTOR) 
+R2 DAY   [ALL] ACCUSE actor=3(MAFIA) target=12(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=14(DOCTOR) 
+R2 DAY   [ALL] CLAIM_CHECK actor=5(DETECTIVE) target=3(MAFIA) claims=DETECTIVE result=MAFIA
+R2 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=8(MAFIA) target=4(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=1(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=12(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=3(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=14(DOCTOR) target=15(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=14(DOCTOR) 
+R2 DAY   [ALL] VOTE actor=1(CITIZEN) target=4(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=2(MAFIA) target=14(DOCTOR) 
+R2 DAY   [ALL] VOTE actor=3(MAFIA) target=12(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=4(CITIZEN) target=14(DOCTOR) 
+R2 DAY   [ALL] VOTE actor=5(DETECTIVE) target=4(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=7(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=8(MAFIA) target=4(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=10(CITIZEN) target=1(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=11(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=12(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=13(CITIZEN) target=3(MAFIA) 
+R2 DAY   [ALL] VOTE actor=14(DOCTOR) target=15(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=15(CITIZEN) target=14(DOCTOR) 
+R2 DAY   [ALL] VOTE_TIE 
+R3 NIGHT [ALL] NIGHT_START 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) target=1(CITIZEN) 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=1(CITIZEN) 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=1(CITIZEN) 
+R3 NIGHT [DOCTOR] DOCTOR_PROTECT actor=14(DOCTOR) target=4(CITIZEN) 
+R3 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=5(DETECTIVE) target=7(CITIZEN) 
+R3 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=5(DETECTIVE) target=7(CITIZEN) result=NOT_MAFIA
+R3 DAY   [ALL] DAY_START 
+R3 DAY   [ALL] DEATH_ANNOUNCE target=1(CITIZEN) 
+R3 DAY   [ALL] ROLE_REVEAL target=1(CITIZEN) result=CITIZEN
+R3 DAY   [ALL] CLAIM_CHECK actor=2(MAFIA) target=15(CITIZEN) claims=DETECTIVE result=MAFIA
+R3 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=5(DETECTIVE) 
+R3 DAY   [ALL] CLAIM_CHECK actor=5(DETECTIVE) target=7(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R3 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=5(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=8(MAFIA) target=11(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=5(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=4(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=12(CITIZEN) target=4(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=5(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=14(DOCTOR) target=5(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=5(DETECTIVE) 
+R3 DAY   [ALL] ASK_CODEFATHER target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=2(MAFIA) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=3(MAFIA) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=4(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=5(DETECTIVE) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=7(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=8(MAFIA) target=3(MAFIA) 
+R3 DAY   [ALL] VOTE actor=10(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=11(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=12(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=13(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=14(DOCTOR) target=8(MAFIA) 
+R3 DAY   [ALL] VOTE actor=15(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] ELIMINATE target=8(MAFIA) 
+R3 DAY   [ALL] ROLE_REVEAL target=8(MAFIA) result=MAFIA
+R4 NIGHT [ALL] NIGHT_START 
+R4 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) target=14(DOCTOR) 
+R4 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=14(DOCTOR) 
+R4 NIGHT [DOCTOR] DOCTOR_PROTECT actor=14(DOCTOR) target=3(MAFIA) 
+R4 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=5(DETECTIVE) target=4(CITIZEN) 
+R4 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=5(DETECTIVE) target=4(CITIZEN) result=NOT_MAFIA
+R4 DAY   [ALL] DAY_START 
+R4 DAY   [ALL] DEATH_ANNOUNCE target=14(DOCTOR) 
+R4 DAY   [ALL] ROLE_REVEAL target=14(DOCTOR) result=DOCTOR
+R4 DAY   [ALL] ACCUSE actor=2(MAFIA) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(DETECTIVE) 
+R4 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=5(DETECTIVE) target=2(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=12(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] VOTE actor=2(MAFIA) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=3(MAFIA) target=5(DETECTIVE) 
+R4 DAY   [ALL] VOTE actor=4(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] VOTE actor=5(DETECTIVE) target=2(MAFIA) 
+R4 DAY   [ALL] VOTE actor=7(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] VOTE actor=10(CITIZEN) target=2(MAFIA) 
+R4 DAY   [ALL] VOTE actor=11(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=12(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] VOTE actor=13(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] VOTE actor=15(CITIZEN) target=5(DETECTIVE) 
+R4 DAY   [ALL] VOTE_TIE 
+R5 NIGHT [ALL] NIGHT_START 
+R5 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) target=10(CITIZEN) 
+R5 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) 
+R5 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=5(DETECTIVE) target=13(CITIZEN) 
+R5 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=5(DETECTIVE) target=13(CITIZEN) result=NOT_MAFIA
+R5 DAY   [ALL] DAY_START 
+R5 DAY   [ALL] NO_DEATH_ANNOUNCE 
+R5 DAY   [ALL] ACCUSE actor=2(MAFIA) target=5(DETECTIVE) 
+R5 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(DETECTIVE) 
+R5 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] ACCUSE actor=5(DETECTIVE) target=2(MAFIA) 
+R5 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=15(CITIZEN) 
+R5 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=2(MAFIA) 
+R5 DAY   [ALL] ACCUSE actor=12(CITIZEN) target=3(MAFIA) 
+R5 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=2(MAFIA) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=3(MAFIA) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=4(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=5(DETECTIVE) target=2(MAFIA) 
+R5 DAY   [ALL] VOTE actor=7(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=10(CITIZEN) target=15(CITIZEN) 
+R5 DAY   [ALL] VOTE actor=11(CITIZEN) target=2(MAFIA) 
+R5 DAY   [ALL] VOTE actor=12(CITIZEN) target=3(MAFIA) 
+R5 DAY   [ALL] VOTE actor=13(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] VOTE actor=15(CITIZEN) target=5(DETECTIVE) 
+R5 DAY   [ALL] ELIMINATE target=5(DETECTIVE) 
+R5 DAY   [ALL] ROLE_REVEAL target=5(DETECTIVE) result=DETECTIVE
+R6 NIGHT [ALL] NIGHT_START 
+R6 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=2(MAFIA) target=12(CITIZEN) 
+R6 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=12(CITIZEN) 
+R6 DAY   [ALL] DAY_START 
+R6 DAY   [ALL] DEATH_ANNOUNCE target=12(CITIZEN) 
+R6 DAY   [ALL] ROLE_REVEAL target=12(CITIZEN) result=CITIZEN
+R6 DAY   [ALL] ACCUSE actor=2(MAFIA) target=15(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=3(MAFIA) target=15(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=2(MAFIA) 
+R6 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=3(MAFIA) 
+R6 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=3(MAFIA) 
+R6 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=15(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=2(MAFIA) 
+R6 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=2(MAFIA) 
+R6 DAY   [ALL] CODEFATHER_ANNOUNCE note=Gotcha: 2, 3.
+R6 DAY   [ALL] PRISON_BALLOT note=eligible=6 approvals={2: 6, 3: 6}
+R6 DAY   [ALL] JAIL target=2(MAFIA) 
+R6 DAY   [ALL] ROLE_REVEAL target=2(MAFIA) result=MAFIA
+R6 DAY   [ALL] JAIL target=3(MAFIA) 
+R6 DAY   [ALL] ROLE_REVEAL target=3(MAFIA) result=MAFIA
+R6 DAY   [ALL] GAME_END note=LAST_MAFIA_OUT
+----------------------------------------------------------------------
+Judge asked, round 3 (first hint): names 8; top: 8(MAFIA) 99.9%, 2(MAFIA) 99.8%, 3(MAFIA) 99.4%, 5(DETECTIVE) 0.5%, 11(CITIZEN) 0.3%, 4(CITIZEN) 0.1%
+Judge asked, round 6: names 3; top: 3(MAFIA) 100.0%, 2(MAFIA) 100.0%, 11(CITIZEN) 0.0%, 4(CITIZEN) 0.0%, 13(CITIZEN) 0.0%, 10(CITIZEN) 0.0%
+
+======================================================================
+SEED 3: village after 4 rounds
+Mafia: [1, 11, 15]  Doctor: 12  Detective: 13
+----------------------------------------------------------------------
+R1 NIGHT [ALL] NIGHT_START 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=1(MAFIA) target=3(CITIZEN) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=11(MAFIA) target=3(CITIZEN) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=15(MAFIA) 
+R1 NIGHT [DOCTOR] DOCTOR_PROTECT actor=12(DOCTOR) target=6(CITIZEN) 
+R1 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=13(DETECTIVE) target=12(DOCTOR) 
+R1 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=13(DETECTIVE) target=12(DOCTOR) result=NOT_MAFIA
+R1 DAY   [ALL] DAY_START 
+R1 DAY   [ALL] DEATH_ANNOUNCE target=3(CITIZEN) 
+R1 DAY   [ALL] ROLE_REVEAL target=3(CITIZEN) result=CITIZEN
+R1 DAY   [ALL] CLAIM_CHECK actor=1(MAFIA) target=7(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R1 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=13(DETECTIVE) 
+R1 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=14(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=8(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=1(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=8(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=12(DOCTOR) 
+R1 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=11(MAFIA) target=4(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=12(DOCTOR) target=6(CITIZEN) 
+R1 DAY   [ALL] CLAIM_CHECK actor=13(DETECTIVE) target=12(DOCTOR) claims=DETECTIVE result=NOT_MAFIA
+R1 DAY   [ALL] ACCUSE actor=14(CITIZEN) target=12(DOCTOR) 
+R1 DAY   [ALL] CLAIM_CHECK actor=15(MAFIA) target=9(CITIZEN) claims=DETECTIVE result=MAFIA
+R1 DAY   [ALL] VOTE actor=1(MAFIA) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=2(CITIZEN) target=13(DETECTIVE) 
+R1 DAY   [ALL] VOTE actor=4(CITIZEN) target=14(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=5(CITIZEN) target=8(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=6(CITIZEN) target=1(MAFIA) 
+R1 DAY   [ALL] VOTE actor=7(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=8(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=9(CITIZEN) target=12(DOCTOR) 
+R1 DAY   [ALL] VOTE actor=10(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=11(MAFIA) target=4(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=12(DOCTOR) target=6(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=13(DETECTIVE) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=14(CITIZEN) target=12(DOCTOR) 
+R1 DAY   [ALL] VOTE actor=15(MAFIA) target=5(CITIZEN) 
+R1 DAY   [ALL] ELIMINATE target=10(CITIZEN) 
+R1 DAY   [ALL] ROLE_REVEAL target=10(CITIZEN) result=CITIZEN
+R2 NIGHT [ALL] NIGHT_START 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=1(MAFIA) target=14(CITIZEN) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=11(MAFIA) target=14(CITIZEN) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=15(MAFIA) target=14(CITIZEN) 
+R2 NIGHT [DOCTOR] DOCTOR_PROTECT actor=12(DOCTOR) target=11(MAFIA) 
+R2 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=13(DETECTIVE) target=8(CITIZEN) 
+R2 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=13(DETECTIVE) target=8(CITIZEN) result=NOT_MAFIA
+R2 DAY   [ALL] DAY_START 
+R2 DAY   [ALL] DEATH_ANNOUNCE target=14(CITIZEN) 
+R2 DAY   [ALL] ROLE_REVEAL target=14(CITIZEN) result=CITIZEN
+R2 DAY   [ALL] CLAIM_CHECK actor=1(MAFIA) target=12(DOCTOR) claims=DETECTIVE result=MAFIA
+R2 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=5(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=9(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=8(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=6(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=11(MAFIA) target=7(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=12(DOCTOR) target=11(MAFIA) 
+R2 DAY   [ALL] CLAIM_CHECK actor=13(DETECTIVE) target=8(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R2 DAY   [ALL] ACCUSE actor=15(MAFIA) target=2(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=1(MAFIA) target=7(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=2(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=4(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=5(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=6(CITIZEN) target=9(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=7(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=8(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=9(CITIZEN) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=11(MAFIA) target=7(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=12(DOCTOR) target=1(MAFIA) 
+R2 DAY   [ALL] VOTE actor=13(DETECTIVE) target=15(MAFIA) 
+R2 DAY   [ALL] VOTE actor=15(MAFIA) target=2(CITIZEN) 
+R2 DAY   [ALL] ELIMINATE target=15(MAFIA) 
+R2 DAY   [ALL] ROLE_REVEAL target=15(MAFIA) result=MAFIA
+R3 NIGHT [ALL] NIGHT_START 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=1(MAFIA) target=2(CITIZEN) 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=11(MAFIA) 
+R3 NIGHT [DOCTOR] DOCTOR_PROTECT actor=12(DOCTOR) target=1(MAFIA) 
+R3 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=13(DETECTIVE) target=8(CITIZEN) 
+R3 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=13(DETECTIVE) target=8(CITIZEN) result=NOT_MAFIA
+R3 DAY   [ALL] DAY_START 
+R3 DAY   [ALL] NO_DEATH_ANNOUNCE 
+R3 DAY   [ALL] ACCUSE actor=1(MAFIA) target=12(DOCTOR) 
+R3 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=1(MAFIA) 
+R3 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=12(DOCTOR) 
+R3 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=12(DOCTOR) 
+R3 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=1(MAFIA) 
+R3 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=1(MAFIA) 
+R3 DAY   [ALL] ACCUSE actor=8(CITIZEN) target=13(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=1(MAFIA) 
+R3 DAY   [ALL] ACCUSE actor=11(MAFIA) target=13(DETECTIVE) 
+R3 DAY   [ALL] ACCUSE actor=12(DOCTOR) target=13(DETECTIVE) 
+R3 DAY   [ALL] CLAIM_CHECK actor=13(DETECTIVE) target=8(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R3 DAY   [ALL] CODEFATHER_ANNOUNCE note=Gotcha: 1, 11.
+R3 DAY   [ALL] PRISON_BALLOT note=eligible=9 approvals={1: 9, 11: 0}
+R3 DAY   [ALL] JAIL target=1(MAFIA) 
+R3 DAY   [ALL] ROLE_REVEAL target=1(MAFIA) result=MAFIA
+R4 NIGHT [ALL] NIGHT_START 
+R4 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=11(MAFIA) target=9(CITIZEN) 
+R4 NIGHT [DOCTOR] DOCTOR_PROTECT actor=12(DOCTOR) target=6(CITIZEN) 
+R4 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=13(DETECTIVE) target=8(CITIZEN) 
+R4 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=13(DETECTIVE) target=8(CITIZEN) result=NOT_MAFIA
+R4 DAY   [ALL] DAY_START 
+R4 DAY   [ALL] DEATH_ANNOUNCE target=9(CITIZEN) 
+R4 DAY   [ALL] ROLE_REVEAL target=9(CITIZEN) result=CITIZEN
+R4 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=8(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=4(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=2(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=5(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=4(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=8(CITIZEN) target=5(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=11(MAFIA) target=5(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=12(DOCTOR) target=7(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=13(DETECTIVE) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=2(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=4(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=5(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=6(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=7(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=8(CITIZEN) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=11(MAFIA) target=4(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=12(DOCTOR) target=11(MAFIA) 
+R4 DAY   [ALL] VOTE actor=13(DETECTIVE) target=11(MAFIA) 
+R4 DAY   [ALL] ELIMINATE target=11(MAFIA) 
+R4 DAY   [ALL] ROLE_REVEAL target=11(MAFIA) result=MAFIA
+R4 DAY   [ALL] GAME_END note=LAST_MAFIA_OUT
+----------------------------------------------------------------------
+Judge asked, round 3 (first hint): names 1; top: 1(MAFIA) 100.0%, 11(MAFIA) 100.0%, 4(CITIZEN) 0.0%, 9(CITIZEN) 0.0%, 6(CITIZEN) 0.0%, 5(CITIZEN) 0.0%
+
+======================================================================
+SEED 4: village after 7 rounds
+Mafia: [3, 8, 12]  Doctor: 4  Detective: 1
+----------------------------------------------------------------------
+R1 NIGHT [ALL] NIGHT_START 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=4(DOCTOR) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) 
+R1 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=12(MAFIA) target=4(DOCTOR) 
+R1 NIGHT [DOCTOR] DOCTOR_PROTECT actor=4(DOCTOR) target=8(MAFIA) 
+R1 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=1(DETECTIVE) target=7(CITIZEN) 
+R1 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=1(DETECTIVE) target=7(CITIZEN) result=NOT_MAFIA
+R1 DAY   [ALL] DAY_START 
+R1 DAY   [ALL] DEATH_ANNOUNCE target=4(DOCTOR) 
+R1 DAY   [ALL] ROLE_REVEAL target=4(DOCTOR) result=DOCTOR
+R1 DAY   [ALL] CLAIM_CHECK actor=1(DETECTIVE) target=7(CITIZEN) claims=DETECTIVE result=NOT_MAFIA
+R1 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=5(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=3(MAFIA) target=15(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=8(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=9(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=7(CITIZEN) target=12(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=8(MAFIA) target=7(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=12(MAFIA) target=7(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=15(CITIZEN) 
+R1 DAY   [ALL] ACCUSE actor=14(CITIZEN) target=12(MAFIA) 
+R1 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=1(DETECTIVE) target=9(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=2(CITIZEN) target=5(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=3(MAFIA) target=15(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=5(CITIZEN) target=8(MAFIA) 
+R1 DAY   [ALL] VOTE actor=6(CITIZEN) target=9(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=7(CITIZEN) target=12(MAFIA) 
+R1 DAY   [ALL] VOTE actor=8(MAFIA) target=7(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=9(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=10(CITIZEN) target=7(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=11(CITIZEN) target=10(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=12(MAFIA) target=7(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=13(CITIZEN) target=15(CITIZEN) 
+R1 DAY   [ALL] VOTE actor=14(CITIZEN) target=12(MAFIA) 
+R1 DAY   [ALL] VOTE actor=15(CITIZEN) target=2(CITIZEN) 
+R1 DAY   [ALL] ELIMINATE target=7(CITIZEN) 
+R1 DAY   [ALL] ROLE_REVEAL target=7(CITIZEN) result=CITIZEN
+R2 NIGHT [ALL] NIGHT_START 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=1(DETECTIVE) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=1(DETECTIVE) 
+R2 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=12(MAFIA) 
+R2 NIGHT [DETECTIVE] DETECTIVE_CHECK actor=1(DETECTIVE) target=12(MAFIA) 
+R2 NIGHT [DETECTIVE] DETECTIVE_RESULT actor=1(DETECTIVE) target=12(MAFIA) result=MAFIA
+R2 DAY   [ALL] DAY_START 
+R2 DAY   [ALL] DEATH_ANNOUNCE target=1(DETECTIVE) 
+R2 DAY   [ALL] ROLE_REVEAL target=1(DETECTIVE) result=DETECTIVE
+R2 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=3(MAFIA) target=14(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=2(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=8(MAFIA) 
+R2 DAY   [ALL] ACCUSE actor=8(MAFIA) target=11(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=9(CITIZEN) target=14(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=11(CITIZEN) target=15(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=12(MAFIA) target=2(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=9(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=14(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=2(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=3(MAFIA) target=14(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=5(CITIZEN) target=2(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=6(CITIZEN) target=8(MAFIA) 
+R2 DAY   [ALL] VOTE actor=8(MAFIA) target=11(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=9(CITIZEN) target=14(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=10(CITIZEN) target=13(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=11(CITIZEN) target=15(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=12(MAFIA) target=2(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=13(CITIZEN) target=9(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=14(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] VOTE actor=15(CITIZEN) target=11(CITIZEN) 
+R2 DAY   [ALL] ELIMINATE target=11(CITIZEN) 
+R2 DAY   [ALL] ROLE_REVEAL target=11(CITIZEN) result=CITIZEN
+R3 NIGHT [ALL] NIGHT_START 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=9(CITIZEN) 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=9(CITIZEN) 
+R3 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=12(MAFIA) target=9(CITIZEN) 
+R3 DAY   [ALL] DAY_START 
+R3 DAY   [ALL] DEATH_ANNOUNCE target=9(CITIZEN) 
+R3 DAY   [ALL] ROLE_REVEAL target=9(CITIZEN) result=CITIZEN
+R3 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=13(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=13(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=10(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=8(MAFIA) target=15(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=15(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=12(MAFIA) target=13(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=2(CITIZEN) 
+R3 DAY   [ALL] ACCUSE actor=14(CITIZEN) target=8(MAFIA) 
+R3 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=3(MAFIA) 
+R3 DAY   [ALL] ASK_CODEFATHER target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=2(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=3(MAFIA) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=5(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=6(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=8(MAFIA) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=10(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=12(MAFIA) target=13(CITIZEN) 
+R3 DAY   [ALL] VOTE actor=13(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=14(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] VOTE actor=15(CITIZEN) target=12(MAFIA) 
+R3 DAY   [ALL] ELIMINATE target=12(MAFIA) 
+R3 DAY   [ALL] ROLE_REVEAL target=12(MAFIA) result=MAFIA
+R4 NIGHT [ALL] NIGHT_START 
+R4 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=14(CITIZEN) 
+R4 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=14(CITIZEN) 
+R4 DAY   [ALL] DAY_START 
+R4 DAY   [ALL] DEATH_ANNOUNCE target=14(CITIZEN) 
+R4 DAY   [ALL] ROLE_REVEAL target=14(CITIZEN) result=CITIZEN
+R4 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=2(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=8(MAFIA) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=3(MAFIA) 
+R4 DAY   [ALL] ACCUSE actor=13(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] ACCUSE actor=15(CITIZEN) target=5(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=2(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=3(MAFIA) target=5(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=5(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=6(CITIZEN) target=2(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=8(MAFIA) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=10(CITIZEN) target=3(MAFIA) 
+R4 DAY   [ALL] VOTE actor=13(CITIZEN) target=15(CITIZEN) 
+R4 DAY   [ALL] VOTE actor=15(CITIZEN) target=5(CITIZEN) 
+R4 DAY   [ALL] ELIMINATE target=15(CITIZEN) 
+R4 DAY   [ALL] ROLE_REVEAL target=15(CITIZEN) result=CITIZEN
+R5 NIGHT [ALL] NIGHT_START 
+R5 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=13(CITIZEN) 
+R5 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) target=13(CITIZEN) 
+R5 DAY   [ALL] DAY_START 
+R5 DAY   [ALL] DEATH_ANNOUNCE target=13(CITIZEN) 
+R5 DAY   [ALL] ROLE_REVEAL target=13(CITIZEN) result=CITIZEN
+R5 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=8(MAFIA) 
+R5 DAY   [ALL] ACCUSE actor=3(MAFIA) target=6(CITIZEN) 
+R5 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=10(CITIZEN) 
+R5 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=8(MAFIA) 
+R5 DAY   [ALL] ACCUSE actor=8(MAFIA) target=10(CITIZEN) 
+R5 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=3(MAFIA) 
+R5 DAY   [ALL] VOTE actor=2(CITIZEN) target=8(MAFIA) 
+R5 DAY   [ALL] VOTE actor=3(MAFIA) target=6(CITIZEN) 
+R5 DAY   [ALL] VOTE actor=5(CITIZEN) target=10(CITIZEN) 
+R5 DAY   [ALL] VOTE actor=6(CITIZEN) target=8(MAFIA) 
+R5 DAY   [ALL] VOTE actor=8(MAFIA) target=10(CITIZEN) 
+R5 DAY   [ALL] VOTE actor=10(CITIZEN) target=3(MAFIA) 
+R5 DAY   [ALL] VOTE_TIE 
+R6 NIGHT [ALL] NIGHT_START 
+R6 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=5(CITIZEN) 
+R6 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=8(MAFIA) 
+R6 DAY   [ALL] DAY_START 
+R6 DAY   [ALL] NO_DEATH_ANNOUNCE 
+R6 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=5(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=3(MAFIA) target=10(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=6(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=3(MAFIA) 
+R6 DAY   [ALL] ACCUSE actor=8(MAFIA) target=2(CITIZEN) 
+R6 DAY   [ALL] ACCUSE actor=10(CITIZEN) target=5(CITIZEN) 
+R6 DAY   [ALL] ASK_CODEFATHER target=8(MAFIA) 
+R6 DAY   [ALL] VOTE actor=2(CITIZEN) target=8(MAFIA) 
+R6 DAY   [ALL] VOTE actor=3(MAFIA) target=8(MAFIA) 
+R6 DAY   [ALL] VOTE actor=5(CITIZEN) target=8(MAFIA) 
+R6 DAY   [ALL] VOTE actor=6(CITIZEN) target=8(MAFIA) 
+R6 DAY   [ALL] VOTE actor=8(MAFIA) target=2(CITIZEN) 
+R6 DAY   [ALL] VOTE actor=10(CITIZEN) target=8(MAFIA) 
+R6 DAY   [ALL] ELIMINATE target=8(MAFIA) 
+R6 DAY   [ALL] ROLE_REVEAL target=8(MAFIA) result=MAFIA
+R7 NIGHT [ALL] NIGHT_START 
+R7 NIGHT [MAFIA] MAFIA_KILL_CHOICE actor=3(MAFIA) target=10(CITIZEN) 
+R7 DAY   [ALL] DAY_START 
+R7 DAY   [ALL] DEATH_ANNOUNCE target=10(CITIZEN) 
+R7 DAY   [ALL] ROLE_REVEAL target=10(CITIZEN) result=CITIZEN
+R7 DAY   [ALL] ACCUSE actor=2(CITIZEN) target=6(CITIZEN) 
+R7 DAY   [ALL] ACCUSE actor=3(MAFIA) target=5(CITIZEN) 
+R7 DAY   [ALL] ACCUSE actor=5(CITIZEN) target=2(CITIZEN) 
+R7 DAY   [ALL] ACCUSE actor=6(CITIZEN) target=5(CITIZEN) 
+R7 DAY   [ALL] CODEFATHER_ANNOUNCE note=Gotcha: 3.
+R7 DAY   [ALL] PRISON_BALLOT note=eligible=3 approvals={3: 3}
+R7 DAY   [ALL] JAIL target=3(MAFIA) 
+R7 DAY   [ALL] ROLE_REVEAL target=3(MAFIA) result=MAFIA
+R7 DAY   [ALL] GAME_END note=LAST_MAFIA_OUT
+----------------------------------------------------------------------
+Judge asked, round 3 (first hint): names 12; top: 12(MAFIA) 62.3%, 5(CITIZEN) 58.6%, 6(CITIZEN) 40.3%, 10(CITIZEN) 31.6%, 3(MAFIA) 27.1%, 15(CITIZEN) 26.6%
+Judge asked, round 6: names 8; top: 8(MAFIA) 98.9%, 3(MAFIA) 98.9%, 6(CITIZEN) 1.1%, 5(CITIZEN) 0.9%, 10(CITIZEN) 0.2%, 2(CITIZEN) 0.0%
+

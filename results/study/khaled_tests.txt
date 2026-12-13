@@ -1,0 +1,61 @@
+00:00 +0: loading test/khaled_rules_test.dart
+00:00 +0: test/khaled_rules_test.dart: T-01 §9.1: the Doctor cannot protect himself
+00:00 +1: test/khaled_rules_test.dart: T-02 §9.2: no protection of the same player two nights in a row
+00:00 +2: test/khaled_rules_test.dart: T-03 §9.3: a top tie among the Mafia cancels the attack
+00:00 +3: test/khaled_rules_test.dart: T-04 §9.4 §7: three nights without a target lose for the Mafia
+00:00 +4: test/khaled_rules_test.dart: T-05 §9.5: checking the Doctor gives "not Mafia", privately
+00:00 +5: test/khaled_rules_test.dart: T-06 §9.6: a dying Detective gets his result before the morning
+00:00 +6: test/khaled_rules_test.dart: T-07 §9.7: a top tie in the day vote expels nobody
+00:00 +7: test/khaled_rules_test.dart: T-08 §9.8: when everyone abstains, nobody is expelled
+00:00 +8: test/khaled_rules_test.dart: T-09 §9.8: 2 votes beat 1 even if most abstain
+00:00 +9: test/khaled_rules_test.dart: T-10 §9.9: nobody can vote for himself
+00:00 +10: test/khaled_rules_test.dart: T-11 §9.10 §7: expelling the last Mafia ends the match at once
+00:00 +11: test/khaled_rules_test.dart: T-12 §9.11 §7: parity after the night ends the match before a vote
+00:00 +12: test/khaled_rules_test.dart: T-13 §9.12: two Detective claims stay claims; none is confirmed
+00:00 +13: test/g1_engine_test.dart: events (P02-02) export carries match_id and the true is_bot value
+00:00 +14: test/g1_engine_test.dart: events (P02-02) export carries match_id and the true is_bot value
+00:00 +15: test/g1_engine_test.dart: events (P02-02) export carries match_id and the true is_bot value
+00:00 +16: test/g1_engine_test.dart: events (P02-02) role claim, innocence claim and check claim are public
+00:00 +17: test/g1_engine_test.dart: events (P02-02) dead players and night time cannot speak
+00:00 +18: test/g1_engine_test.dart: events (P02-02) ASK_CODEFATHER keeps the requester and the percentage
+00:00 +19: test/g1_engine_test.dart: events (P02-02) every event type of a played match has an Arabic label
+00:00 +20: test/g2_room_test.dart: text data 60 characters, 10 different catchphrases each
+00:00 +21: test/g2_room_test.dart: text data 60 characters, 10 different catchphrases each
+00:00 +22: test/g1_engine_test.dart: seven judges each judge names a living seat with suspicion in [0, 1]
+00:00 +23: test/g1_engine_test.dart: seven judges each judge names a living seat with suspicion in [0, 1]
+00:00 +24: test/g2_room_test.dart: setup and role card humans keep their characters, bots fill 15 seats
+00:00 +25: test/g2_room_test.dart: setup and role card humans keep their characters, bots fill 15 seats
+00:00 +26: test/g2_room_test.dart: setup and role card humans keep their characters, bots fill 15 seats
+00:00 +27: test/g1_engine_test.dart: every named judge plays a full simulated match
+00:00 +28: test/g1_engine_test.dart: every named judge plays a full simulated match
+00:00 +29: test/g1_engine_test.dart: every named judge plays a full simulated match
+00:00 +30: test/g1_engine_test.dart: every named judge plays a full simulated match
+00:00 +31: test/g1_engine_test.dart: every named judge plays a full simulated match
+00:00 +32: test/g2_room_test.dart: night illegal choices are refused; the Detective sees the truth
+00:00 +33: test/g1_engine_test.dart: J1 Codefather: speech-model suspicion on simulated hints
+00:00 +34: test/g1_engine_test.dart: J1 Codefather: speech-model suspicion on simulated hints
+00:00 +35: test/g2_room_test.dart: night a missed night turn is an abstention (د-9)
+00:00 +36: test/g2_room_test.dart: night the morning reveals the victim and his role (V01)
+00:00 +37: test/g2_room_test.dart: bot Mafia beside a human Mafia (Ahmed: «يكون فيه ذكاء») they agree with a pick about as good as their best
+00:00 +38: test/g2_room_test.dart: bot Mafia beside a human Mafia (Ahmed: «يكون فيه ذكاء») they refuse a skip that loses or that spares a likely Detective
+00:00 +39: test/g2_room_test.dart: bot Mafia beside a human Mafia (Ahmed: «يكون فيه ذكاء») killing an exposer confirms him (Ahmed, J3)
+00:00 +40: test/g2_room_test.dart: bot Mafia beside a human Mafia (Ahmed: «يكون فيه ذكاء») in a match the bots follow the plan: agree, or vote their own
+00:00 +41: test/g2_room_test.dart: discussion each living bot says exactly one main sentence per day
+00:00 +42: test/g2_room_test.dart: discussion every sentence carries a catchphrase, not the same twice in a row
+00:00 +43: test/g2_room_test.dart: discussion an accused bot replies once with a reason
+00:00 +44: test/g2_room_test.dart: discussion the judge opens after the bots, from day 3 only
+00:00 +45: test/g2_room_test.dart: discussion an unused hint stays; after use two full days pass (rule 8)
+00:01 +46: test/g2_room_test.dart: discussion with the judge off there is no hint and no «مسكتكم»
+00:01 +47: test/g2_room_test.dart: what the judge reads (T2-F13) silent players count as speech without a claim
+00:01 +48: test/g2_room_test.dart: what the judge reads (T2-F13) one main claim per player per day; late clears do not count
+00:01 +49: test/g2_room_test.dart: what the judge reads (T2-F13) on simulator logs the view changes no judge's advice
+00:02 +50: test/g2_room_test.dart: vote no self-vote; a missed vote is an abstention; all shown at once
+00:02 +51: test/g2_room_test.dart: vote on a hint day the innocent bots vote with the judge
+00:03 +52: test/g2_room_test.dart: prison ballot (V05, V06, د-10) 55% of the eligible, abstainers counted, accused excluded
+00:03 +53: test/g2_room_test.dart: prison ballot (V05, V06, د-10) the rule compares whole numbers without rounding
+00:03 +54: test/g2_room_test.dart: prison ballot (V05, V06, د-10) in matches: accused never vote, humans counted, once a match
+00:07 +55: test/g2_room_test.dart: end of match real names, every role, story by setting, judge lines rule
+00:08 +56: test/g2_room_test.dart: end of match the story only tells what happened
+00:08 +57: test/g2_room_test.dart: 300 full one-phone matches end without an error
+outcomes {Outcome.mafia: 223, Outcome.village: 77}, gotcha matches 32 (30 without a question that day), hints 147
+00:50 +58: All tests passed!
