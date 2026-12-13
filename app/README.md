@@ -36,6 +36,12 @@ Release APK for a phone:
 flutter build apk --release --split-per-abi --dart-define-from-file=.env
 ```
 
+Windows desktop build (needs Visual Studio with the C++ desktop workload). The output is the whole `build/windows/x64/runner/Release` folder; keep the `.exe` beside its `data` folder and DLLs. The two `.ogg` ambience sounds do not play on Windows (the system player has no Ogg support); everything else works.
+
+```powershell
+flutter build windows --release --dart-define-from-file=.env
+```
+
 ### Online rooms (optional)
 
 Online rooms need a Supabase project. Copy `.env.example` to `.env` (never commit it), fill in `SUPABASE_URL` and `SUPABASE_KEY` (the publishable key), and build with `--dart-define-from-file=.env`. Without `.env` the app talks to a local server started with `npx supabase start` in the repository root (see [`../supabase/README.md`](../supabase/README.md)). Anonymous sign-in must be on.
