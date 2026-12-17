@@ -279,9 +279,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Create room: needs a name and a character, then the consent (the
+    // Create room: needs a name and a character, then goes straight to the
+    // room: no consent screen, nothing is recorded (18 December). The
     // lobby itself needs the server: test/g4_online_screens_test.dart and
-    // the live test of the online package).
+    // the live test of the online package.
     await tapText(tester, 'اعمل روم');
     expect(find.text('إعدادات الروم'), findsOneWidget);
     expect(find.text('اكتب اسمك واختار شخصيتك الأول.'), findsOneWidget);
@@ -290,22 +291,41 @@ void main() {
     await tapText(tester, 'اختار شخصية');
     await tester.tap(find.byKey(const ValueKey('char5')));
     await tester.pumpAndSettle();
+    expect(find.text('اسمك في اللعبة (بيظهر في الآخر)'), findsOneWidget);
+    expect(find.textContaining('الحقيقي'), findsNothing);
+    // The button goes to the server at once, with no consent screen in
+    // between (no server in this test, so it stops at the connection
+    // message and stays on the same screen).
     await tapText(tester, 'اعمل الروم');
-    expect(find.text('الماتش ده بيتسجل'), findsOneWidget);
-    expect(find.text('موافق'), findsOneWidget);
-    await back();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('الماتش ده بيتسجل'), findsNothing);
+    expect(find.text('موافق'), findsNothing);
+    expect(find.text('حصلت مشكلة في الاتصال. جرّب تاني.'), findsOneWidget);
+    expect(find.text('إعدادات الروم'), findsOneWidget);
     await back();
 
-    // Join with a code → consent.
+    // Join with a code: straight in too.
     await tapText(tester, 'ادخل روم');
+    expect(find.text('اسمك في اللعبة'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('guestName')), 'سلمى');
     await tester.enterText(find.byKey(const ValueKey('roomCode')), 'kxqmtr');
     await tester.pumpAndSettle();
     expect(find.text('K'), findsOneWidget);
     await tapText(tester, 'ادخل');
-    expect(find.text('الماتش ده بيتسجل'), findsOneWidget);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('الماتش ده بيتسجل'), findsNothing);
+    expect(find.text('كود الروم'), findsOneWidget);
     await back();
-    await back();
+    // The connection message would cover the buttons below.
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
 
     // One phone setup.
     await tapText(tester, 'العب على موبايل واحد');

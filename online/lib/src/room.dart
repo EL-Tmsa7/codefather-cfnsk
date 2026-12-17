@@ -97,9 +97,16 @@ class OnlineRoom {
     _lastPoll = now;
     _polling = true;
     try {
-      await _onRoom(
-        await cloud.db.from('rooms').select().eq('id', id).single(),
-      );
+      final row = await cloud.db
+          .from('rooms')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+      if (row == null) {
+        _gone();
+        return;
+      }
+      await _onRoom(row);
       await _reloadPlayers();
       final m = match;
       if (status != 'playing' || hosting || m == null) return;
@@ -151,8 +158,32 @@ class OnlineRoom {
     if (ch != null) await cloud.db.removeChannel(ch);
   }
 
+  /// Reads the room again; false when it is gone.
+  Future<bool> _readRoom() async {
+    final i = await cloud.room(id);
+    if (i == null) {
+      if (info == null) throw StateError('room gone');
+      _gone();
+      return false;
+    }
+    info = i;
+    return true;
+  }
+
+  /// The room was deleted (after the match, or by the clean-up: nothing is
+  /// kept, 18 December). An ended match stays on the screen; anything
+  /// else shows as cancelled.
+  void _gone() {
+    final i = info;
+    if (i == null || i.status == 'ended' || i.status == 'cancelled') return;
+    runner?.stop();
+    runner = null;
+    info = RoomInfo(i.id, i.code, i.host, 'cancelled', i.settings, i.startedAt);
+    _changed();
+  }
+
   Future<void> _reload() async {
-    info = await cloud.room(id);
+    if (!await _readRoom()) return;
     await _reloadPlayers();
     if (status != 'lobby' && status != 'cancelled') await _loadMatch();
     _changed();
@@ -179,7 +210,7 @@ class OnlineRoom {
       // Everyone, the host too, was gone for a minute: the match is
       // cancelled, not resumed (ز-5; found in the browser, 12 December).
       if (await cloud.cancel(id)) {
-        info = await cloud.room(id);
+        await _readRoom();
         _changed();
         return;
       }
@@ -386,7 +417,7 @@ class OnlineRoom {
 
   Future<void> _start(int? seed) async {
     await cloud.start(id);
-    info = await cloud.room(id);
+    await _readRoom();
     final settings = settingsFrom(info!.settings);
     match ??= RemoteMatch(_send);
     runner = await HostRunner.begin(
@@ -454,10 +485,9 @@ class OnlineRoom {
     _taking = true;
     try {
       if (await cloud.cancel(id)) {
-        info = await cloud.room(id);
+        await _readRoom();
       } else if (await cloud.takeHost(id, i.host)) {
-        info = await cloud.room(id);
-        await _host(resume: true);
+        if (await _readRoom()) await _host(resume: true);
       }
     } catch (e) {
       lastError = '$e';

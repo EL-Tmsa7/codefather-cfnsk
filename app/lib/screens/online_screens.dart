@@ -11,8 +11,7 @@ import '../online/hub.dart';
 import '../theme.dart';
 import '../ui/kit.dart';
 
-/// The online rooms (Goal G4): C02 create room, C04 join, C06 consent,
-/// C03 lobby, the match on each phone, C19 spectator, C20 connection lost.
+/// The online rooms (Goal G4): C02 create room, C04 join, C03 lobby, the match on each phone, C19 spectator, C20 connection lost.
 /// Room rules: PROJECT "Joining" and "Online match flow"; decisions in
 /// DECISIONS "December 12 — Goal G4 questions".
 
@@ -40,6 +39,24 @@ class _PreviewBanner extends StatelessWidget {
 
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Create and join go straight into the room (no consent screen: nothing
+/// is recorded, the room is deleted after the match; 18 December). The
+/// button waits while the room opens and says a problem in Arabic.
+mixin _Entering<T extends StatefulWidget> on State<T> {
+  bool busy = false;
+
+  Future<void> go(Future<void> Function(BuildContext context) run) async {
+    setState(() => busy = true);
+    try {
+      await run(context);
+    } catch (e) {
+      if (mounted) _say(context, arabicError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+}
 
 /// Opens a room on this phone and goes to its lobby (or straight to the
 /// match when it already started).
@@ -117,7 +134,7 @@ class _RejoinButtonState extends State<RejoinButton> {
   );
 }
 
-/// C02: the host's real name and character, and the room settings.
+/// C02: the host's display name and character, and the room settings.
 class CreateRoomScreen extends StatefulWidget {
   const CreateRoomScreen({super.key});
 
@@ -125,7 +142,8 @@ class CreateRoomScreen extends StatefulWidget {
   State<CreateRoomScreen> createState() => _CreateRoomScreenState();
 }
 
-class _CreateRoomScreenState extends State<CreateRoomScreen> {
+class _CreateRoomScreenState extends State<CreateRoomScreen>
+    with _Entering {
   final name = TextEditingController();
   int? character;
   var judgeOn = true;
@@ -154,7 +172,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 controller: name,
                 maxLength: 30,
                 decoration: const InputDecoration(
-                  labelText: 'اسمك الحقيقي (بيظهر في الآخر)',
+                  labelText: 'اسمك في اللعبة (بيظهر في الآخر)',
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -177,22 +195,19 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         ),
         const SizedBox(height: 12),
         CfButton(
-          'اعمل الروم',
-          name.text.trim().isEmpty || character == null
+          busy ? 'بيفتح الروم…' : 'اعمل الروم',
+          busy || name.text.trim().isEmpty || character == null
               ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ConsentScreen(
-                      onAgree: (ctx) => _enter(
-                        ctx,
-                        (cloud) => cloud.createRoom(name.text.trim(), {
-                          'judgeOn': judgeOn,
-                          'judge': judge.name,
-                          'story': story.name,
-                        }),
-                        character: character,
-                      ),
-                    ),
+              : () => go(
+                  (ctx) => _enter(
+                    ctx,
+                    (cloud) => cloud.createRoom(name.text.trim(), {
+                      'judgeOn': judgeOn,
+                      'judge': judge.name,
+                      'story': story.name,
+                    }),
+                    character: character,
+                    replace: false,
                   ),
                 ),
         ),
@@ -207,7 +222,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   );
 }
 
-/// C04: real name and the six-letter code.
+/// C04: display name and the six-letter code.
 class JoinRoomScreen extends StatefulWidget {
   final String? code;
   const JoinRoomScreen({super.key, this.code});
@@ -216,7 +231,8 @@ class JoinRoomScreen extends StatefulWidget {
   State<JoinRoomScreen> createState() => _JoinRoomScreenState();
 }
 
-class _JoinRoomScreenState extends State<JoinRoomScreen> {
+class _JoinRoomScreenState extends State<JoinRoomScreen>
+    with _Entering {
   final name = TextEditingController();
   late final code = TextEditingController(text: widget.code ?? '');
 
@@ -243,7 +259,9 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                 key: const ValueKey('guestName'),
                 controller: name,
                 maxLength: 30,
-                decoration: const InputDecoration(labelText: 'اسمك الحقيقي'),
+                decoration: const InputDecoration(
+                  labelText: 'اسمك في اللعبة',
+                ),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
@@ -261,18 +279,14 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         ListenableBuilder(
           listenable: code,
           builder: (context, _) => CfButton(
-            'ادخل',
-            code.text.length < 6 || name.text.trim().isEmpty
+            busy ? 'بيدخل…' : 'ادخل',
+            busy || code.text.length < 6 || name.text.trim().isEmpty
                 ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ConsentScreen(
-                        onAgree: (ctx) => _enter(ctx, (cloud) async {
-                          final c = code.text.toUpperCase();
-                          return (await cloud.joinRoom(c, name.text.trim()), c);
-                        }),
-                      ),
-                    ),
+                : () => go(
+                    (ctx) => _enter(ctx, (cloud) async {
+                      final c = code.text.toUpperCase();
+                      return (await cloud.joinRoom(c, name.text.trim()), c);
+                    }, replace: false),
                   ),
           ),
         ),
@@ -349,69 +363,7 @@ class _CodeBoxes extends StatelessWidget {
   );
 }
 
-/// C06: before a real match, the player agrees to the recording (ط-1,
-/// ط-3).
-class ConsentScreen extends StatefulWidget {
-  final Future<void> Function(BuildContext context) onAgree;
-  const ConsentScreen({super.key, required this.onAgree});
-
-  @override
-  State<ConsentScreen> createState() => _ConsentScreenState();
-}
-
-class _ConsentScreenState extends State<ConsentScreen> {
-  bool busy = false;
-
-  Future<void> agree() async {
-    setState(() => busy = true);
-    try {
-      await widget.onAgree(context);
-    } catch (e) {
-      if (mounted) _say(context, arabicError(e));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => CfPage(
-    title: 'قبل ما نبدأ',
-    child: ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        Image.asset(Art.narrator, height: 170),
-        const Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PanelTitle('الماتش ده بيتسجل'),
-              Text(
-                '• الماتش بيتسجل عشان تجربة مشروع الجامعة.\n'
-                '• اسمك الحقيقي بيتخزن مع الماتش.\n'
-                '• التسجيل بيتمسح بعد مناقشة المشروع.\n'
-                '• القاضي بيخمّن وممكن يغلط.',
-                style: TextStyle(fontSize: 16, height: 1.8),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (busy)
-          const Center(child: CircularProgressIndicator(color: CfColors.gold))
-        else ...[
-          CfButton('موافق', agree),
-          CfButton(
-            'مش موافق',
-            () => Navigator.of(context).pop(),
-            outlined: true,
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-/// C03: the big code, who joined (real names; which character each picked
+/// C03: the big code, who joined (display names; which character each picked
 /// stays secret), each player's character, bots fill the free seats, only
 /// the host starts.
 class LobbyScreen extends StatefulWidget {

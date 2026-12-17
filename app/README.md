@@ -10,7 +10,7 @@ It uses the Dart engine in [`../core`](../core) (rules, bots, judges) and the on
 |---|---|---|
 | Home and settings | `lib/screens/home.dart`, `settings.dart` | Start a one-phone match, create or join an online room, open the experiments, sound and vibration switches. |
 | One-phone match | `lib/one_phone/` | Humans and bots on one phone: pick a character, role card, night, morning, 5-minute discussion with the closed sentences, ask the judge, vote, prison ballot after «مسكتكم», end with the real names. |
-| Online rooms | `lib/online/`, `lib/screens/online_screens.dart`, `../supabase/` | Room with a 6-letter code, lobby, bots fill the room to 15, the host's phone runs the match, reconnect, host hand-over, spectators with emoji. |
+| Online rooms | `lib/online/`, `lib/screens/online_screens.dart`, `../supabase/` | Room with a 6-letter code, lobby, bots fill the room to 15, the host's phone runs the match, reconnect, host hand-over, spectators with emoji. Nothing is recorded: see [Privacy](#privacy-online-matches-are-not-recorded). |
 | Experiments screen | `lib/screens/experiments.dart` | Three tabs: the saved table of seven judges over 13 Mafia styles, a live run on this device, and a replay that shows the judge's suspicion of every player. This is the only place where suspicion percentages are shown. |
 | Judges in the game | `../core/lib/` | Scout, Informant and Codefather can be chosen in a room. Rookie, Mentor, Boss and Blind exist only for the comparison. |
 
@@ -45,6 +45,17 @@ flutter build windows --release --dart-define-from-file=.env
 ### Online rooms (optional)
 
 Online rooms need a Supabase project. Copy `.env.example` to `.env` (never commit it), fill in `SUPABASE_URL` and `SUPABASE_KEY` (the publishable key), and build with `--dart-define-from-file=.env`. Without `.env` the app talks to a local server started with `npx supabase start` in the repository root (see [`../supabase/README.md`](../supabase/README.md)). Anonymous sign-in must be on.
+
+### Privacy: online matches are not recorded
+
+The app does not keep any online match:
+
+- A player types a display name only (not a real name). It is shown in the lobby and at the end of the match, and it is stored only inside the room.
+- The database holds a room only while it is played, so the phones stay in step. About 20 seconds after the end the host's phone deletes the room with everything in it (players, names, picks, inputs, match state, log, reactions).
+- If a phone is closed in the middle, a clean-up on the server (every 5 minutes, and each time a room is created) deletes any ended or cancelled room after one minute and any room older than 3 hours.
+- Each phone signs in anonymously (no account, no e-mail). An anonymous id with no room and no sign-in for 3 hours is deleted by the same clean-up.
+
+The one-phone mode and the experiments screen send nothing to a server.
 
 ## Test
 

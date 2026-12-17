@@ -24,7 +24,9 @@ String arabicError(Object e) {
   final s = e.toString();
   if (s.contains('no such room')) return 'مفيش روم بالكود ده.';
   if (s.contains('room full')) return 'الروم مليانة: 15 لاعب.';
-  if (s.contains('room closed')) return 'الماتش ده خلص أو اتلغى.';
+  if (s.contains('room closed') || s.contains('room gone')) {
+    return 'الماتش ده خلص أو اتلغى.';
+  }
   if (s.contains('someone has not picked')) {
     return 'لسه في حد مختارش شخصيته.';
   }
@@ -67,7 +69,7 @@ class LobbyPlayer {
   const LobbyPlayer(this.uid, this.name, this.joinedAt, this.late, this.picked);
   factory LobbyPlayer.from(Map j) => LobbyPlayer(
     j['uid'] as String,
-    j['real_name'] as String,
+    j['display_name'] as String,
     DateTime.parse(j['joined_at'] as String),
     j['late'] as bool,
     j['picked'] as bool,
@@ -116,8 +118,12 @@ class Cloud {
       await db.rpc('join_room', params: {'p_code': code, 'p_name': name})
           as String;
 
-  Future<RoomInfo> room(String id) async =>
-      RoomInfo.from(await db.from('rooms').select().eq('id', id).single());
+  /// Null when the room is gone: deleted after the match or by the
+  /// clean-up (nothing is kept, 18 December).
+  Future<RoomInfo?> room(String id) async {
+    final r = await db.from('rooms').select().eq('id', id).maybeSingle();
+    return r == null ? null : RoomInfo.from(r);
+  }
 
   Future<List<LobbyPlayer>> players(String id) async => [
     for (final r
@@ -181,6 +187,10 @@ class Cloud {
   Future<void> finish(String id) async {
     await db.rpc('finish_room', params: {'p_room': id});
   }
+
+  /// The host deletes the ended room with everything in it.
+  Future<bool> deleteRoom(String id) async =>
+      await db.rpc('delete_room', params: {'p_room': id}) as bool;
 
   Future<void> react(String id, String emoji) async {
     await db.from('room_reactions').insert({'room_id': id, 'emoji': emoji});

@@ -1,6 +1,7 @@
 // Goal G4: two phones and a late spectator play one room on the local
 // Supabase server (npx supabase start). The host drops in the middle and
 // the other phone takes over; a phone that comes back keeps its seat.
+// After the end the host deletes the room: nothing is kept (18 December).
 //
 // Run: dart test test/rooms_live_test.dart (needs the local server).
 @Tags(['live'])
@@ -245,14 +246,29 @@ void main() {
       'spectator has ${rc.match!.feed.length}',
     );
     expect(rc.match!.feed.length, rb.match!.feed.length);
+
+    // About 20 seconds after the end the host deletes the room with
+    // everything in it (the phones keep the end on their screens).
+    final gone = DateTime.now().add(const Duration(seconds: 60));
+    while (await b.room(id) != null) {
+      if (DateTime.now().isAfter(gone)) fail('the room was not deleted');
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    expect(await c.players(id), isEmpty, reason: 'no names left');
+    expect(rb.match!.ended, isTrue);
+    expect(rb.status, 'ended', reason: 'the end stays on the screen');
     await rb.close();
     await rc.close();
 
-    // The guest's phone comes back later with its saved sign-in.
+    // The guest's phone comes back later with its saved sign-in: same
+    // player id, but the room is gone.
     final b2 = Cloud(url, key);
     await b2.signIn(storeB);
     expect(b2.uid, b.uid);
-    expect(await b2.joinRoom(code, 'سلمى'), id);
+    await expectLater(
+      b2.joinRoom(code, 'سلمى'),
+      throwsA(predicate((e) => '$e'.contains('no such room'))),
+    );
     await b2.dispose();
   });
 

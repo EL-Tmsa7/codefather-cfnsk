@@ -157,6 +157,10 @@ class HostRunner {
 
   bool get running => !_stopped;
 
+  /// How long the room stays after the end, so every phone gets the last
+  /// state before the host deletes it.
+  static Duration keepAfterEnd = const Duration(seconds: 20);
+
   /// Tests only: how much faster than the wall clock the match runs.
   static double timeScale = 1;
 
@@ -198,11 +202,14 @@ class HostRunner {
         _endedAt = DateTime.now();
         await cloud.finish(roomId);
       }
-      // The last state is out; the phones need nothing more from the host.
+      // The last state is out; the phones need nothing more from the host,
+      // and the room is deleted with everything in it (nothing is kept,
+      // 18 December; the server's clean-up deletes it too if this phone
+      // is gone by then).
       final end = _endedAt;
-      if (end != null &&
-          DateTime.now().difference(end) > const Duration(seconds: 20)) {
+      if (end != null && DateTime.now().difference(end) > keepAfterEnd) {
         stop();
+        await cloud.deleteRoom(roomId);
       }
     } catch (e) {
       onError?.call(e);

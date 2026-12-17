@@ -38,7 +38,10 @@ class Hub {
       try {
         await cloud.signIn(_PrefsStore());
       } catch (e) {
+        // A failed sign-in must not leave its connection ticking (found
+        // by the screens test, 18 December).
         _signing = null;
+        await cloud.dispose();
         rethrow;
       }
       return _cloud = cloud;
